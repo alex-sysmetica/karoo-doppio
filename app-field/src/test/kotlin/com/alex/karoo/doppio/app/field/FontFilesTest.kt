@@ -97,6 +97,7 @@ class FontFilesTest {
             StringIds.BADGE_NEW,
             StringIds.COMING_IN_A_LATER_UPDATE,
             StringIds.EMPTY_CUP,
+            StringIds.SPECIALTY_CUP,
         )
         PlexChains.WEIGHTS.forEach { weight ->
             val chain = PlexChains.of(PlexFamily.MONO, weight).links.map { ttf(it.file) }

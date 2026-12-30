@@ -102,7 +102,7 @@ class BoldLookTest {
         private val base = FieldStyle(
             layout = Layout.BASELINE, iconOrder = IconOrder.MAIN_FIRST, secondarySize = 0,
             line = Line.BELOW, longNames = LongNames.SHORTEN,
-            mainSize = MainSize.PER_FIELD, zoneMeter = true, dataIcons = true,
+            mainSize = MainSize.PER_FIELD, zoneBar = false, dataIcons = true,
             lapAvgBar = false,
         )
 
@@ -286,18 +286,27 @@ class BoldLookTest {
             ColourRole.SingleIcon -> s("SingleIcon")
             ColourRole.IdleIcon -> s("IdleIcon")
             is ColourRole.TapIcon -> s("TapIcon").s(role.colour.name)
+            ColourRole.RecordDot -> s("RecordDot")
+            ColourRole.Warning -> s("Warning")
+            ColourRole.WarningInk -> s("WarningInk")
             ColourRole.Secondary -> s("Secondary")
             ColourRole.Cell -> s("Cell")
             ColourRole.CardEdge -> s("CardEdge")
             ColourRole.Sign -> s("Sign")
             ColourRole.SignRim -> s("SignRim")
             ColourRole.SignInk -> s("SignInk")
-            ColourRole.SignHills -> s("SignHills")
+            ColourRole.PiecePage -> s("PiecePage")
+            ColourRole.PieceField -> s("PieceField")
             ColourRole.DialTrack -> s("DialTrack")
             ColourRole.UnsetInk -> s("UnsetInk")
+            is ColourRole.ZoneMain -> s("ZoneMain").n(role.n).n(role.of).s(role.kind.name)
             is ColourRole.ZoneFill -> s("ZoneFill").n(role.n).n(role.of).s(role.kind.name)
             is ColourRole.ZoneRim -> s("ZoneRim").n(role.n).n(role.of).s(role.kind.name)
             is ColourRole.ZoneInk -> s("ZoneInk").n(role.n).n(role.of).s(role.kind.name)
+            is ColourRole.ZoneRest -> s("ZoneRest").n(role.n).n(role.of).s(role.kind.name)
+            ColourRole.ZoneOff -> s("ZoneOff")
+            ColourRole.ZoneAverage -> s("ZoneAverage")
+            is ColourRole.Faded -> s("Faded").n(role.percent).role(role.role)
         }
 
         /** A number to the last bit: `Double.toString` reads back to the same double, −0.0 too. */
@@ -428,28 +437,32 @@ class BoldLookTest {
          * and Header's gaps follow. 478x126 is new with KE-188.
          * Re-pinned by KE-207: in the lower full-width cells a second value with a "/" gets
          * smaller where it was dropped.
+         * Re-pinned by KE-206 on the same engine, with a zone chip as Text draws it: its small bars
+         * go, and the chip stays as it is here.
+         * Then again, as Same for all measures its zone with a tenth in place of the bars: a main
+         * is as large as before or larger, by up to 8 px at Secondary size +3.
          */
         val PINNED: Map<String, String> = mapOf(
-            "478x200" to "b13e18a98c10d0ab",
-            "478x190" to "6e8adb08ef5fa2c1",
-            "478x148" to "4e60d76eec58b1cf",
-            "238x148" to "6052007af9e5fddf",
-            "238x126" to "7da6aed995efbb73",
-            "238x126L" to "e0fada57b9ce682a",
-            "236x125" to "8d9f489afe572bfe",
-            "474x167" to "cd5d20e44b5b55ec",
-            "474x125" to "e8f5ee53ebda0d79",
-            "478x126" to "48030e5c4797ae8c",
-            "478x228" to "c407507afa58412b",
-            "478x216" to "7f7b1f42acae0c67",
-            "478x168" to "09bc6e7d9a856234",
-            "478x142" to "ddf65fc9dd66f724",
-            "238x168" to "b66aa4055256b212",
-            "238x142" to "c83ba398c0e3d139",
-            "238x142L" to "597ec0a1afbedf4c",
-            "236x141" to "b8f6adae1845ca9e",
-            "474x188" to "5644b7305eb311b0",
-            "474x141" to "b11bb2b14065b48d",
+            "478x200" to "6f3accb21fa85625",
+            "478x190" to "41613d9b1547442e",
+            "478x148" to "1b3ad3592ea9cdad",
+            "238x148" to "f4e84290f4360c2f",
+            "238x126" to "fd049b43764f69bd",
+            "238x126L" to "fc6229f85051c768",
+            "236x125" to "3dc50523e80dfa41",
+            "474x167" to "91b2121752148491",
+            "474x125" to "86d94d83713d2e37",
+            "478x126" to "7b8df29f82bd538d",
+            "478x228" to "0b399a29057f2a83",
+            "478x216" to "d83a2391ca1bec6d",
+            "478x168" to "9ce68831c92a4141",
+            "478x142" to "a51ac25bf9c9bcee",
+            "238x168" to "01fac0fb1a1defc0",
+            "238x142" to "fc13fe0499b3ca0d",
+            "238x142L" to "3eb45138afa4a55e",
+            "236x141" to "2e9e94102aec7993",
+            "474x188" to "15cf9aae1ea91ed1",
+            "474x141" to "9a7438ddd3d646bc",
         )
     }
 }

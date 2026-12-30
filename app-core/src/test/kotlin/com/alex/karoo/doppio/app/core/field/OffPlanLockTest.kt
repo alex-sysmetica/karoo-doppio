@@ -44,8 +44,8 @@ import org.junit.Test
  *
  * The text that is hashed prints the fields of [FieldPlan], [FitInfo] and each [DrawOp] that
  * exist now, one by one, each number as [Double.toString] gives it, so a field added later with
- * a default of 0 does not change it. A glyph's stroke and a line's turn, added since, are printed
- * only when they are not 0. A failure names the cells that changed.
+ * a default of 0 does not change it. A glyph's stroke, a line's turn and a box's cut and outline,
+ * added since, are printed only when they are set. A failure names the cells that changed.
  */
 class OffPlanLockTest {
     @Test
@@ -125,7 +125,7 @@ class OffPlanLockTest {
         val engine = FieldFixtures.engine(SlashMetrics)
         return buildList {
             for (zone in listOf(zone5, zone7)) for (size in listOf(18, 25, 40)) {
-                for (meter in listOf(true, false)) add(engine.zoneChip(zone, size, meter))
+                add(engine.zoneChip(zone, size))
             }
         }
     }
@@ -166,8 +166,11 @@ class OffPlanLockTest {
                     .s(op.face.name).role(op.role).d(op.outline)
                 if (op.turnDeg != 0.0) append("t ").d(op.turnDeg)
             }
-            is DrawOp.Box -> append("|B ").d(op.l).d(op.t).d(op.r).d(op.b).d(op.radius)
-                .role(op.role).d(op.alpha)
+            is DrawOp.Box -> {
+                append("|B ").d(op.l).d(op.t).d(op.r).d(op.b).d(op.radius)
+                    .role(op.role).d(op.alpha)
+                if (op.upTo != null) append("u ").d(op.upTo)
+            }
             is DrawOp.Poly -> append("|Y ").ds(op.pts).role(op.role)
             is DrawOp.Icon -> append("|I ").s(op.id.value).d(op.x).d(op.y).d(op.box)
                 .role(op.role)
@@ -184,18 +187,27 @@ class OffPlanLockTest {
         ColourRole.SingleIcon -> s("SingleIcon")
         ColourRole.IdleIcon -> s("IdleIcon")
         is ColourRole.TapIcon -> s("TapIcon").s(role.colour.name)
+        ColourRole.RecordDot -> s("RecordDot")
+        ColourRole.Warning -> s("Warning")
+        ColourRole.WarningInk -> s("WarningInk")
         ColourRole.Secondary -> s("Secondary")
         ColourRole.Cell -> s("Cell")
         ColourRole.CardEdge -> s("CardEdge")
         ColourRole.Sign -> s("Sign")
         ColourRole.SignRim -> s("SignRim")
         ColourRole.SignInk -> s("SignInk")
-        ColourRole.SignHills -> s("SignHills")
+        ColourRole.PiecePage -> s("PiecePage")
+        ColourRole.PieceField -> s("PieceField")
         ColourRole.DialTrack -> s("DialTrack")
         ColourRole.UnsetInk -> s("UnsetInk")
+        is ColourRole.ZoneMain -> s("ZoneMain").n(role.n).n(role.of).s(role.kind.name)
         is ColourRole.ZoneFill -> s("ZoneFill").n(role.n).n(role.of).s(role.kind.name)
         is ColourRole.ZoneRim -> s("ZoneRim").n(role.n).n(role.of).s(role.kind.name)
         is ColourRole.ZoneInk -> s("ZoneInk").n(role.n).n(role.of).s(role.kind.name)
+        is ColourRole.ZoneRest -> s("ZoneRest").n(role.n).n(role.of).s(role.kind.name)
+        ColourRole.ZoneOff -> s("ZoneOff")
+        ColourRole.ZoneAverage -> s("ZoneAverage")
+        is ColourRole.Faded -> s("Faded").n(role.percent).role(role.role)
     }
 
     /** A number to the last bit: `Double.toString` reads back to the same double, −0.0 too. */
@@ -229,7 +241,7 @@ class OffPlanLockTest {
             val baseline = FieldStyle(
                 layout = Layout.BASELINE, iconOrder = IconOrder.MAIN_FIRST, secondarySize = 0,
                 line = Line.BELOW, longNames = LongNames.SHORTEN,
-                mainSize = MainSize.PER_FIELD, zoneMeter = true, dataIcons = true,
+                mainSize = MainSize.PER_FIELD, zoneBar = false, dataIcons = true,
                 lapAvgBar = false,
             )
             val header = baseline.copy(layout = Layout.HEADER)
@@ -336,29 +348,33 @@ class OffPlanLockTest {
          * and Header's gaps follow. 478x126 is new with KE-188.
          * Re-pinned by KE-207: in the lower full-width cells a second value with a "/" gets
          * smaller where it was dropped.
+         * Re-pinned by KE-206 on the same engine, with a zone chip as Text draws it: its small bars
+         * go, and the chip stays as it is here.
+         * Then again, as Same for all measures its zone with a tenth in place of the bars: a main
+         * is as large as before or larger, by up to 8 px at Secondary size +3.
          */
         val PINNED: Map<String, String> = mapOf(
-            "478x200" to "83f3c9902aa67057",
-            "478x190" to "7d98c130e4b8e772",
-            "478x148" to "bb644fc1fff08f7b",
-            "238x148" to "859d353519abf78e",
-            "238x126" to "84e565cc2e9d0188",
-            "238x126L" to "c5a64c8f35dc5a1a",
-            "236x125" to "7147476d99c96cb7",
-            "474x167" to "a8a4b6b0ca158413",
-            "474x125" to "a51117d5033bbdea",
-            "478x126" to "d6fcb5b4e70d6a09",
-            "478x228" to "cb2834258d93d03b",
-            "478x216" to "6b10cb806d6ca826",
-            "478x168" to "fae1db308d6e9c4d",
-            "478x142" to "826edcbd9aa39725",
-            "238x168" to "9c3566728894f62a",
-            "238x142" to "5509b111fcc082bd",
-            "238x142L" to "57456149bd851ee2",
-            "236x141" to "4561a5371755ef04",
-            "474x188" to "c5f7a209d6bc089c",
-            "474x141" to "e08765ae65312bd9",
-            "chips" to "72fdd91710bf09fa",
+            "478x200" to "24e9a562bb250eb1",
+            "478x190" to "a062c8f87e9dae8a",
+            "478x148" to "8349371eabedd246",
+            "238x148" to "09c5d28ea86abbd1",
+            "238x126" to "fb03a412f2003f83",
+            "238x126L" to "5434526a5b685798",
+            "236x125" to "ec5d4b0b158037d9",
+            "474x167" to "e557b1902f464547",
+            "474x125" to "c7faab7c8a88bd3e",
+            "478x126" to "a635a83b2429f9c2",
+            "478x228" to "5430138a239c3dbf",
+            "478x216" to "0e6591145b976640",
+            "478x168" to "c9c25a5e0f2f7e6d",
+            "478x142" to "e5417c05876c0066",
+            "238x168" to "66fe823c5a809d10",
+            "238x142" to "1df1bbcd3ef79c76",
+            "238x142L" to "e9a33b2f69bdf988",
+            "236x141" to "73608174256296e3",
+            "474x188" to "289e4be94739ccfc",
+            "474x141" to "8ad91f372d697d0d",
+            "chips" to "87238e550432369e",
         )
     }
 }

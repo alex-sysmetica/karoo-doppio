@@ -20,8 +20,9 @@ import com.alex.karoo.doppio.app.core.model.ColourTable
  *   the text colour, or grey with Main name and icon Muted ([MainTone]).
  * - A single's icons have the rider's colour under both Highlights.
  * - The unset tile's glyph and hint are grey under both Highlights.
- * - A zone chip starts from the rider's colour, or from the second value's: see [ZoneTint]. Heart
- *   rate and power zones have the same colours.
+ * - A zone chip starts from the rider's colour, or from the second value's: see [ZoneTint]. So does
+ *   a zone bar (KE-206), whose average line is grey under every setting. Heart rate and power zones
+ *   have the same colours.
  */
 class FieldPalette private constructor(
     private val text: Fill,
@@ -33,8 +34,10 @@ class FieldPalette private constructor(
     private val cell: Fill,
     private val cardEdge: Fill,
     private val sign: SignColours,
+    private val piece: PieceColours,
     private val dialTrack: Fill,
     private val unsetInk: Fill,
+    private val recordDot: Fill,
     private val zones: ZoneChipColours,
 ) {
     fun fill(role: ColourRole): Fill = when (role) {
@@ -49,23 +52,51 @@ class FieldPalette private constructor(
             TapIconColour.GREY -> unsetInk
             TapIconColour.COLOUR -> singleIcon
         }
+        ColourRole.RecordDot -> recordDot
+        ColourRole.Warning -> WARNING
+        ColourRole.WarningInk -> WARNING_INK
         ColourRole.Secondary -> secondary
         ColourRole.Cell -> cell
         ColourRole.CardEdge -> cardEdge
         ColourRole.Sign -> sign.fill
         ColourRole.SignRim -> sign.rim
         ColourRole.SignInk -> sign.ink
-        ColourRole.SignHills -> sign.hills
+        ColourRole.PiecePage -> piece.page
+        ColourRole.PieceField -> piece.field
         ColourRole.DialTrack -> dialTrack
         ColourRole.UnsetInk -> unsetInk
         is ColourRole.ZoneFill -> Fill.Solid(zones.fill(role.n, role.of))
         is ColourRole.ZoneRim -> Fill.Solid(zones.rim(role.n, role.of))
         is ColourRole.ZoneInk -> Fill.Solid(zones.ink(role.n, role.of))
+        is ColourRole.ZoneMain -> Fill.Solid(zones.main(role.n, role.of))
+        is ColourRole.ZoneRest -> Fill.Solid(zones.rest(role.n, role.of))
+        ColourRole.ZoneOff -> Fill.Solid(zones.off)
+        // The grey as it is under both Highlights: the line must not pass for a zone.
+        ColourRole.ZoneAverage -> unsetInk
+        is ColourRole.Faded -> faded(fill(role.role), role.percent)
+    }
+
+    /** [fill] with [percent] of its alpha. */
+    private fun faded(fill: Fill, percent: Int): Fill = when (fill) {
+        is Fill.Solid -> {
+            val alpha = (fill.argb ushr ALPHA_SHIFT) * percent / 100
+            Fill.Solid(alpha shl ALPHA_SHIFT or (fill.argb and RGB))
+        }
     }
 
     companion object {
         /** The default of the style's colour. */
         private val KAROO = ColourId("karoo")
+
+        /** The red of a recording, 4.5:1 or more on its ground (KE-216). */
+        private const val RECORD_ON_WHITE = 0xFFE0202B.toInt()
+        private const val RECORD_ON_BLACK = 0xFFFF5A55.toInt()
+
+        /** The same by day and at night: the app's warnings have the same two (KE-216). */
+        private val WARNING = Fill.Solid(0xFFFFC83D.toInt())
+        private val WARNING_INK = Fill.Solid(0xFF000000.toInt())
+        private const val ALPHA_SHIFT = 24
+        private const val RGB = 0xFFFFFF
 
         /**
          * The palette of [spec]. A colour that [colours] does not know is drawn as the default,
@@ -93,9 +124,11 @@ class FieldPalette private constructor(
                 secondary = Fill.Solid(secondary),
                 cell = Fill.Solid(argb(theme.cell)),
                 cardEdge = Fill.Solid(argb(theme.border)),
-                sign = SignColours.of(rider, argb(theme.cell), tokens),
+                sign = SignColours.of(rider, tokens),
+                piece = if (light) PieceColours.LIGHT else PieceColours.DARK,
                 dialTrack = Fill.Solid(argb(theme.dialTrack)),
                 unsetInk = Fill.Solid(grey),
+                recordDot = Fill.Solid(if (light) RECORD_ON_WHITE else RECORD_ON_BLACK),
                 zones = ZoneChipColours(
                     mode = spec.zoneColours,
                     base = when (spec.zoneTint) {
@@ -103,6 +136,8 @@ class FieldPalette private constructor(
                         ZoneTint.FOLLOW_HIGHLIGHT -> secondary
                     },
                     page = if (light) WHITE else BLACK,
+                    grey = grey,
+                    lastZones = spec.lastZones,
                     tokens = tokens,
                 ),
             )
@@ -111,16 +146,20 @@ class FieldPalette private constructor(
 }
 
 /** The colours of a [com.alex.karoo.doppio.app.core.field.RowSign]. */
-private class SignColours(val fill: Fill, val rim: Fill, val ink: Fill, val hills: Fill) {
+private class SignColours(val fill: Fill, val rim: Fill, val ink: Fill) {
     companion object {
-        /** How much of the card is in the hills' colour: they stay behind the name. */
-        private const val PALE = 0.6
-
-        fun of(rider: Int, cell: Int, tokens: FieldTokens) = SignColours(
+        fun of(rider: Int, tokens: FieldTokens) = SignColours(
             fill = Fill.Solid(rider),
             rim = Fill.Solid(mix(rider, BLACK, tokens.proposal.zoneChip.edgeDarken)),
             ink = Fill.Solid(inkOn(rider)),
-            hills = Fill.Solid(mix(rider, cell, PALE)),
         )
+    }
+}
+
+/** The greys of the page round a row of cards in small, and of the fields on it (KE-221). */
+private class PieceColours(val page: Fill, val field: Fill) {
+    companion object {
+        val LIGHT = PieceColours(Fill.Solid(argb("#DDDDDD")), Fill.Solid(argb("#EFEFEF")))
+        val DARK = PieceColours(Fill.Solid(argb("#484848")), Fill.Solid(argb("#2B2B2B")))
     }
 }

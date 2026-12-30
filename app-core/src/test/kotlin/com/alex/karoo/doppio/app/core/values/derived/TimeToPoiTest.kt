@@ -61,14 +61,21 @@ class TimeToPoiTest {
         val atMidnight = poiInputs(clock = poiPoint(ValueIds.CLOCK_TIME, 23.5 * POI_HOUR))
         assertPoiLive(24 * POI_HOUR, PoiCalcs.ETA_AT_POI, atMidnight)
         assertEquals("00:00", etaText(atMidnight))
-        val nextDayButOne = poiInputs(speed = poiPoint(ValueIds.AVERAGE_SPEED, 0.1))
-        assertPoiLive((17 + 35) * POI_HOUR, PoiCalcs.ETA_AT_POI, nextDayButOne)
-        assertEquals("04:00", etaText(nextDayButOne))
+        // At the slowest speed there is a time for, 3.5 hours from 23:30.
+        val slowest = poiInputs(
+            clock = poiPoint(ValueIds.CLOCK_TIME, 23.5 * POI_HOUR),
+            speed = poiPoint(ValueIds.AVERAGE_SPEED, 1.0),
+        )
+        assertPoiLive(27 * POI_HOUR, PoiCalcs.ETA_AT_POI, slowest)
+        assertEquals("03:00", etaText(slowest))
     }
 
+    /** A rider who rolled a few metres and stands has an average, and no way to be anywhere. */
     @Test
-    fun withoutASpeedAboveZeroThereIsNoTime() {
+    fun underAWalkThereIsNoTime() {
         val samples = mapOf(
+            "just under it" to poiPoint(ValueIds.AVERAGE_SPEED, 0.999),
+            "a crawl" to poiPoint(ValueIds.AVERAGE_SPEED, 0.14),
             "0" to poiPoint(ValueIds.AVERAGE_SPEED, 0.0),
             "below 0" to poiPoint(ValueIds.AVERAGE_SPEED, -7.0),
             "no key" to poiPoint(ValueIds.AVERAGE_SPEED, null),

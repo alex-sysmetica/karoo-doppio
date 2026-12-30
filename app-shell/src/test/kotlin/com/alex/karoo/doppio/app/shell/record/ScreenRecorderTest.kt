@@ -52,7 +52,7 @@ class ScreenRecorderTest {
     }
 
     private object StandInProbe : FieldProbe {
-        override fun chipWidth(word: String, of: Int, sizePx: Int, meter: Boolean): Double =
+        override fun chipWidth(word: String, of: Int, sizePx: Int): Double =
             word.length * sizePx * SHARE + of * 2
 
         override fun shownName(

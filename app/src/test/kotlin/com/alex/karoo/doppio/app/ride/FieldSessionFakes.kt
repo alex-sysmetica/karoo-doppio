@@ -134,6 +134,10 @@ class FakeLocale : LocaleSource {
 class RecordingLog : RideLog {
     val lines = mutableListOf<String>()
     val details = mutableListOf<String>()
+
+    /** When each of the [details] was written, by [clock]. */
+    val detailTimes = mutableListOf<Long>()
+    var clock: () -> Long = { 0 }
     override var recording = 0
     var badDetail = false
     private val counts = HashMap<Pair<FieldPlace?, Counter>, Int>()
@@ -142,6 +146,7 @@ class RecordingLog : RideLog {
         if (recording == 0) return
         if (badDetail) throw IllegalStateException("log down")
         details += msg()
+        detailTimes += clock()
     }
 
     @Synchronized override fun i(msg: String) {

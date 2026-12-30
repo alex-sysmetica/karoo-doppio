@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.ride
 
+import com.alex.karoo.doppio.app.CaptureTap
 import com.alex.karoo.doppio.app.FieldTap
 import com.alex.karoo.doppio.app.RingBell
 import com.alex.karoo.doppio.app.TapTarget
@@ -24,6 +25,7 @@ import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.FieldPlace
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.values.Reading
+import com.alex.karoo.doppio.app.log.word
 import java.util.concurrent.atomic.AtomicInteger
 
 /** Why a [FieldSession] ended, for the debug log. */
@@ -61,10 +63,12 @@ enum class End {
  *
  * A [PRIVATE] value is written as `private`, whatever it is: not its number, nor the room it
  * takes, nor that it changed, nor how many frames it made. Each would give the number away,
- * beside the time or another value. An auto-switch value is written by its own id, never by the
- * side it is on, nor by the state of that side: the moment it turns is the sunset, or a place on
- * the route (KE-184). A value of the sun is one word in every state, without data too: its stream
- * changes what it says at the sunset.
+ * beside the time or another value. So the frame lines of a field that has one hold none of its
+ * numbers. An auto-switch value is written by its own id, never by the side it is on, nor by the
+ * state of that side: the moment it turns is the sunset, or a place on the route (KE-184). A value
+ * of the sun is one word in every state, without data too: its stream changes what it says at the
+ * sunset. Nor is the zone bar of a heart rate or a power written, nor that it moved: the zone
+ * beside the number would tell the zone's limit (KE-206).
  *
  * [now] is the session's clock: a test's lines have its virtual time. Several threads call it:
  * the session's collector, its send loop, its stand-in and whoever closes it. It never throws:
@@ -270,7 +274,7 @@ class SessionTrace(
                 if (named != null) append(" name=\"$named\"")
                 if (next.safe) append(" safe=true")
                 append(" tap=${word(next.tap)}")
-                if (next.tapIcon != null) append(" bell=${next.tapIcon.colour}")
+                next.tapIcon?.let { append(" ${it.word}=${it.colour}") }
                 append(" lane=$waitMs plan=$planMs paint=$paintMs send=$sendMs")
             }
         }
@@ -417,43 +421,46 @@ class SessionTrace(
             ValueTableGen.rows.filter { it.auto }.map { it.id }.toSet()
         }
 
-        /** The values written as a length of time. */
-        private val DURATIONS: Set<ValueId> by lazy {
-            ValueTableGen.rows.filter { it.format == FormatId.DURATION }.map { it.id }.toSet()
-        }
-
         /**
-         * Whether the text of [id] stays out beside [other], the other value of its Blend. Two
-         * durations share a unit (KE-153): the open one of them would change from `0:31` to
-         * `31:20` at the moment the private one falls under the hour.
+         * Whether the field has a private value, and so writes none of its numbers. One beside it
+         * would tell of it: two durations share a unit (KE-153), and the frame of a new zone holds
+         * the next number back, so the time of that number's line would say when the zone changed
+         * (KE-206).
          */
-        private fun hides(id: ValueId?, other: ValueId?): Boolean =
-            id in PRIVATE || id in DURATIONS && other in PRIVATE && other in DURATIONS
-
         private fun hides(cfg: FieldConfig): Boolean = cfg.main in PRIVATE || cfg.second in PRIVATE
 
         /** What stands for a [PRIVATE] value. */
         private const val HIDDEN = "private"
 
         /**
-         * [content] with one word for each private value, and without the name and the icon of a
-         * value that switches. No data stays what it is, but for a value of the sun.
+         * [content] with one word for each number of a field that [hides] one, and without the name
+         * and the icon of a value that switches. No data stays what it is, but for a value of the
+         * sun.
          */
-        private fun hidden(cards: List<FieldConfig>, content: FieldContent): FieldContent =
-            when (content) {
+        private fun hidden(cards: List<FieldConfig>, content: FieldContent): FieldContent {
+            val hides = cards.any(::hides)
+            return when (content) {
                 is FieldContent.Unset -> content
-                is FieldContent.Values -> hidden(cards.first(), content)
-                is FieldContent.Cards ->
-                    content.copy(cards = cards.zip(content.cards) { cfg, c -> hidden(cfg, c) })
+                is FieldContent.Values -> hidden(cards.first(), content, hides)
+                is FieldContent.Cards -> content.copy(
+                    cards = cards.zip(content.cards) { cfg, card ->
+                        card?.let { hidden(cfg, it, hides) }
+                    },
+                )
             }
+        }
 
-        private fun hidden(cfg: FieldConfig, content: FieldContent.Values): FieldContent.Values {
+        private fun hidden(
+            cfg: FieldConfig,
+            content: FieldContent.Values,
+            hides: Boolean,
+        ): FieldContent.Values {
             val switches = cfg.main in SWITCHING
             val second = content.second?.let {
                 if (cfg.second in SUN) {
                     Second.Text(HIDDEN, icon = null, live = true)
                 } else {
-                    hidden(it, hides(cfg.second, cfg.main))
+                    hidden(it, hides)
                 }
             }
             return content.copy(
@@ -462,11 +469,12 @@ class SessionTrace(
                 main = if (cfg.main in SUN) {
                     MainText.Text(HIDDEN, live = true)
                 } else {
-                    hidden(content.main, hides(cfg.main, cfg.second))
+                    hidden(content.main, hides)
                 },
                 second = if (cfg.second in SWITCHING) second?.let(::plain) else second,
                 // The texts the name was picked with: no part of what the field shows.
                 nameProbe = null,
+                bar = null,
             )
         }
 
@@ -519,10 +527,11 @@ class SessionTrace(
             else -> " raw=${reading.value} of ${reading.extra}"
         }
 
-        /** What a tap on the field does, in one word: the page it opens, the bell, or nothing. */
+        /** What a tap on the field does, in one word: the page it opens, the bell, a capture, or nothing. */
         private fun word(tap: FieldTap?): String = when (tap) {
             is TapTarget -> tap.link.name
             is RingBell -> "BELL volume=${tap.volume}"
+            is CaptureTap -> tap.request.run { "$kind seconds=$seconds beep=$beep" }
             null -> "-"
         }
 
@@ -535,7 +544,7 @@ class SessionTrace(
                 "palette".takeIf { next.palette != last.palette },
                 "safe".takeIf { next.safe != last.safe },
                 "tap".takeIf { next.tap != last.tap },
-                "bell".takeIf { next.tapIcon != last.tapIcon },
+                (next.tapIcon ?: last.tapIcon)?.word.takeIf { next.tapIcon != last.tapIcon },
             ).joinToString("+")
         }
 
@@ -546,7 +555,8 @@ class SessionTrace(
                 val second = content.second?.let { " second=${text(it)}" }.orEmpty()
                 "main=${text(content.main)}$second"
             }
-            is FieldContent.Cards -> content.cards.joinToString(" | ", transform = ::texts)
+            is FieldContent.Cards ->
+                content.cards.joinToString(" | ") { card -> card?.let(::texts) ?: "empty" }
         }
 
         private fun text(main: MainText): String = when (main) {

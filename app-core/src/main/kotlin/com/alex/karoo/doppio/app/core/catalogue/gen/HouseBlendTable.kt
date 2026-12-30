@@ -109,7 +109,7 @@ object HouseBlendTableGen : HouseBlendTable {
             second = ValueIds.HR_ZONE,
             line = StringIds.DESC_HR_WITH_ZONE,
             mainSample = Sample.Text("142"),
-            secondSample = Sample.Zone(2),
+            secondSample = Sample.Zone(2, 6),
         ),
         HouseBlend(
             category = GroupIds.HEART_RATE,
@@ -136,6 +136,14 @@ object HouseBlendTableGen : HouseBlendTable {
             secondSample = Sample.Text("84"),
         ),
         HouseBlend(
+            category = GroupIds.CADENCE,
+            main = ValueIds.CADENCE_LAP,
+            second = ValueIds.AVERAGE_CADENCE_LAST_LAP,
+            line = StringIds.DESC_LAP_VS_LAST,
+            mainSample = Sample.Text("86"),
+            secondSample = Sample.Text("85"),
+        ),
+        HouseBlend(
             category = GroupIds.CLIMB,
             main = ValueIds.DOPPIO_AUTO_CLIMB_LEFT,
             second = ValueIds.ELEVATION_GAIN,
@@ -150,6 +158,14 @@ object HouseBlendTableGen : HouseBlendTable {
             line = StringIds.DESC_CLIMBING_LEFT_AND_TOP,
             mainSample = Sample.Text("920"),
             secondSample = Sample.Text("2.4"),
+        ),
+        HouseBlend(
+            category = GroupIds.CLIMB,
+            main = ValueIds.ELEVATION_REMAINING,
+            second = ValueIds.ELEVATION_GAIN,
+            line = StringIds.DESC_STILL_TO_CLIMB_AND_CLIMBED,
+            mainSample = Sample.Text("920"),
+            secondSample = Sample.Text("640"),
         ),
         HouseBlend(
             category = GroupIds.CLIMB,
@@ -182,6 +198,14 @@ object HouseBlendTableGen : HouseBlendTable {
             line = StringIds.DESC_STEEP_AND_FAR,
             mainSample = Sample.Text("6.0"),
             secondSample = Sample.Text("2.4"),
+        ),
+        HouseBlend(
+            category = GroupIds.CLIMB,
+            main = ValueIds.ELEVATION_GRADE,
+            second = ValueIds.DOPPIO_GRADE_TO_TOP,
+            line = StringIds.DESC_STEEP_NOW_AND_TO_TOP,
+            mainSample = Sample.Text("6.0"),
+            secondSample = Sample.Text("7.0"),
         ),
         HouseBlend(
             category = GroupIds.CLIMB,

@@ -20,10 +20,14 @@ import com.alex.karoo.doppio.app.core.field.RowSign
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.Theme
+import com.alex.karoo.doppio.app.core.field.ZoneBar
 import com.alex.karoo.doppio.app.core.field.ZoneKind
+import com.alex.karoo.doppio.app.core.field.ZoneLook
+import com.alex.karoo.doppio.app.core.field.ZoneSpot
 import com.alex.karoo.doppio.app.core.format.Formatter
 import com.alex.karoo.doppio.app.core.format.RawUnits
 import com.alex.karoo.doppio.app.core.format.Shown
+import com.alex.karoo.doppio.app.core.format.WidestText
 import com.alex.karoo.doppio.app.core.i18n.FieldNames
 import com.alex.karoo.doppio.app.core.i18n.Strings
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
@@ -34,15 +38,17 @@ import com.alex.karoo.doppio.app.core.model.FieldNameId
 import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.SpecialConfig
+import com.alex.karoo.doppio.app.core.model.SpecialId
+import com.alex.karoo.doppio.app.core.model.SpecialIds
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
+import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.StyleSettings
-import com.alex.karoo.doppio.app.core.model.ZoneDetail
+import com.alex.karoo.doppio.app.core.model.asSpecial
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
-import com.alex.karoo.doppio.app.core.model.isEmpty
-import com.alex.karoo.doppio.app.core.model.known
-import com.alex.karoo.doppio.app.core.model.onCards
 import com.alex.karoo.doppio.app.core.model.pours
+import com.alex.karoo.doppio.app.core.model.shown
+import com.alex.karoo.doppio.app.core.model.zoneKind
 import com.alex.karoo.doppio.app.core.values.PairUnit.Length
 import java.time.ZoneId
 
@@ -63,7 +69,9 @@ object FieldAssembler {
      * The live field. [config] says which values it has; a configured value whose reading is
      * `null` has not arrived yet. An unset one says to tap it, as a tap on it opens its Blend
      * (KE-119); in a [preview], which takes no tap, it says to open Doppio, as [sample] does.
-     * [unit]: the field's own, kept from one content to the next.
+     * [unit]: the field's own, kept from one content to the next. [look]: Zone look of the field's
+     * style, which [style] takes too: how far through its zone the rider is stands in the content
+     * only where the field shows it.
      */
     fun content(
         slot: Slot,
@@ -73,20 +81,26 @@ object FieldAssembler {
         ctx: AssembleCtx,
         preview: Boolean = false,
         unit: PairUnit = PairUnit(),
+        look: ZoneLook = ZoneLook.TEXT,
     ): FieldContent {
         val pair = pairOf(config, ctx.catalogue)
             ?: return unset(ctx.names.blend(slot.n), ctx, taps = !preview)
-        return live(pair, main, second, ctx, unit, config.zoneDetail)
+        return live(pair, main, second, ctx, unit, look)
     }
 
     /**
      * The live specialty field (KE-201): each card as a Blend of its own, under the name it has on
-     * a card ([SpecialConfig.names]). An empty place, or one this build cannot draw whole
-     * ([pours]), is the same placeholder as an unset Blend.
+     * a card ([SpecialConfig.names]). A card that does not pour is empty, and its place stays blank
+     * (KE-221). An empty place, or a field without a card that pours ([pours]), is the same
+     * placeholder as an unset Blend.
      *
      * [shown]: the cards with the side each auto-switch value is on. [readings]: a main and a
      * second per card, in order. [units]: one per card, kept from one content to the next. Where
-     * the row has no room, the first card has the field's name on a stripe ([RowSign]).
+     * the row has no room, the first card that pours has the field's name on a stripe ([RowSign]).
+     * [look] is that of all its cards.
+     *
+     * A field of one value ([zoneKind], KE-206) has no cards: it is its value and the average,
+     * under the name it has in a Blend.
      */
     fun special(
         slot: SpecialSlot,
@@ -96,16 +110,21 @@ object FieldAssembler {
         ctx: AssembleCtx,
         units: List<PairUnit>,
         preview: Boolean = false,
+        look: ZoneLook = ZoneLook.TEXT,
     ): FieldContent {
         val cards = cardsOf(config, shown, ctx)
             ?: return unset(ctx.names.special(slot.n), ctx, taps = !preview)
+        val zones = config.zoneKind
+        if (zones != null) {
+            val pair = checkNotNull(cards.first())
+            val values = live(pair, readings[0], readings[1], ctx, units[0], look)
+            return values.withZones(zones, ctx.limits, pair, ctx)
+        }
         val on = ctx.copy(names = CardFieldNames(ctx.names, config.names))
         return FieldContent.Cards(
             cards.mapIndexed { i, pair ->
-                val detail = config.cards[i].zoneDetail.onCard()
-                live(pair, readings[2 * i], readings[2 * i + 1], on, units[i], detail)
+                pair?.let { live(it, readings[2 * i], readings[2 * i + 1], on, units[i], look) }
             },
-            meters = metersOf(config),
             sign = signOf(ctx, RowSign.Look.STRIPE),
         )
     }
@@ -113,7 +132,8 @@ object FieldAssembler {
     /**
      * [special] with samples. [focus]: the card a page is about, the others are faint. [sign]: how
      * the field says its name where the row has no room. In small it has the short names, whatever
-     * the rider's choice: a long one would be too small to read.
+     * the rider's choice: a long one would be too small to read. [look]: as in [special]. A Trio
+     * whose cards are all empty is the placeholder too, and [emptyTrio] in the app.
      */
     fun specialSample(
         slot: SpecialSlot,
@@ -121,48 +141,60 @@ object FieldAssembler {
         ctx: AssembleCtx,
         focus: Int? = null,
         sign: RowSign.Look = RowSign.Look.STRIPE,
+        look: ZoneLook = ZoneLook.TEXT,
     ): FieldContent {
-        val cards = cardsOf(config, config.cards, ctx)
+        val cards = cardsOf(config, config.shown, ctx)
             ?: return unset(ctx.names.special(slot.n), ctx, taps = false)
-        val names = if (sign == RowSign.Look.SMALL_ROW) CardNames.SHORT else config.names
+        val zones = config.zoneKind
+        if (zones != null) {
+            val pair = checkNotNull(cards.first())
+            return sampled(config.shown.first(), pair, ctx, look)
+                .withZones(zones, SAMPLE_LIMITS, pair, ctx)
+        }
+        val names = if (sign == RowSign.Look.STRIPE) config.names else CardNames.SHORT
         val on = ctx.copy(names = CardFieldNames(ctx.names, names))
         return FieldContent.Cards(
-            cards.mapIndexed { i, pair ->
-                sampled(config.cards[i], pair, on, config.cards[i].zoneDetail.onCard())
-            },
-            meters = metersOf(config),
+            cards.mapIndexed { i, pair -> pair?.let { sampled(config.cards[i], it, on, look) } },
             focus = focus,
             sign = signOf(ctx, sign),
         )
     }
 
+    /** A Trio without any value, as the app shows it: its three cards, all empty (KE-221). */
+    fun emptyTrio(ctx: AssembleCtx, focus: Int? = null, sign: RowSign.Look): FieldContent =
+        FieldContent.Cards(List(Specials.CARDS) { null }, focus, signOf(ctx, sign))
+
     private fun signOf(ctx: AssembleCtx, look: RowSign.Look) =
         RowSign(ctx.fieldStrings[StringIds.TRIO].uppercase(), look)
 
-    /** The blend's samples for a house blend, else the catalogue samples. */
-    fun sample(slot: Slot, config: FieldConfig, ctx: AssembleCtx): FieldContent {
+    /** A house blend's own samples, else the catalogue's. [look]: as in [content]. */
+    fun sample(
+        slot: Slot,
+        config: FieldConfig,
+        ctx: AssembleCtx,
+        look: ZoneLook = ZoneLook.TEXT,
+    ): FieldContent {
         val pair = pairOf(config, ctx.catalogue)
             ?: return unset(ctx.names.blend(slot.n), ctx, taps = false)
-        return sampled(config, pair, ctx, config.zoneDetail)
+        return sampled(config, pair, ctx, look)
     }
 
     /**
      * One example field of the app: its label, icons and texts as they are, also where a value is
      * none of the catalogue's. A zone draws as a zone sample, and its second value says which
-     * zones, [detail] what stands beside its number. [DemoField.extra] is no content: it goes into
-     * the shot.
+     * zones. [look]: as in [content]. [DemoField.extra] is no content: it goes into the shot.
      */
     fun demo(
         d: DemoField,
         ctx: AssembleCtx,
-        detail: ZoneDetail = ZoneDetail.NONE,
+        look: ZoneLook = ZoneLook.TEXT,
     ): FieldContent {
         val zone = d.zone?.let { n ->
             val def = d.second?.let(ctx.catalogue::byId)
             val kind = requireNotNull(def?.zoneKind) {
                 "FieldAssembler: the example ${d.label.value} has a zone and no zone value"
             }
-            zoneSample(Sample.Zone(n), kind, d.secondIcon, ctx, detail)
+            zoneSample(Sample.Zone(n, d.zoneTenth), kind, d.secondIcon, ctx, look)
         }
         return FieldContent.Values(
             name = ctx.names.name(d.label),
@@ -170,6 +202,9 @@ object FieldAssembler {
             main = MainText.Text(d.mainText, live = true),
             second = zone ?: d.secondText?.let { Second.Text(it, d.secondIcon, live = true) },
             nameProbe = NameProbe(d.mainText, d.zone?.let { zoneText(it, ctx) } ?: d.secondText),
+            widest = d.main?.let(ctx.catalogue::byId)
+                ?.takeIf { zone != null && look == ZoneLook.BAR }
+                ?.let { WidestText.of(it, ctx.units) },
         )
     }
 
@@ -199,25 +234,32 @@ object FieldAssembler {
      *
      * [all]: the style of all Blends, for a Blend with settings of its own. Main size Same for all
      * then gives it the size of the others ([FieldStyle.ofAll]), read as Baseline reads it: the
-     * others may be Header fields.
+     * others may be Header fields. How a zone looks changes no size, so there the others have it
+     * the Blend's way (KE-206).
      *
-     * [detail]: the Blend's own choice of what stands beside a zone's number (KE-202). Its bars are
-     * part of the style the engine takes, its tenth of the content: give the same Blend to both. A
-     * Baseline field asked for both draws the tenth alone (`FieldEngine.placed`).
+     * Zone look is part of the style the engine takes, and how far through the zone the rider is
+     * part of the content: give the same [StyleSettings.zoneLook] to both.
      */
     fun style(
         style: StyleSettings,
         app: AppSettings,
         all: StyleSettings = style,
-        detail: ZoneDetail = ZoneDetail.NONE,
     ): FieldStyle {
-        val own = plain(style, detail)
+        val own = plain(style)
         if (own.mainSize != MainSize.SAME) return own
-        val others = plain(all.copy(layout = style.layout), detail)
-        return own.copy(ofAll = others.takeIf { it != own })
+        val others = all.copy(
+            layout = style.layout,
+            zoneLook = style.zoneLook,
+            zoneNumber = style.zoneNumber,
+            averageBar = style.averageBar,
+            over1000 = style.over1000,
+            barOneColour = style.barInOneColour,
+            zoneMain = style.zoneMain,
+        )
+        return own.copy(ofAll = plain(others).takeIf { it != own })
     }
 
-    private fun plain(style: StyleSettings, detail: ZoneDetail): FieldStyle {
+    private fun plain(style: StyleSettings): FieldStyle {
         val header = style.layout == Layout.HEADER
         return FieldStyle(
             layout = style.layout,
@@ -226,32 +268,46 @@ object FieldAssembler {
             line = style.secondaryLine,
             longNames = if (header) LongNames.SHORTEN else style.longNames,
             mainSize = if (header) MainSize.PER_FIELD else style.mainSize,
-            zoneMeter = detail.meter,
+            zoneBar = style.zoneLook == ZoneLook.BAR,
             dataIcons = true,
             lapAvgBar = if (header) style.headerLapAvgBar else style.lapAvgBar,
             secondaryFont = if (header) style.secondaryFont else SecondaryFont.VALUE,
             mainBold = style.mainBold.step,
             secondBold = style.secondBold.step,
+            zoneNumber = style.zoneNumber,
+            averageBar = style.averageBar,
+            over1000 = style.over1000,
+            barOneColour = style.barInOneColour,
+            zoneMain = style.zoneMain,
         )
     }
 
     /**
-     * The style of a specialty field ([onCards], KE-201), where [style] is that of all Blends, or
-     * for a field with settings of its own that style with them over it (KE-209), and [all] that of
-     * all Blends. In a field so high that each card is a row of its own, a row is as a Blend there:
-     * it has [style] as it is ([FieldStyle.inRows]). Which card has a bar per zone is in its
-     * content ([FieldContent.Cards.meters]).
+     * The style of a specialty field of [kind] ([asSpecial]), where [style] is that of all Blends,
+     * or for a field with settings of its own that style with them over it (KE-209), and [all] that
+     * of all Blends.
+     *
+     * A Trio is laid out as Header (KE-201). In a field so high that each card is a row of its
+     * own, a row is as a Blend there: it has [style] as it is ([FieldStyle.inRows]). A field of one
+     * value is as a Blend in every cell, and its zones are always a bar (KE-206).
      */
     fun specialStyle(
         style: StyleSettings,
         app: AppSettings,
         all: StyleSettings = style,
-    ): FieldStyle {
-        val cards = style(style.onCards(), app)
-        return cards.copy(inRows = style(style, app, all).takeIf { it != cards })
+        kind: SpecialId? = SpecialIds.TRIO,
+    ): FieldStyle = when (kind) {
+        SpecialIds.HEART_RATE, SpecialIds.POWER -> style(style.asSpecial(kind), app, all)
+        else -> {
+            val cards = style(style.asSpecial(kind), app)
+            cards.copy(inRows = style(style, app, all).takeIf { it != cards })
+        }
     }
 
-    /** The colours of [style], as [FieldAssembler.style] gives the rest of it. */
+    /**
+     * The colours of [style], as [FieldAssembler.style] gives the rest of it. A bar without its
+     * number has nothing in white, so its colours stay as bright as they are.
+     */
     fun palette(style: StyleSettings, theme: Theme): PaletteSpec = PaletteSpec(
         theme = theme,
         colour = style.colour,
@@ -259,14 +315,20 @@ object FieldAssembler {
         zoneColours = style.zoneColours,
         zoneTint = style.zoneTint,
         mainTone = style.mainTone,
+        lastZones = style.lastZones && (style.zoneLook != ZoneLook.BAR || style.zoneNumber),
     )
+
+    /** [palette] of a specialty field of [kind], whose zones may look as [asSpecial] has it. */
+    fun specialPalette(style: StyleSettings, theme: Theme, kind: SpecialId?): PaletteSpec =
+        palette(style.asSpecial(kind), theme)
 }
 
 /**
  * Everything [FieldAssembler] needs beside the field's record and its readings. [names] and
  * [fieldStrings] are in the field-names language: never pass the app-language strings as
  * [fieldStrings]. [clock24h] `true`: clock values in 24 h. [zone]: the rider's time zone, in
- * which a clock value shows its time of day.
+ * which a clock value shows its time of day. [limits]: those of the rider's zones; `null` while the
+ * Karoo has not sent the profile, when nobody knows whether there are any (KE-206).
  */
 data class AssembleCtx(
     val units: UnitPrefs,
@@ -277,12 +339,19 @@ data class AssembleCtx(
     val app: AppSettings,
     val clock24h: Boolean,
     val zone: ZoneId,
+    val limits: ZoneLimits? = null,
 )
 
 private val NOT_YET = Reading.NoData(Why.NOT_YET)
 
 /** The zones a sample counts in, whatever the rider's profile has. */
 private val SAMPLE_ZONES = ZoneCounts(hr = 5, power = 7)
+
+/** The limits of the [SAMPLE_ZONES], made up. */
+internal val SAMPLE_LIMITS = ZoneLimits(
+    hr = listOf(0..124, 125..151, 152..165, 166..178, 179..205),
+    power = listOf(0..150, 151..206, 207..247, 248..288, 289..329, 330..412, 413..600),
+)
 
 /** The catalogue rows of a Blend. [second] `null`: a Single shot. */
 private class ValuePair(val main: ValueDef, val second: ValueDef?) {
@@ -320,14 +389,15 @@ private fun live(
     second: Reading?,
     ctx: AssembleCtx,
     unit: PairUnit,
-    detail: ZoneDetail,
+    look: ZoneLook,
 ): FieldContent.Values {
     val hours = pair.inHours(unit, lengthOf(pair.main, main), lengthOf(pair.second, second))
     return values(
         pair,
         mainOf(pair.main, main ?: NOT_YET, ctx, hours),
-        pair.second?.let { secondOf(it, second ?: NOT_YET, ctx, hours, detail) },
+        pair.second?.let { secondOf(it, second ?: NOT_YET, ctx, hours, look) },
         ctx,
+        look,
     )
 }
 
@@ -336,7 +406,7 @@ private fun sampled(
     config: FieldConfig,
     pair: ValuePair,
     ctx: AssembleCtx,
-    detail: ZoneDetail,
+    look: ZoneLook,
 ): FieldContent.Values {
     val blend = ctx.catalogue.blendOf(config.main, config.second)
     val main = blend?.mainSample ?: pair.main.sample
@@ -345,24 +415,28 @@ private fun sampled(
     return values(
         pair,
         mainSample(pair.main, main, ctx, hours),
-        pair.second?.let { secondSample(it, second ?: it.sample, ctx, hours, detail) },
+        pair.second?.let { secondSample(it, second ?: it.sample, ctx, hours, look) },
         ctx,
+        look,
     )
 }
 
-/** The catalogue rows of each card of [shown], or `null` where the place shows no field. */
+/**
+ * The catalogue rows of each card [shown], `null` for an empty one; `null` where the place shows no
+ * field.
+ */
 private fun cardsOf(
     config: SpecialConfig,
     shown: List<FieldConfig>,
     ctx: AssembleCtx,
-): List<ValuePair>? {
+): List<ValuePair?>? {
     if (!config.pours(ctx.catalogue)) return null
-    return shown.map { pairOf(it, ctx.catalogue) ?: return null }
+    return shown.map { pairOf(it, ctx.catalogue) }
 }
 
-/** The cards of [config] with a bar per zone beside the zone's number. */
-private fun metersOf(config: SpecialConfig): Set<Int> =
-    config.cards.indices.filter { config.cards[it].zoneDetail.onCard().meter }.toSet()
+/** Whether the second value is a zone, drawn as a bar. */
+private fun ValuePair.hasABar(look: ZoneLook): Boolean =
+    look == ZoneLook.BAR && second?.zoneKind != null
 
 /** The names on the cards of a specialty field. */
 private class CardFieldNames(private val names: FieldNames, private val how: CardNames) :
@@ -376,7 +450,7 @@ private class CardFieldNames(private val names: FieldNames, private val how: Car
 
 /** `null`: the Blend is unset. */
 private fun pairOf(config: FieldConfig, catalogue: Catalogue): ValuePair? {
-    if (config.isEmpty || !config.known(catalogue)) return null
+    if (!config.pours(catalogue)) return null
     val main = config.main?.let(catalogue::byId) ?: return null
     return ValuePair(main, config.second?.let(catalogue::byId))
 }
@@ -400,6 +474,7 @@ private fun values(
     main: MainText,
     second: Second?,
     ctx: AssembleCtx,
+    look: ZoneLook,
 ): FieldContent.Values = FieldContent.Values(
     name = ctx.names.name(pair.main.fieldName),
     icons = pair.main.icons,
@@ -409,7 +484,40 @@ private fun values(
         main = probeText(pair.main.sample, ctx),
         second = pair.second?.let { probeText(it.sample, ctx) },
     ),
-)
+).let { if (pair.hasABar(look)) it.besideABar(pair, ctx) else it }
+
+/** These values with the room their main may need, which a zone bar keeps clear of (KE-206). */
+private fun FieldContent.Values.besideABar(
+    pair: ValuePair,
+    ctx: AssembleCtx,
+): FieldContent.Values = copy(widest = WidestText.of(pair.main, ctx.units))
+
+/**
+ * These values with the bar of the rider's zones [kind] (KE-206): where the number stands, and
+ * where the average does, both read as they are shown. While a value has no number its place is
+ * empty. Before the profile is there the bar has the zones of a sample, empty, so that it does not
+ * come later than the numbers. Without zones in the profile they stay as they are.
+ */
+private fun FieldContent.Values.withZones(
+    kind: ZoneKind,
+    limits: ZoneLimits?,
+    pair: ValuePair,
+    ctx: AssembleCtx,
+): FieldContent.Values {
+    val zones = limits?.of(kind)
+    if (zones != null && !ZoneRule.usable(zones)) return this
+    fun spot(text: String?): ZoneSpot? {
+        val shown = text?.toIntOrNull() ?: return null
+        return zones?.let { ZoneRule.spot(shown, it) }
+    }
+    val bar = ZoneBar(
+        kind = kind,
+        of = zones?.size ?: SAMPLE_ZONES.of(kind),
+        now = spot((main as? MainText.Text)?.text),
+        average = spot((second as? Second.Text)?.text),
+    )
+    return besideABar(pair, ctx).copy(bar = bar)
+}
 
 private fun probeText(sample: Sample, ctx: AssembleCtx): String = when (sample) {
     is Sample.Text -> sample.text
@@ -493,15 +601,15 @@ private fun secondOf(
     reading: Reading,
     ctx: AssembleCtx,
     hours: Boolean,
-    detail: ZoneDetail,
+    look: ZoneLook,
 ): Second = when (reading) {
-    is Reading.Live -> secondNumber(def, reading, ctx, hours, detail)
+    is Reading.Live -> secondNumber(def, reading, ctx, hours, look)
     is Reading.Held -> {
-        val last = secondNumber(def, reading.last, ctx, hours, detail)
+        val last = secondNumber(def, reading.last, ctx, hours, look)
         if (def.keepsLast || last is Second.Missing) last else Second.Held(last)
     }
     is Reading.Stopped, Reading.Searching, Reading.NoSensor, is Reading.NoData ->
-        def.zoneKind?.let { missingZone(it, def.secondIcon, ctx, detail) }
+        def.zoneKind?.let { missingZone(it, def.secondIcon, ctx, look) }
             ?: Second.Missing(def.secondIcon)
 }
 
@@ -510,10 +618,10 @@ private fun secondNumber(
     live: Reading.Live,
     ctx: AssembleCtx,
     hours: Boolean,
-    detail: ZoneDetail,
+    look: ZoneLook,
 ): Second = when (val shown = shownOf(def, live, ctx, hours)) {
     is Shown.Text -> Second.Text(shown.text, def.secondIcon, live = true)
-    is Shown.Zone -> zone(shown, ctx.zones, def.secondIcon, ctx, detail)
+    is Shown.Zone -> zone(shown, ctx.zones, def.secondIcon, ctx, look)
 }
 
 private fun secondSample(
@@ -521,7 +629,7 @@ private fun secondSample(
     sample: Sample,
     ctx: AssembleCtx,
     hours: Boolean,
-    detail: ZoneDetail,
+    look: ZoneLook,
 ): Second = when (sample) {
     is Sample.Text -> Second.Text(sampleText(def, sample, ctx), def.secondIcon, live = true)
     is Sample.Duration -> Second.Text(
@@ -533,7 +641,7 @@ private fun secondSample(
         val kind = requireNotNull(def.zoneKind) {
             "FieldAssembler: ${def.id.value} has a zone sample and no zone stream"
         }
-        zoneSample(sample, kind, def.secondIcon, ctx, detail)
+        zoneSample(sample, kind, def.secondIcon, ctx, look)
     }
 }
 
@@ -542,8 +650,8 @@ private fun zoneSample(
     kind: ZoneKind,
     icon: IconId?,
     ctx: AssembleCtx,
-    detail: ZoneDetail,
-): Second = zone(Shown.Zone(sample.n, sample.tenth, kind), SAMPLE_ZONES, icon, ctx, detail)
+    look: ZoneLook,
+): Second = zone(Shown.Zone(sample.n, sample.tenth, kind), SAMPLE_ZONES, icon, ctx, look)
 
 /** Samples are written in 24 h. The format decides, not the text: only a clock value turns. */
 private fun sampleText(def: ValueDef, sample: Sample.Text, ctx: AssembleCtx): String =
@@ -562,10 +670,10 @@ private fun zone(
     zones: ZoneCounts,
     icon: IconId?,
     ctx: AssembleCtx,
-    detail: ZoneDetail,
+    look: ZoneLook,
 ): Second {
     val count = zones.of(shown.kind)
-    if (count < 1) return missingZone(shown.kind, icon, ctx, detail)
+    if (count < 1) return missingZone(shown.kind, icon, ctx, look)
     val tenth = when {
         shown.n < 1 -> 0
         shown.n > count -> 9
@@ -578,21 +686,35 @@ private fun zone(
         word = ctx.names.zoneWord,
         icon = icon,
         live = true,
-        tenth = tenth.takeIf { detail.tenths },
+        tenth = tenth.takeIf { look.hasTenth },
     )
 }
 
-/** A missing zone and the chip it will have: of the rider's zones, or of a sample's without any. */
+/** Whether a field with this look shows how far through the zone the rider is. */
+private val ZoneLook.hasTenth: Boolean
+    get() = when (this) {
+        ZoneLook.TEXT -> false
+        ZoneLook.TENTHS, ZoneLook.BAR -> true
+    }
+
+/**
+ * A missing zone and the chip it will have: of the rider's zones, or of a sample's without any. A
+ * rider without such zones, or with zones that are all 0 ([ZoneRule.usable]), will have none, so no
+ * bar waits for one ([Second.Missing.zones]).
+ */
 private fun missingZone(
     kind: ZoneKind,
     icon: IconId?,
     ctx: AssembleCtx,
-    detail: ZoneDetail,
+    look: ZoneLook,
 ): Second.Missing {
-    val count = ctx.zones.of(kind).takeIf { it >= 1 } ?: SAMPLE_ZONES.of(kind)
-    val tenth = if (detail.tenths) 0 else null
+    val own = ctx.zones.of(kind)
+    val count = if (own >= 1) own else SAMPLE_ZONES.of(kind)
+    val tenth = if (look.hasTenth) 0 else null
     val chip = Second.Zone(1, count, kind, ctx.names.zoneWord, icon, live = true, tenth = tenth)
-    return Second.Missing(icon, zone = true, chip = chip)
+    val limits = ctx.limits?.of(kind)
+    val zones = limits == null || own >= 1 && ZoneRule.usable(limits)
+    return Second.Missing(icon, zone = true, chip = chip, zones = zones)
 }
 
 private fun ZoneCounts.of(kind: ZoneKind): Int = when (kind) {

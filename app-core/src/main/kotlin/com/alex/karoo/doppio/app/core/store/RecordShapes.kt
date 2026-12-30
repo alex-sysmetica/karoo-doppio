@@ -11,6 +11,7 @@ import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.TapIconColour
 import com.alex.karoo.doppio.app.core.field.ZoneColours
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.AppState
@@ -33,7 +34,7 @@ import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.TapId
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
-import com.alex.karoo.doppio.app.core.model.ZoneDetail
+import com.alex.karoo.doppio.app.core.model.VideoLength
 import com.alex.karoo.doppio.app.core.model.withCard
 import com.alex.karoo.doppio.app.core.sun.LastPlace
 import com.alex.karoo.doppio.app.core.sun.Place
@@ -166,6 +167,12 @@ private val bellVolume = JsonType(
     { JsonPrimitive(it) },
 )
 
+/** A length of a video, in seconds. A number that is none reads as the default. */
+private val videoLength = JsonType(
+    { json -> json.bare?.toIntOrNull()?.takeIf { it in VideoLength.SECONDS } },
+    { JsonPrimitive(it) },
+)
+
 /** A language is kept as it is: `LangRule` picks the language for one this build lacks. */
 private val lang = JsonType({ json -> json.text?.let(::Lang) }, { JsonPrimitive(it.value) })
 
@@ -192,9 +199,8 @@ internal fun fieldShape(colours: ColourTable) = RecordShape(
             copy(tapIconColour = it)
         },
         JsonKey("bellVolume", bellVolume, FieldConfig::bellVolume) { copy(bellVolume = it) },
-        JsonKey("zoneDetail", enumOf<ZoneDetail>(), FieldConfig::zoneDetail) {
-            copy(zoneDetail = it)
-        },
+        JsonKey("videoLength", videoLength, FieldConfig::videoLength) { copy(videoLength = it) },
+        JsonKey("captureBeep", boolean, FieldConfig::captureBeep) { copy(captureBeep = it) },
         ObjectKey("style", ownStyleShape(colours), FieldConfig::style) { copy(style = it) },
     ),
 )
@@ -205,7 +211,8 @@ private val specialId =
 
 /**
  * The left card's keys are named as a Blend's, the others' with the card's number. The field's On
- * tap and Bell volume are the left card's ([SpecialConfig]). `style` is as a Blend's.
+ * tap, the icon of its tap and the settings of the tap are the left card's ([SpecialConfig]).
+ * `style` is as a Blend's.
  */
 internal fun specialShape(colours: ColourTable) = RecordShape(
     SpecialConfig(),
@@ -223,12 +230,6 @@ internal fun specialShape(colours: ColourTable) = RecordShape(
                     withCard(i) { it.copy(second = id) }
                 },
             )
-            add(
-                JsonKey(
-                    "zoneDetail$n", enumOf<ZoneDetail>(),
-                    { r: SpecialConfig -> r.cards[i].zoneDetail },
-                ) { detail -> withCard(i) { it.copy(zoneDetail = detail) } },
-            )
         }
         add(JsonKey("names", enumOf<CardNames>(), SpecialConfig::names) { copy(names = it) })
         add(
@@ -237,8 +238,29 @@ internal fun specialShape(colours: ColourTable) = RecordShape(
             },
         )
         add(
+            JsonKey("tapIcon", boolean, { r: SpecialConfig -> r.cards[0].tapIcon }) { shows ->
+                withCard(0) { it.copy(tapIcon = shows) }
+            },
+        )
+        add(
+            JsonKey(
+                "tapIconColour", enumOf<TapIconColour>(),
+                { r: SpecialConfig -> r.cards[0].tapIconColour },
+            ) { colour -> withCard(0) { it.copy(tapIconColour = colour) } },
+        )
+        add(
             JsonKey("bellVolume", bellVolume, { r: SpecialConfig -> r.cards[0].bellVolume }) { v ->
                 withCard(0) { it.copy(bellVolume = v) }
+            },
+        )
+        add(
+            JsonKey("videoLength", videoLength, { r: SpecialConfig -> r.cards[0].videoLength }) {
+                v -> withCard(0) { it.copy(videoLength = v) }
+            },
+        )
+        add(
+            JsonKey("captureBeep", boolean, { r: SpecialConfig -> r.cards[0].captureBeep }) { v ->
+                withCard(0) { it.copy(captureBeep = v) }
             },
         )
         add(
@@ -262,7 +284,7 @@ internal fun ownStyleShape(colours: ColourTable) =
 private class StyleKey<T : Any>(
     name: String,
     type: JsonType<T>,
-    get: (StyleSettings) -> T,
+    get: (StyleSettings) -> T?,
     set: StyleSettings.(T) -> StyleSettings,
     getOwn: (StylePatch) -> T?,
     setOwn: StylePatch.(T) -> StylePatch,
@@ -351,6 +373,41 @@ private fun styleKeys(colours: ColourTable): List<StyleKey<*>> = listOf(
         "headerLapAvgBar", boolean,
         StyleSettings::headerLapAvgBar, { copy(headerLapAvgBar = it) },
         StylePatch::headerLapAvgBar, { copy(headerLapAvgBar = it) },
+    ),
+    StyleKey(
+        "zoneLook", enumOf<ZoneLook>(),
+        StyleSettings::zoneLook, { copy(zoneLook = it) },
+        StylePatch::zoneLook, { copy(zoneLook = it) },
+    ),
+    StyleKey(
+        "zoneNumber", boolean,
+        StyleSettings::zoneNumber, { copy(zoneNumber = it) },
+        StylePatch::zoneNumber, { copy(zoneNumber = it) },
+    ),
+    StyleKey(
+        "averageBar", boolean,
+        StyleSettings::averageBar, { copy(averageBar = it) },
+        StylePatch::averageBar, { copy(averageBar = it) },
+    ),
+    StyleKey(
+        "over1000", boolean,
+        StyleSettings::over1000, { copy(over1000 = it) },
+        StylePatch::over1000, { copy(over1000 = it) },
+    ),
+    StyleKey(
+        "lastZones", boolean,
+        StyleSettings::lastZones, { copy(lastZones = it) },
+        StylePatch::lastZones, { copy(lastZones = it) },
+    ),
+    StyleKey(
+        "barOneColour", boolean,
+        StyleSettings::barOneColour, { copy(barOneColour = it) },
+        StylePatch::barOneColour, { copy(barOneColour = it) },
+    ),
+    StyleKey(
+        "zoneMain", boolean,
+        StyleSettings::zoneMain, { copy(zoneMain = it) },
+        StylePatch::zoneMain, { copy(zoneMain = it) },
     ),
 )
 

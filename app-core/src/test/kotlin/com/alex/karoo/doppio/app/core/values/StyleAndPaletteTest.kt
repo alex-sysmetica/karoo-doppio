@@ -15,13 +15,13 @@ import com.alex.karoo.doppio.app.core.field.SecondaryRules
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneColours
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
-import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.withOwn
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -54,6 +54,13 @@ class StyleAndPaletteTest {
         mainBold = Bold.PLUS_2,
         secondBold = Bold.PLUS_3,
         headerLapAvgBar = false,
+        zoneLook = ZoneLook.TENTHS,
+        zoneNumber = false,
+        averageBar = true,
+        over1000 = true,
+        lastZones = false,
+        barOneColour = false,
+        zoneMain = true,
     )
 
     private val otherStyle = FieldStyle(
@@ -64,7 +71,7 @@ class StyleAndPaletteTest {
         // Header always shortens (KE-163), Wrap in [other].
         longNames = LongNames.SHORTEN,
         mainSize = MainSize.PER_FIELD,
-        zoneMeter = false,
+        zoneBar = false,
         dataIcons = true,
         // Header reads its own bar (KE-141), off in [other].
         lapAvgBar = false,
@@ -72,6 +79,11 @@ class StyleAndPaletteTest {
         secondaryFont = SecondaryFont.NARROW,
         mainBold = 2,
         secondBold = 3,
+        zoneNumber = false,
+        averageBar = true,
+        over1000 = true,
+        barOneColour = false,
+        zoneMain = true,
     )
 
     @Test
@@ -79,14 +91,16 @@ class StyleAndPaletteTest {
         assertEquals(otherStyle, FieldAssembler.style(other, app))
     }
 
-    /** The bars beside a zone's number are the field's own (KE-202), in its style. */
+    /** Zone look (KE-206): the bar under one of the three alone, in both layouts. */
     @Test
-    fun theZoneDetailOfTheFieldDecidesTheBars() {
-        val bars = ZoneDetail.entries.filter {
-            FieldAssembler.style(global.copy(layout = Layout.HEADER), app, detail = it).zoneMeter
+    fun onlyTheZoneBarIsABar() {
+        for (layout in Layout.entries) {
+            val bars = ZoneLook.entries.filter {
+                FieldAssembler.style(global.copy(layout = layout, zoneLook = it), app).zoneBar
+            }
+            assertEquals("$layout", listOf(ZoneLook.BAR), bars)
         }
-        assertEquals(listOf(ZoneDetail.METER, ZoneDetail.BOTH), bars)
-        assertFalse(FieldAssembler.style(global, app).zoneMeter)
+        assertTrue(FieldAssembler.style(global, app).zoneBar)
     }
 
     /** The stored size is its step on the rider's ladder, −3 … 3. */
@@ -224,6 +238,13 @@ class StyleAndPaletteTest {
         mainBold = style.mainBold,
         secondBold = style.secondBold,
         headerLapAvgBar = style.headerLapAvgBar,
+        zoneLook = style.zoneLook,
+        zoneNumber = style.zoneNumber,
+        averageBar = style.averageBar,
+        over1000 = style.over1000,
+        lastZones = style.lastZones,
+        barOneColour = style.barOneColour,
+        zoneMain = style.zoneMain,
     )
 
     @Test
@@ -265,6 +286,7 @@ class StyleAndPaletteTest {
                 zoneColours = ZoneColours.KAROO,
                 zoneTint = ZoneTint.FOLLOW_HIGHLIGHT,
                 mainTone = MainTone.MUTED,
+                lastZones = false,
             ),
             FieldAssembler.palette(other, Theme.DARK),
         )
@@ -287,5 +309,22 @@ class StyleAndPaletteTest {
         val header = same.copy(layout = Layout.HEADER, secondaryFont = SecondaryFont.NARROW)
         val others = FieldAssembler.style(own, app, header).ofAll
         assertEquals(FieldAssembler.style(same, app), others)
+    }
+
+    /** How a zone looks is no size: with only that of its own a Blend asks for no other's. */
+    @Test
+    fun aZoneLookOfItsOwnIsNoReasonToMeasureTheOthers() {
+        val same = global.copy(layout = Layout.BASELINE, mainSize = MainSize.SAME)
+        for (own in listOf(
+            StylePatch(zoneLook = ZoneLook.TEXT), StylePatch(zoneLook = ZoneLook.TENTHS),
+            StylePatch(zoneNumber = false), StylePatch(averageBar = true),
+            StylePatch(over1000 = true), StylePatch(lastZones = false),
+            StylePatch(barOneColour = true), StylePatch(zoneMain = true),
+        )) {
+            assertNull("$own", FieldAssembler.style(same.withOwn(own), app, same).ofAll)
+        }
+        val both = StylePatch(secondarySize = SecondarySize.PLUS_3, zoneLook = ZoneLook.TEXT)
+        val others = FieldAssembler.style(same.withOwn(both), app, same).ofAll
+        assertEquals(FieldAssembler.style(same.copy(zoneLook = ZoneLook.TEXT), app), others)
     }
 }

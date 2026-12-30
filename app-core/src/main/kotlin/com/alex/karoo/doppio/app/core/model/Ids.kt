@@ -25,7 +25,7 @@ object Blends { const val COUNT = 15 }
 object Specials {
     const val COUNT = 5
 
-    /** The cards of a [SpecialIds.TRIO]. */
+    /** The cards of a [SpecialIds.TRIO], and of every stored place: other kinds fill the first. */
     const val CARDS = 3
 }
 
@@ -37,7 +37,13 @@ object SpecialIds {
     /** Three cards in one full-width field: side by side, or one under the other in a high one. */
     val TRIO = SpecialId("trio")
 
-    val OFFERED: List<SpecialId> = listOf(TRIO)
+    /** The heart rate, its average and a bar of the rider's zones (KE-206). */
+    val HEART_RATE = SpecialId("heart_rate")
+
+    /** The same of the power, over as long a time as the rider picks. */
+    val POWER = SpecialId("power")
+
+    val OFFERED: List<SpecialId> = listOf(HEART_RATE, POWER, TRIO)
 }
 
 /** An app text. The lookup is `Strings[id]`. */
@@ -73,8 +79,9 @@ object SpecialIds {
 /**
  * The On tap choices of 1.0.0 (KE-38), in the picker's order: with [NONE] Doppio attaches no tap
  * to the field, so the Karoo's own long-press stays; [OPEN_BLEND], [OPEN_FIELDS] and [OPEN_STYLE]
- * open a Doppio page alone; [RING_BELL] rings the Karoo's beeper and opens nothing (KE-167). The
- * ids are frozen in `ids.lock`.
+ * open a Doppio page alone; [RING_BELL] rings the Karoo's beeper and opens nothing (KE-167).
+ * [SCREENSHOT] and [RECORD_VIDEO] capture the Karoo's screen (KE-216). The ids are frozen in
+ * `ids.lock`.
  */
 object TapIds {
     val NONE = TapId("none")
@@ -82,8 +89,18 @@ object TapIds {
     val OPEN_FIELDS = TapId("open_fields")
     val OPEN_STYLE = TapId("open_style")
     val RING_BELL = TapId("ring_bell")
+    val SCREENSHOT = TapId("screenshot")
+    val RECORD_VIDEO = TapId("record_video")
 
-    val OFFERED: List<TapId> = listOf(NONE, OPEN_BLEND, OPEN_FIELDS, OPEN_STYLE, RING_BELL)
+    val OFFERED: List<TapId> = listOf(
+        NONE, OPEN_BLEND, OPEN_FIELDS, OPEN_STYLE, RING_BELL, SCREENSHOT, RECORD_VIDEO,
+    )
+
+    /** The taps that act on the spot. The field may show an icon of each (`TapMark`). */
+    val WITH_ICON: Set<TapId> = setOf(RING_BELL, SCREENSHOT, RECORD_VIDEO)
+
+    /** The taps that capture the screen. */
+    val CAPTURES: Set<TapId> = setOf(SCREENSHOT, RECORD_VIDEO)
 }
 
 /** A language of the app. */

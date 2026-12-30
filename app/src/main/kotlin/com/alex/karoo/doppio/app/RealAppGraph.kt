@@ -3,6 +3,8 @@ package com.alex.karoo.doppio.app
 import android.app.Application
 import android.content.Context
 import android.os.Looper
+import com.alex.karoo.doppio.app.capture.ProjectionGrabber
+import com.alex.karoo.doppio.app.capture.ScreenCapture
 import com.alex.karoo.doppio.app.core.catalogue.Catalogue
 import com.alex.karoo.doppio.app.core.catalogue.TableCatalogue
 import com.alex.karoo.doppio.app.core.catalogue.gen.GroupTableGen
@@ -36,6 +38,7 @@ import com.alex.karoo.doppio.app.log.debugLog
 import com.alex.karoo.doppio.app.ride.AndroidDisplaySource
 import com.alex.karoo.doppio.app.ride.AndroidLocaleSource
 import com.alex.karoo.doppio.app.ride.AndroidThemeSource
+import com.alex.karoo.doppio.app.ride.CaptureBeeps
 import com.alex.karoo.doppio.app.ride.DisplaySource
 import com.alex.karoo.doppio.app.ride.FileRideLog
 import com.alex.karoo.doppio.app.ride.KarooPageSource
@@ -120,6 +123,21 @@ class RealAppGraph(app: Application, port: KarooPort?) : AppGraph {
 
     override val link: KarooLink =
         LiveKarooLink(this.port, scope, log, untold = SessionTrace.SUN_STREAMS)
+
+    override val grabber = ProjectionGrabber(app, log)
+
+    override val capture = ScreenCapture(
+        grabber,
+        CoroutineScope(
+            SupervisorJob() + Dispatchers.Main.immediate +
+                CoroutineExceptionHandler { _, t -> log.e("capture.uncaught", t) },
+        ),
+        runtime.captureDeclined,
+        sound = { sound ->
+            (this.port as? SdkKarooPort)?.let { CaptureBeeps.play(sound, it.service::dispatch, log) }
+        },
+        log,
+    )
 
     override val values: ValueHub = ValueHub(
         link,

@@ -30,9 +30,15 @@ import org.gradle.api.tasks.TaskAction
  * - the application id, the extension id, the type ids and the app's own actions are the ones of
  *   the families `application`, `extension`, `type` and `action` of `ids.lock`;
  * - no `android:process`, no `kit_update_*` string resource;
- * - no permission but the app's own signature permission (see [permissionProblem]).
+ * - it names the update manifest, or no rider would hear of the next release;
+ * - no permission but the app's own signature permission and the two a capture of the screen
+ *   needs (see [permissionProblem]).
  *
- * Debug APK: the exported components are exactly the three above and the six debug tools.
+ * Debug APK, which is Doppio DEV:
+ * - the exported components are exactly the three above and the six debug tools;
+ * - the application id is the one of `ids.lock` with [AppKind.DEV]'s suffix, and no id of the four
+ *   families is in `ids.lock`: nothing of it can take the place of a rider's Doppio;
+ * - it names no update manifest.
  *
  * Both: none of the reference author's marks in the dex strings, the manifest or the resource
  * string pools, and no animated icon in the extension XML that Android refuses for its frames (see
@@ -79,7 +85,7 @@ abstract class VerifyApk : DefaultTask() {
         val lock = IdsLock.read(idsLock.get().asFile)
         val problems = mutableListOf<String>()
         builtApks(loader.get(), releaseApks.get()).forEach { problems += checkRelease(it, lock) }
-        builtApks(loader.get(), debugApks.get()).forEach { problems += checkDebug(it) }
+        builtApks(loader.get(), debugApks.get()).forEach { problems += checkDebug(it, lock) }
         if (problems.isNotEmpty()) {
             throw GradleException(
                 "verifyApk found ${problems.size} problem(s):\n" +
@@ -112,7 +118,7 @@ abstract class VerifyApk : DefaultTask() {
                     "strings: the app passes its texts in."
             }
 
-        val ids = apk.ids()
+        val ids = apk.ids(lock)
         if (lock.isEmpty && release.get()) {
             problems += "$name: ids.lock holds no line of the families ${IdsLock.FAMILIES}, so " +
                 "a release cannot compare the APK's ids. Fill them in ids.lock: they are " +
@@ -135,30 +141,35 @@ abstract class VerifyApk : DefaultTask() {
                 }
             }
         }
+        updateProblem(manifest, wanted = true)?.let { problems += "$name: $it" }
         problems += markProblems(name, apk)
         problems += iconProblems(name, apk)
         if (problems.isEmpty()) {
             logger.lifecycle(
                 "verifyApk: $name passes: ${exported.size} exported components, " +
                     (if (lock.isEmpty) "ids not compared, " else "ids as in ids.lock, ") +
-                    "no process, no permission but the app's own, no kit_update_* string, " +
+                    "an update manifest, no process, no permission but those allowed, " +
+                    "no kit_update_* string, " +
                     "no author mark, no animated icon of one frame.",
             )
         }
         problems
     }
 
-    private fun checkDebug(file: File): List<String> = Apk.open(file).use { apk ->
+    private fun checkDebug(file: File, lock: IdsLock): List<String> = Apk.open(file).use { apk ->
         val name = file.name
         val app = namespace.get()
         val exported = apk.exportedComponents(app)
         val allowed = releaseComponents(app) + DEBUG_TOOLS.map { "$app.debug.$it" }
-        val problems = componentProblems(name, exported, allowed) + markProblems(name, apk) +
-            iconProblems(name, apk)
+        val problems = componentProblems(name, exported, allowed) +
+            devIdProblems(apk.ids(lock), lock).map { "$name: $it" } +
+            listOfNotNull(updateProblem(apk.manifest, wanted = false)?.let { "$name: $it" }) +
+            markProblems(name, apk) + iconProblems(name, apk)
         if (problems.isEmpty()) {
             logger.lifecycle(
                 "verifyApk: $name passes: ${exported.size} exported components as allowed, " +
-                    "no author mark, no animated icon of one frame.",
+                    "Doppio DEV with no id of ids.lock, no update manifest, no author mark, " +
+                    "no animated icon of one frame.",
             )
         }
         problems
@@ -209,7 +220,7 @@ abstract class VerifyApk : DefaultTask() {
     )
 
     /** The ids of one APK, by `ids.lock` family. */
-    private fun Apk.ids(): Map<String, Set<String>> {
+    private fun Apk.ids(lock: IdsLock): Map<String, Set<String>> {
         val root = manifest
         val application = root.attr(null, "package")
         val extension = extensionInfo()
@@ -218,10 +229,7 @@ abstract class VerifyApk : DefaultTask() {
             "extension" to setOfNotNull(extension?.attr(null, "id")),
             "type" to extension?.all()?.filter { it.name == "DataType" }
                 ?.mapNotNull { it.attr(null, "typeId") }?.toSet().orEmpty(),
-            "action" to root.all().filter { it.name == "action" }
-                .mapNotNull { it.attr(ANDROID_NAME, "name") }
-                .filter { application != null && it.startsWith("$application.") }
-                .toSet(),
+            "action" to ownActions(root, lock),
         )
     }
 
@@ -243,6 +251,7 @@ abstract class VerifyApk : DefaultTask() {
 
     companion object {
         const val EXTENSION_INFO = "io.hammerhead.karooext.EXTENSION_INFO"
+        const val MANIFEST_URL = "io.hammerhead.karooext.MANIFEST_URL"
 
         /** The debug tools the debug manifest exports, in the package `<namespace>.debug`. */
         val DEBUG_TOOLS = listOf(
@@ -272,15 +281,73 @@ abstract class VerifyApk : DefaultTask() {
         /** The name of androidx.core's own permission, after the application id and a dot. */
         const val OWN_PERMISSION = "DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
 
+        /**
+         * What Android asks of an app that reads the screen for a tap (KE-216): the service that
+         * runs meanwhile. Both are granted at the installation without a question; the rider is
+         * asked by Android's own dialog before a capture.
+         */
+        val CAPTURE_PERMISSIONS = setOf(
+            "android.permission.FOREGROUND_SERVICE",
+            "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION",
+        )
+
         /** `android:protectionLevel="signature"`, as the compiled manifest carries it. */
         const val PROTECTION_SIGNATURE = 0x2
     }
 }
 
 /**
+ * The actions [manifest] names that are the app's own: the ones that begin with its application id,
+ * and any that is in [lock], so an app that answers to another one's action does not go unseen.
+ */
+internal fun ownActions(manifest: XmlElement, lock: IdsLock): Set<String> {
+    val application = manifest.attr(null, "package")
+    val locked = lock.family("action")
+    return manifest.all().filter { it.name == "action" }
+        .mapNotNull { it.attr(ANDROID_NAME, "name") }
+        .filter { it in locked || application != null && it.startsWith("$application.") }
+        .toSet()
+}
+
+/**
+ * What is wrong with the [ids] of a Doppio DEV, by family of `ids.lock`. Its application id is the
+ * locked one with its suffix, and it shares no id with the locked ones: a second app with one of
+ * them could take the fields of a rider's Doppio, or its place.
+ */
+internal fun devIdProblems(ids: Map<String, Set<String>>, lock: IdsLock): List<String> = buildList {
+    val expected = lock.family("application").map { it + AppKind.DEV.idSuffix }.toSet()
+    val application = ids.getValue("application")
+    if (expected.isNotEmpty() && application != expected) {
+        add("the application id is $application, not $expected.")
+    }
+    IdsLock.FAMILIES.forEach { family ->
+        val own = ids.getValue(family)
+        if (own.isEmpty()) add("it has no '$family' id.")
+        val shared = own intersect lock.family(family)
+        if (shared.isNotEmpty()) {
+            add("the '$family' ids ${shared.sorted()} are a rider's Doppio's, in ids.lock.")
+        }
+    }
+}
+
+/**
+ * What is wrong with the update manifest that [manifest] names, or `null`: a rider's Doppio names
+ * one ([wanted]), a Doppio DEV none, for the release in it is another app's.
+ */
+internal fun updateProblem(manifest: XmlElement, wanted: Boolean): String? {
+    val named = manifest.all().any { it.attr(ANDROID_NAME, "name") == VerifyApk.MANIFEST_URL }
+    return when {
+        named == wanted -> null
+        wanted -> "it names no update manifest (${VerifyApk.MANIFEST_URL})."
+        else -> "it names an update manifest (${VerifyApk.MANIFEST_URL})."
+    }
+}
+
+/**
  * Why one permission element of the release manifest is not allowed, or null when it is.
  *
- * The release holds one permission only, androidx.core's
+ * The release uses the two of [VerifyApk.CAPTURE_PERMISSIONS], by `<uses-permission>` alone. Beside
+ * them it holds one permission only, androidx.core's
  * `<application id>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. androidx.core 1.9 and later
  * declares it with the protection level `signature` and uses it, so a receiver registered as not
  * exported stays closed to other apps below Android 13; the Karoo runs 12L. It is the app's own:
@@ -293,7 +360,12 @@ internal fun permissionProblem(element: XmlElement, applicationId: String?): Str
     val name = element.attr(ANDROID_NAME, "name")
     val tag = "<${element.name} android:name=\"$name\">"
     val own = applicationId?.let { "$it.${VerifyApk.OWN_PERMISSION}" }
-    val allowed = own?.let { "only $it, the app's own signature permission" } ?: "no permission"
+    if (own != null && element.name == "uses-permission" && name in VerifyApk.CAPTURE_PERMISSIONS) {
+        return null
+    }
+    val allowed = own?.let {
+        "only $it, the app's own signature permission, and the two of a screen capture"
+    } ?: "no permission"
     if (own == null || name != own || element.name !in OWN_PERMISSION_ELEMENTS) {
         return "$tag. The release holds $allowed."
     }

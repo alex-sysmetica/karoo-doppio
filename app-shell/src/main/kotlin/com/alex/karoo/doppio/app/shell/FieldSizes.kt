@@ -54,8 +54,9 @@ sealed class FieldSteps(val keys: List<String>) {
 }
 
 /**
- * A Blend's sizes, small to large: first the cell of every preview, then the taller half-width
- * cell, then the full-width ones, the two of the map page (474 wide) among them.
+ * The sizes of a Blend, and of Heart rate and Power (KE-206), small to large: first the cell of
+ * every preview, then the taller half-width cell, then the full-width ones, the two of the map page
+ * (474 wide) among them.
  *
  * Left out: the map page's half-width cell, 2 px narrower than the first; the one of the Karoo's
  * large labels, as large as the first; and the full-width cell of a page of five rows, 1 px higher
@@ -66,7 +67,7 @@ object FieldSizes : FieldSteps(
 )
 
 /**
- * A specialty field's sizes (KE-201): the full-width cells it is made for, from the one most pages
- * have, and the half-width one, where its first card stands alone.
+ * A Trio's sizes (KE-201): the full-width cells it is made for, from the one most pages have, and
+ * the half-width one, where its first card stands alone.
  */
 object SpecialSizes : FieldSteps(listOf(SpecialCell.KEY, "478x200", "478x126", "238x148"))

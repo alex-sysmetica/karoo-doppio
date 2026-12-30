@@ -27,7 +27,10 @@ import com.alex.karoo.doppio.app.core.field.TapIconColour
 import com.alex.karoo.doppio.app.core.field.TapMark
 import com.alex.karoo.doppio.app.core.field.TextBox
 import com.alex.karoo.doppio.app.core.field.ViewInfo
+import com.alex.karoo.doppio.app.core.field.ZoneBars
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
+import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.Bold
@@ -38,7 +41,7 @@ import com.alex.karoo.doppio.app.core.model.SpecialConfig
 import com.alex.karoo.doppio.app.core.model.SpecialIds
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.StyleSettings
-import com.alex.karoo.doppio.app.core.model.ZoneDetail
+import kotlin.math.hypot
 import kotlin.math.sqrt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -69,10 +72,11 @@ class RowSignTest {
         config: SpecialConfig = trio,
         sign: RowSign.Look?,
         lang: String = "en",
+        look: ZoneLook = ZoneLook.BAR,
     ): FieldContent.Cards {
-        val look = sign ?: RowSign.Look.STRIPE
-        val content = FieldAssembler.specialSample(SpecialSlot(1), config, ctx(lang), sign = look)
-            as FieldContent.Cards
+        val content = FieldAssembler.specialSample(
+            SpecialSlot(1), config, ctx(lang), sign = sign ?: RowSign.Look.STRIPE, look = look,
+        ) as FieldContent.Cards
         return if (sign == null) content.copy(sign = null) else content
     }
 
@@ -82,9 +86,11 @@ class RowSignTest {
         main: Reading?,
         second: Reading? = null,
         lang: String = "en",
+        look: ZoneLook = ZoneLook.BAR,
     ) = FieldAssembler.special(
         SpecialSlot(1), trio(card, card, card), List(3) { card },
         List(3) { listOf(main, second) }.flatten(), ctx(lang), List(3) { PairUnit() },
+        look = look,
     ) as FieldContent.Cards
 
     private fun spec(
@@ -98,9 +104,7 @@ class RowSignTest {
         tapIcon = TapIcon(TapMark.BELL, TapIconColour.TEXT),
     )
 
-    private val signRoles = setOf(
-        ColourRole.Sign, ColourRole.SignRim, ColourRole.SignInk, ColourRole.SignHills,
-    )
+    private val signRoles = setOf(ColourRole.Sign, ColourRole.SignRim, ColourRole.SignInk)
 
     private fun signs(plan: FieldPlan) = plan.ops.filter { role(it) in signRoles }
 
@@ -136,7 +140,7 @@ class RowSignTest {
     @Test
     fun theListOfFieldsIsTheViewOf240By128() {
         val view = PREVIEW
-        assertEquals(RowSign.Look.SMALL_ROW, RowSign.Look.of(view))
+        assertEquals(RowSign.Look.PAGE_PIECE, RowSign.Look.of(view))
         for (other in listOf(236 to 125, 238 to 126, 238 to 148, 240 to 126, 238 to 128)) {
             val look = RowSign.Look.of(view.copy(w = other.first, h = other.second))
             assertEquals("$other", RowSign.Look.STRIPE, look)
@@ -211,7 +215,7 @@ class RowSignTest {
             var next = 0
             return map { if (it.isDigit()) digits[next++ % digits.length] else it }.joinToString("")
         }
-        val card = cards[0]
+        val card = checkNotNull(cards[0])
         val main = card.main as MainText.Text
         val second = card.second as Second.Text
         val counted = card.copy(
@@ -224,18 +228,75 @@ class RowSignTest {
     /** A second value that is not there yet, or goes for a moment, keeps the place of its own. */
     @Test
     fun nothingMovesWhenTheSecondValueComesOrGoes() {
-        val zone = FieldConfig(ValueIds.SPEED, ValueIds.POWER_ZONE, zoneDetail = ZoneDetail.METER)
+        val zone = FieldConfig(ValueIds.SPEED, ValueIds.POWER_ZONE)
         val there = Reading.Live(5.4)
         val states = listOf(there, Reading.Held(there, Reading.Searching, null), Reading.NoSensor)
-        for (lang in listOf("en", "pl")) for (line in Line.entries) for (key in narrow) {
-            val style = StyleSettings(secondaryLine = line, secondarySize = SecondarySize.PLUS_3)
+        val looks = listOf(ZoneLook.TENTHS, ZoneLook.BAR)
+        for (lang in listOf("en", "pl")) for (line in Line.entries) for (look in looks)
+        for (key in narrow) {
+            val style = StyleSettings(
+                secondaryLine = line, secondarySize = SecondarySize.PLUS_3, zoneLook = look,
+            )
             val seen = states.map { state ->
-                val plan = engine.plan(spec(key, live(zone, Reading.Live(7.9), state, lang), style))
+                val content = live(zone, Reading.Live(7.9), state, lang, look)
+                val plan = engine.plan(spec(key, content, style))
                 val names = own(plan).filter { it is DrawOp.Line && it.face == Face.LABEL }
                 listOf(plan.fit.main, plan.fit.second, plan.fit.name, names)
             }
-            assertEquals("$lang $line $key: $seen", 1, seen.distinct().size)
+            assertEquals("$lang $line $look $key: $seen", 1, seen.distinct().size)
         }
+    }
+
+    /**
+     * A zone bar starts so far right that its corner is as clear of the stripe as a name (KE-206):
+     * at the rider's own size, and in one place whether the zone is there or not.
+     */
+    @Test
+    fun aZoneBarStartsClearOfTheStripe() {
+        val zone = FieldConfig(ValueIds.SPEED, ValueIds.POWER_ZONE)
+        val there = Reading.Live(5.4)
+        val states = listOf(there, Reading.Live(1.0), Reading.Held(there, Reading.Searching, null))
+        for (key in narrow) for (line in Line.entries) for (size in SecondarySize.entries) {
+            val style = StyleSettings(secondaryLine = line, secondarySize = size)
+            val boxes = states.map { state ->
+                val content = live(zone, Reading.Live(7.9), state, "pl")
+                val spec = spec(key, content, style)
+                val plan = engine.plan(spec)
+                val at = "$key $line $size $state"
+                val bar = checkNotNull(ZoneBars.box(plan)) { "$at: no bar" }
+                assertTrue("$at $bar", bar[0] + bar[1] >= STRIPE_TO + CLEAR)
+                assertEquals(at, 0, plan.fit.stepDown)
+                val plain = engine.plan(spec.copy(content = content.copy(sign = null)))
+                val free = checkNotNull(ZoneBars.box(plain))
+                assertEquals("$at: it ends where it ends without the stripe", free[2], bar[2], 1e-9)
+                assertTrue(at, bar[0] >= free[0])
+                bar
+            }
+            assertEquals("$key $line $size", 1, boxes.distinct().size)
+        }
+    }
+
+    /**
+     * The bar's line follows the largest main there can be, not the one there is: it stays when a
+     * number gets longer and so smaller (KE-206), at every size of the second value.
+     */
+    @Test
+    fun aZoneBarStandsStillWhileTheNumberGetsLonger() {
+        val drain = FieldConfig(ValueIds.DOPPIO_DRAIN, ValueIds.HR_ZONE)
+        val card = live(drain, Reading.Live(5.0), Reading.Live(3.4))
+        var smaller = 0
+        for (key in narrow) for (line in Line.entries) for (size in SecondarySize.entries) {
+            val style = StyleSettings(secondaryLine = line, secondarySize = size)
+            val plans = listOf("0%/h", "-5%/h", "-12%/h").map { text ->
+                val main = MainText.Text(text, live = true)
+                val cards = card.cards.map { it?.copy(main = main) }
+                engine.plan(spec(key, card.copy(cards = cards), style))
+            }
+            val at = "$key $line $size"
+            if (plans.first().fit.main > plans.last().fit.main) smaller++
+            assertEquals(at, 1, plans.map { checkNotNull(ZoneBars.box(it)) }.distinct().size)
+        }
+        assertTrue("the number never got smaller", smaller > 0)
     }
 
     /**
@@ -252,7 +313,7 @@ class RowSignTest {
                 val heart = FieldConfig(ValueIds.HEART_RATE)
                 val content = live(heart, reading, lang = lang)
                 val number = live(heart, Reading.Live(142.0), lang = lang)
-                val words = (content.cards[0].main as MainText.Words).text
+                val words = (content.cards[0]?.main as MainText.Words).text
                 for (cell in narrow.map(engine::cell) + low) {
                     fun lines(content: FieldContent) =
                         own(engine.plan(spec(PreviewCell.KEY, content).copy(cell = cell)))
@@ -304,10 +365,12 @@ class RowSignTest {
         }
         var plans = 0
         val mains = shipped.values.filter { it.role != Role.SECOND_ONLY }.map { it.id }
-        for ((how, lang) in names) for (main in mains) for (second in seconds) {
-            val card = FieldConfig(main, second, zoneDetail = ZoneDetail.METER)
-            val content = content(trio(card, card, card, names = how), RowSign.Look.STRIPE, lang)
-            for (key in narrow) for (style in styles) {
+        val shown = seconds.map { it to ZoneLook.BAR } + (ValueIds.POWER_ZONE to ZoneLook.TENTHS)
+        for ((how, lang) in names) for (main in mains) for ((second, look) in shown) {
+            val card = FieldConfig(main, second)
+            val trio = trio(card, card, card, names = how)
+            val content = content(trio, RowSign.Look.STRIPE, lang, look)
+            for (key in narrow) for (style in styles.map { it.copy(zoneLook = look) }) {
                 val plan = engine.plan(spec(key, content, style))
                 val at = "${main.value} + ${second?.value} $lang $how $key $style"
                 assertEquals(at, 3, signs(plan).size)
@@ -398,7 +461,7 @@ class RowSignTest {
     fun theNumberKeepsItsSizeUnderASmallerName() {
         val sample = content(trio(speed, speed, speed), sign = RowSign.Look.STRIPE)
         val name = FieldName("AVERAGE HR LAST LAP", listOf("AVG HR LAST LAP"))
-        val row = sample.copy(cards = List(3) { sample.cards.first().copy(name = name) })
+        val row = sample.copy(cards = List(3) { sample.cards.first()?.copy(name = name) })
         for (key in narrow) {
             val plain = engine.plan(spec(key, row.copy(sign = null))).fit
             val signed = engine.plan(spec(key, row)).fit
@@ -410,90 +473,115 @@ class RowSignTest {
     /** A second value that gives way to the stripe gives the number no room to grow. */
     @Test
     fun theNumberKeepsItsSizeWhenTheSecondValueGetsSmaller() {
-        val zone = FieldConfig(ValueIds.SPEED, ValueIds.POWER_ZONE, zoneDetail = ZoneDetail.METER)
+        val zone = FieldConfig(ValueIds.SPEED, ValueIds.POWER_ZONE)
         val style = StyleSettings(
             secondaryLine = Line.ABOVE, secondarySize = SecondarySize.PLUS_3,
+            zoneLook = ZoneLook.TENTHS,
         )
+        val trio = trio(zone, zone, zone)
         val smaller = narrow.filter { key ->
             fun fit(sign: RowSign.Look?) =
-                engine.plan(spec(key, content(trio(zone, zone, zone), sign), style)).fit
+                engine.plan(spec(key, content(trio, sign, "pl", ZoneLook.TENTHS), style)).fit
             val plain = fit(sign = null)
             val signed = fit(RowSign.Look.STRIPE)
             assertEquals(key, plain.main, signed.main)
             signed.second < plain.second
         }
-        assertTrue("$smaller", smaller.size > 1 && "238x126" in smaller)
+        assertTrue("$smaller", smaller.size > 1 && "238x148" in smaller)
     }
 
     @Test
-    fun theSmallRowIsTheWholeRowUnderTheBanner() {
+    fun theKaroosListShowsTheWholeRowOnAPieceOfThePage() {
         val config = trio(speed, speed, speed, names = CardNames.SMALLER)
         val short = content(config.copy(names = CardNames.SHORT), sign = null)
         val whole = engine.plan(spec(SpecialCell.KEY, short))
-        for (cardsOff in listOf(false, true)) {
-            val content = content(config, RowSign.Look.SMALL_ROW)
-            val cell = engine.cell(CellResolver.resolve(PREVIEW, CellTableGen))
+        val cells = listOf(
+            engine.cell(CellResolver.resolve(PREVIEW, CellTableGen)), engine.cell("238x126"),
+        )
+        for (cell in cells) for (cardsOff in listOf(false, true)) {
+            val content = content(config, RowSign.Look.PAGE_PIECE)
             val plan = engine.plan(spec("238x126", content, cardsOff = cardsOff).copy(cell = cell))
-            assertEquals(PREVIEW.w to PREVIEW.h, plan.w to plan.h)
+            val (w, h) = cell.m.w to cell.m.h
+            assertEquals(w to h, plan.w to plan.h)
             // The short names, whatever the rider's choice, and the cards of a field of its size.
             assertEquals(whole.cards.map { it.plan }, plan.cards.map { it.plan })
-            val (across, down) = plan.ops.filter { role(it) == ColourRole.CardEdge }
-                .map { it as DrawOp.Box }.partition { it.r - it.l > it.b - it.t }
-            val edge = across.single()
-            assertEquals(0.0 to PREVIEW.w.toDouble(), edge.l to edge.r)
-            for (card in plan.cards) {
-                assertTrue("under the banner", card.y > edge.b)
-                assertTrue("inside", card.y + card.plan.h * card.scale < PREVIEW.h)
-                assertEquals(PREVIEW.w / whole.w.toDouble(), card.scale, 1e-9)
-            }
-            val ends = plan.cards.drop(1).map { it.x } + PREVIEW.w
+            val scale = w / whole.w.toDouble()
+            for (card in plan.cards) assertEquals(scale, card.scale, 1e-9)
+            val top = plan.cards.map { it.y }.distinct().single()
+            val foot = h - top - whole.h * scale
+            assertEquals("in the middle", top.toDouble(), foot, 1.0)
+            val ends = plan.cards.drop(1).map { it.x } + w
             for ((card, end) in plan.cards.zip(ends)) {
                 assertEquals("side by side", end.toDouble(), card.x + card.plan.w * card.scale, 1.0)
             }
-            assertEquals(plan.cards.drop(1).map { it.x.toDouble() }, down.map { it.l })
-            assertTrue(down.all { it.t == edge.t && it.b == PREVIEW.h.toDouble() })
-            val banner = plan.ops.single { it is DrawOp.Box && it.role == ColourRole.Sign }
-                as DrawOp.Box
-            assertTrue("$banner", banner.t > 0 && banner.b < edge.t)
-            val name = plan.ops.single { role(it) == ColourRole.SignInk } as DrawOp.Line
-            val ink = metrics.text(name.face, name.size, name.text)
-            assertEquals("TRIO", name.text)
-            assertTrue("$name", name.x - ink.inkLeft > banner.l && name.x + ink.inkRight < banner.r)
-            assertTrue("$name", name.baseline - ink.ascent > banner.t)
-            assertTrue("$name", name.baseline + ink.descent < banner.b)
+            val lines = plan.ops.filterIsInstance<DrawOp.Box>()
+            assertEquals(listOf(ColourRole.CardEdge), lines.map { it.role }.distinct())
+            assertEquals(plan.cards.drop(1).map { it.x.toDouble() }, lines.map { it.l })
+            assertTrue(lines.all { it.t == top.toDouble() })
+            // It says nothing of its own: the list has the field's name beside it.
+            assertTrue(plan.ops.none { it is DrawOp.Line })
         }
     }
 
-    /**
-     * From side to side and down to the row, under the banner too, with the same 4 px between them
-     * and it on every side. Its edges are on whole pixels.
-     */
+    /** Over the row and under it: two fields each on the page, all of it inside the border. */
     @Test
-    fun theHillsGoRoundTheBanner() {
-        for (lang in listOf("en", "de", "pl", "uk", "ja")) {
-            val content = content(sign = RowSign.Look.SMALL_ROW, lang = lang)
-            val cell = engine.cell(CellResolver.resolve(PREVIEW, CellTableGen))
-            val plan = engine.plan(spec("238x126", content).copy(cell = cell))
-            val banner = plan.ops.single { it is DrawOp.Box && it.role == ColourRole.Sign }
-                as DrawOp.Box
-            val foot = plan.ops.first { role(it) == ColourRole.CardEdge } as DrawOp.Box
-            val shapes = plan.ops.filterIsInstance<DrawOp.Poly>()
-            val roles = listOf(ColourRole.Sign, ColourRole.SignHills)
-            assertEquals(lang, roles, shapes.map { it.role })
-            val (l, r, b) = listOf(banner.l - 4, banner.r + 4, banner.b + 4)
-            assertTrue("$banner", listOf(l, r, b, banner.t).all { it % 1 == 0.0 })
-            assertTrue("hills under the banner", b <= foot.t - 4)
-            for (shape in shapes.map { it.pts.chunked(2) }) {
-                val sides = shape.minOf { it[0] } to shape.maxOf { it[0] }
-                assertEquals(0.0 to PREVIEW.w.toDouble(), sides)
-                for (side in sides.toList()) assertEquals(2, shape.count { it[0] == side })
-                assertEquals(foot.t, shape.maxOf { it[1] }, 0.0)
-                assertTrue("$shape", shape.all { it[1] > 0 })
-                assertTrue("$shape", listOf(l, b) in shape && listOf(r, b) in shape)
-                assertTrue("$shape", shape.none { it[0] > l && it[0] < r })
+    fun thePieceOfThePageIsRoundTheRow() {
+        val cell = engine.cell(CellResolver.resolve(PREVIEW, CellTableGen))
+        val content = content(sign = RowSign.Look.PAGE_PIECE)
+        val plan = engine.plan(spec("238x126", content).copy(cell = cell))
+        val top = plan.cards.first().y.toDouble()
+        val shapes = plan.ops.filterIsInstance<DrawOp.Poly>()
+        val one = listOf(ColourRole.PiecePage, ColourRole.PieceField, ColourRole.PieceField)
+        assertEquals(one + one, shapes.map { it.role })
+        val all = shapes.map { shape -> shape.pts.chunked(2).map { (x, y) -> x to y } }
+        for (points in all) {
+            for ((x, y) in points) {
+                assertTrue("$x $y", x in 1.0..PREVIEW.w - 1.0 && y in 1.0..PREVIEW.h - 1.0)
+                // Out of the round corners of the Karoo's card, whose border is 1 px.
+                val dx = maxOf(ROUND - x, x - (PREVIEW.w - ROUND), 0.0)
+                val dy = maxOf(ROUND - y, y - (PREVIEW.h - ROUND), 0.0)
+                assertTrue("$x $y", hypot(dx, dy) <= ROUND - 1 + 1e-6)
             }
-            val (line, hills) = shapes.map { shape -> shape.pts.chunked(2).minOf { it[1] } }
-            assertTrue(line < hills - 2.4)
+        }
+        val (over, under) = all.chunked(3)
+        assertTrue(over.drop(1).flatten().all { (_, y) -> y <= top - 6 + 1e-9 })
+        // The lower side is the upper one, mirrored: the row is in the middle of 128 px.
+        val mirrored = over.map { side -> side.map { (x, y) -> x to PREVIEW.h - y } }
+        assertEquals(mirrored, under)
+        val (left, right) = over.drop(1)
+        assertTrue(left.maxOf { it.first } < right.minOf { it.first })
+        assertEquals(left.map { it.second }, right.map { it.second })
+    }
+
+    /** In the app's lists the row in small is alone: the picture is as high as it (KE-221). */
+    @Test
+    fun theAppsListsShowTheRowInSmallAlone() {
+        val whole = engine.plan(spec(SpecialCell.KEY, content(sign = null)))
+        val plan = engine.plan(spec("238x126", content(sign = RowSign.Look.SMALL_ROW)))
+        val scale = 238 / whole.w.toDouble()
+        assertEquals(238 to 74, plan.w to plan.h)
+        assertEquals(whole.h * scale, plan.h.toDouble(), 0.5)
+        assertEquals(whole.cards.map { it.plan }, plan.cards.map { it.plan })
+        assertTrue(plan.cards.all { it.y == 0 && it.scale == scale })
+        val lines = plan.ops.map { it as DrawOp.Box }
+        assertEquals(plan.cards.drop(1).map { it.x.toDouble() }, lines.map { it.l })
+        assertTrue(lines.all { it.role == ColourRole.CardEdge && it.t == 0.0 && it.b == 74.0 })
+        // The Karoo's list has the same row, in the middle of its page.
+        val piece = engine.plan(spec("238x126", content(sign = RowSign.Look.PAGE_PIECE)))
+        assertEquals(plan.cards, piece.cards.map { it.copy(y = 0) })
+    }
+
+    /** An empty card stays blank in the row in small too (KE-221). */
+    @Test
+    fun aRowInSmallMayHaveEmptyCards() {
+        for (look in listOf(RowSign.Look.SMALL_ROW, RowSign.Look.PAGE_PIECE)) {
+            val content = content(sign = look) as FieldContent.Cards
+            val some = content.cards.mapIndexed { i, card -> card.takeIf { i == 1 } }
+            val full = engine.plan(spec("238x126", content))
+            val part = engine.plan(spec("238x126", content.copy(cards = some)))
+            assertEquals(full.ops, part.ops)
+            assertEquals(listOf(true, false, true), part.cards.map { it.plan.ops.isEmpty() })
+            assertEquals(full.cards.map { it.x to it.y }, part.cards.map { it.x to it.y })
         }
     }
 
@@ -513,6 +601,9 @@ class RowSignTest {
 
         /** What x + y grows by over 3 px away from the stripe, but for the last bit. */
         val CLEAR = 3 * sqrt(2.0) - 1e-6
+
+        /** The radius of the Karoo's card. */
+        val ROUND = FieldTokensGen.page.cornerRadius.toDouble()
 
         /** The Karoo's list of fields. */
         val PREVIEW = ViewInfo(

@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.ui.elements
 
+import com.alex.karoo.doppio.app.core.field.BarShot
 import com.alex.karoo.doppio.app.core.field.ChipShot
 import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldName
@@ -16,10 +17,12 @@ import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.Shot
+import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.SpecialCell
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneKind
+import com.alex.karoo.doppio.app.core.field.ZoneSpot
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
 import com.alex.karoo.doppio.app.field.view.CardLook
@@ -94,6 +97,29 @@ class PreviewHandOffTest {
         assertTrue(standsIn(row, CardLook.CARD))
         assertEquals(FieldSkeleton.row(listOf(true, false, true), icons = true), skeletonOf(row))
         assertFalse("another cell", standsIn(row.copy(cellKey = "478x200"), CardLook.CARD))
+    }
+
+    /** In small, as on a list, it has the same parts in small; an empty card has none (KE-221). */
+    @Test
+    fun aRowInSmallHasASkeletonInSmall() {
+        val values = FIELD.content as FieldContent.Values
+        val content = FieldContent.Cards(listOf(values, null, values.copy(second = null)))
+        val small = FIELD.copy(content = content, cellKey = PreviewCell.KEY)
+        assertTrue(standsIn(small, CardLook.CARD))
+        val parts = listOf(true, null, false)
+        assertEquals(FieldSkeleton.smallRow(parts, icons = true), skeletonOf(small))
+        val wide = small.copy(cellKey = SpecialCell.KEY)
+        assertEquals(FieldSkeleton.row(parts, icons = true), skeletonOf(wide))
+    }
+
+    /** What stands in the empty cards of a row goes to the view with the picture (KE-221). */
+    @Test
+    fun theWordOfAnEmptyCardGoesWithTheField() {
+        val content = FieldContent.Cards(listOf(FIELD.content as FieldContent.Values, null))
+        val row = FIELD.copy(content = content, cellKey = SpecialCell.KEY, emptyWords = "Empty")
+        lane.kept[row] = "trio"
+        slot.show(row, CardLook.CARD, SCALE, 0f)
+        assertEquals("field trio CARD 0.7 0.0 Empty", drawn.last())
     }
 
     /** One card of a specialty field alone, as Long names shows it: its own part, no lines. */
@@ -228,10 +254,11 @@ class PreviewHandOffTest {
         val chip = ChipShot(
             Second.Zone(3, 7, ZoneKind.POWER, "Z", icon = null, live = true),
             sizePx = 30,
-            meter = true,
             palette = PALETTE,
         )
         assertFalse("a zone chip has no card", standsIn(chip, CardLook.CARD))
+        val bar = BarShot(ZoneKind.POWER, ZoneSpot(6, 6), 7, w = 432, h = 32, FIELD.style, PALETTE)
+        assertFalse("nor has a zone bar", standsIn(bar, CardLook.CARD))
     }
 
     /** Requests answered by hand; a [kept] frame answers at once, as the previews' cache does. */
@@ -263,8 +290,14 @@ class PreviewHandOffTest {
         private val drawn: MutableList<String>,
         private val themes: MutableList<Theme>,
     ) : PreviewHandOff.Face<String> {
-        override fun field(frame: String, card: CardLook, scale: Float, rotationDeg: Float) {
-            drawn += "field $frame $card $scale $rotationDeg"
+        override fun field(
+            frame: String,
+            card: CardLook,
+            scale: Float,
+            rotationDeg: Float,
+            cups: String?,
+        ) {
+            drawn += "field $frame $card $scale $rotationDeg" + cups?.let { " $it" }.orEmpty()
         }
 
         override fun skeleton(
@@ -300,6 +333,7 @@ class PreviewHandOffTest {
             ZoneColours.SHADES,
             ZoneTint.ALWAYS_COLOUR,
             MainTone.DEFAULT,
+            lastZones = true,
         )
         val STYLE = FieldStyle(
             layout = Layout.HEADER,
@@ -308,7 +342,7 @@ class PreviewHandOffTest {
             line = Line.BELOW,
             longNames = LongNames.SHORTEN,
             mainSize = MainSize.SAME,
-            zoneMeter = true,
+            zoneBar = true,
             dataIcons = true,
             lapAvgBar = false,
         )

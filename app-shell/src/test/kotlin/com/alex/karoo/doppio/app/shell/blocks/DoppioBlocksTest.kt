@@ -18,6 +18,7 @@ import com.alex.karoo.doppio.app.shell.harness.ScreenLine
 import com.alex.karoo.doppio.app.shell.harness.ScreenParity
 import com.alex.karoo.doppio.app.shell.harness.StateJson
 import com.alex.karoo.doppio.app.shell.harness.ctx
+import com.alex.karoo.doppio.ui.Element
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.RectPx
@@ -267,8 +268,7 @@ class DoppioBlocksTest {
                         )
                     },
                     columns = cards.count { it.rect.y == cards.first().rect.y },
-                    // The options of a Trio's own style draw one of its cards (KE-209).
-                    look = if (ctx.route.special == null) OptionLook.PREVIEW else OptionLook.CARD,
+                    look = lookOf(replayed.elements.getValue(cards.first().id.id)),
                 )
                 val ids = listOf("l-$key", "d-$key") + cards.map { it.id.id }
                 val bottom = cards.maxOf { it.rect.y + it.rect.h }
@@ -280,6 +280,15 @@ class DoppioBlocksTest {
                 )
             }
         }
+    }
+
+    /**
+     * How the options of a setting draw their field: a Trio one of its cards (KE-209), any other
+     * the cell of a preview.
+     */
+    private fun lookOf(option: Element): OptionLook {
+        val shot = (option as FieldOptionCard).fields.first()
+        return if (shot.card != null) OptionLook.CARD else OptionLook.PREVIEW
     }
 
     private fun differ(line: ScreenLine, id: String, field: String, expected: Any?, got: Any?) =
@@ -301,7 +310,6 @@ class DoppioBlocksTest {
                 StopId(id), ElementId(id), pill = null,
                 spoken = Spoken(id, null, SpokenRole.TEXT),
             ) { null },
-            under = zoneDetail(line, replayed).takeIf { line.start?.id == id },
         )
         val lead = listOf("intro", "none").firstNotNullOfOrNull { id ->
             replayed.elements[id]?.let { PickerItem(it, replayed.stops[id]) }
@@ -344,21 +352,6 @@ class DoppioBlocksTest {
                 closing = replayed.elements["note"],
                 start = listOf(line.start),
             )
-        }
-    }
-
-    /**
-     * Zone detail as the line has it, under the zone that is picked (KE-202), where the picker
-     * starts, with the 20 px the page leaves under it. `null` on a line without it.
-     */
-    private fun zoneDetail(line: ScreenLine, replayed: Replayed): ((Column<BuildCtx>) -> Unit)? {
-        val parts = line.elements.filter { it.id.id == "zdEx" || it.id.id.endsWith("zoneDetail") }
-        if (parts.isEmpty()) return null
-        val bottom = parts.maxOf { it.rect.y + it.rect.h }
-        return { col ->
-            parts.forEach { col.put(replayed.elements.getValue(it.id.id)) }
-            replayed.stops.filterKeys { it.startsWith("zoneDetail") }.values.forEach(col::stop)
-            col.y = bottom + 20
         }
     }
 

@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app
 
+import com.alex.karoo.doppio.app.capture.CaptureRequest
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.CardPage
@@ -11,6 +12,7 @@ import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.hasOwnStyle
+import com.alex.karoo.doppio.app.core.model.hasOwnZones
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
 
@@ -39,8 +41,10 @@ enum class PageLink(val suffix: String, val page: CardPage?, val screen: ScreenI
      * The page a start opens, for the Blend [slot] a tap on a ride field came from; 0 from a card.
      * The Style page of a Blend with a style of its own is that Blend's (KE-199): the shared one
      * would not change the field the rider tapped. [special] is the place of a specialty field the
-     * tap came from, whose Style page is its own in the same way (KE-209). [BLEND] opens nothing
-     * without a Blend, and [SPECIAL], where [slot] is the place, nothing without a place.
+     * tap came from, whose Style page is its own in the same way (KE-209); with nothing but zones
+     * of its own the field's page opens, which has their settings and the way to Style (KE-206).
+     * [BLEND] opens nothing without a Blend, and [SPECIAL], where [slot] is the place, nothing
+     * without a place.
      */
     fun route(
         slot: Int,
@@ -51,11 +55,16 @@ enum class PageLink(val suffix: String, val page: CardPage?, val screen: ScreenI
         val blend = slot.takeIf { it in 1..Blends.COUNT }?.let(::Slot)
         return when (this) {
             FIELDS -> Route(screen)
-            STYLE -> Route(
-                screen,
-                blend?.takeIf { fields[it.n - 1].hasOwnStyle },
-                special = placeOf(special)?.takeIf { specials[it.n - 1].hasOwnStyle },
-            )
+            STYLE -> {
+                val place = placeOf(special)
+                val field = place?.let { specials[it.n - 1] }
+                when {
+                    field == null -> Route(screen, blend?.takeIf { fields[it.n - 1].hasOwnStyle })
+                    field.hasOwnStyle -> Route(screen, special = place)
+                    field.hasOwnZones -> Route(ScreenId.SPECIAL, special = place)
+                    else -> Route(screen)
+                }
+            }
             BLEND -> blend?.let { Route(screen, it) }
             SPECIAL -> placeOf(slot)?.let { Route(screen, special = it) }
         }
@@ -104,11 +113,20 @@ enum class PageLink(val suffix: String, val page: CardPage?, val screen: ScreenI
     }
 }
 
-/** What a tap on a ride field does: opens a page ([TapTarget]) or rings the bell ([RingBell]). */
+/**
+ * What a tap on a ride field does: opens a page ([TapTarget]), rings the bell ([RingBell]) or
+ * captures the screen ([CaptureTap]).
+ */
 sealed interface FieldTap
 
 /** Rings the Karoo's beeper (`ride.BellReceiver`, KE-167) at the field's [volume] (KE-196). */
 data class RingBell(val volume: Int) : FieldTap
+
+/**
+ * Captures the screen as [request] says (KE-216): at once while [direct], else through a page that
+ * asks the rider first (`capture.CaptureActivity`).
+ */
+data class CaptureTap(val request: CaptureRequest, val direct: Boolean) : FieldTap
 
 /**
  * What a tap on a ride field opens: [link] for the field in [slot] ([PageLink.route]), and for the
@@ -145,7 +163,7 @@ data class TapTarget(
  * The tap of a ride field (KE-38). None, and the profile editor's preview, have no target: such a
  * field takes no tap, so the Karoo's own long-press stays. An [unset] field, the placeholder of
  * an empty one, always opens its page, whatever its tap, until a value is picked (KE-119).
- * [cell]: the key of the cell the field has.
+ * [cell]: the key of the cell the field has. [direct]: whether a capture may start at once.
  */
 object TapTargets {
     fun of(
@@ -154,6 +172,7 @@ object TapTargets {
         preview: Boolean,
         unset: Boolean,
         cell: String,
+        direct: Boolean = false,
     ): FieldTap? {
         if (preview) return null
         val own = PageLink.of(slot)
@@ -163,6 +182,11 @@ object TapTargets {
             TapIds.OPEN_FIELDS -> PageLink.FIELDS
             TapIds.OPEN_STYLE -> PageLink.STYLE
             TapIds.RING_BELL -> return RingBell(config.bellVolume)
+            TapIds.SCREENSHOT ->
+                return CaptureTap(CaptureRequest.screenshot(config.captureBeep), direct)
+            TapIds.RECORD_VIDEO -> return CaptureTap(
+                CaptureRequest.video(config.videoLength, config.captureBeep), direct,
+            )
             else -> return null
         }
         return TapTarget(link, slot, cell.takeIf { link == own })

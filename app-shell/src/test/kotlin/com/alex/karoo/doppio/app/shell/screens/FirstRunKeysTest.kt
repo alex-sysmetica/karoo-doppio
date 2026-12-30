@@ -93,7 +93,7 @@ class FirstRunKeysTest {
             assertTrue("the voice is asked once", run.editor.ui.state.voiceAsked)
             assertTrue("the night is asked once", run.editor.ui.state.nightAsked)
             assertEquals("Automatic stays", NightMode.AUTO, run.editor.ui.app.nightMode)
-            assertFalse("Italian café stays", run.editor.ui.app.mechanicTexts)
+            assertFalse("Barista stays", run.editor.ui.app.mechanicTexts)
         }
     }
 
@@ -251,7 +251,7 @@ class FirstRunKeysTest {
     }
 
     private object Probe : FieldProbe {
-        override fun chipWidth(word: String, of: Int, sizePx: Int, meter: Boolean): Double =
+        override fun chipWidth(word: String, of: Int, sizePx: Int): Double =
             word.length * sizePx * 0.55 + of * 2
 
         override fun shownName(

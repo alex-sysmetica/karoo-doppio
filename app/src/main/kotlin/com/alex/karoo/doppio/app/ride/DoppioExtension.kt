@@ -2,9 +2,11 @@ package com.alex.karoo.doppio.app.ride
 
 import com.alex.karoo.doppio.app.AppGraph
 import com.alex.karoo.doppio.app.BuildConfig
+import com.alex.karoo.doppio.app.DevMark
 import com.alex.karoo.doppio.app.DoppioApp
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
+import com.alex.karoo.doppio.app.core.model.shown
 import com.alex.karoo.doppio.app.karoo.SdkKarooPort
 import io.hammerhead.karooext.extension.KarooExtension
 import kotlinx.coroutines.Job
@@ -40,17 +42,19 @@ class DoppioExtension : KarooExtension(BuildConfig.EXTENSION_ID, BuildConfig.VER
         val graph = graph
         graph.log.i("build stamp=${BuildConfig.BUILD_STAMP}")
         graph.link.acquire()
+        graph.grabber.stay()
         (graph.port as? SdkKarooPort)?.let { port ->
             notices = UpdateNotices(this, port.service, graph).apply { start(registry.scope) }
             val texts = DrawerCardTexts(
                 graph.config, graph.locale, graph::strings, packageName,
+                mark = if (BuildConfig.DEV) " ${DevMark.DEV}" else "",
             )
             cards = DrawerCards(port.service, texts, graph.cardsAgain.asks, graph.log)
                 .start(registry.scope)
         }
         registry.scope.launch(uncaught(graph.log)) {
             combine(graph.config.fields, graph.config.specials) { fields, specials ->
-                fields + specials.flatMap { it.cards }
+                fields + specials.flatMap { it.shown }
             }.collect { fields ->
                 graph.values.pin(fields.flatMap { listOfNotNull(it.main, it.second) }.toSet())
             }
@@ -66,6 +70,7 @@ class DoppioExtension : KarooExtension(BuildConfig.EXTENSION_ID, BuildConfig.VER
         cards?.cancel()
         cards = null
         graph.values.pin(emptySet())
+        graph.grabber.rest()
         graph.link.release()
         super.onDestroy()
     }

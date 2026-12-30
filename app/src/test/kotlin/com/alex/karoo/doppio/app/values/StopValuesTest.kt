@@ -23,6 +23,7 @@ import com.alex.karoo.doppio.app.store.RuntimeStore
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -367,7 +368,57 @@ class StopValuesTest {
         link.nav.value = LOOP
         left(null)
         left(30.0)
+        // What is left to climb counts from its next number on: the last one is of the way there.
+        send(ValueIds.ELEVATION_REMAINING, 450.0)
+        advanceTimeBy(150)
+        runCurrent()
         assertShows(seen, TO_DEST to 30.0, CLIMB_LEFT to 450.0)
+    }
+
+    /**
+     * What an auto-switch value reads of the way knows as well which POI the rider has left. It
+     * hands that on to the fields that are opened later, as every value of the way does.
+     */
+    @Test
+    fun aFieldThatIsOpenedBesideOneKnowsWhichPoiWasLeft() = runTest {
+        start(ROUTE)
+        val hub = hub()
+        val fixed = watchReading(hub, TO_POI)
+        for (m in listOf(15_040.0, 15_052.0)) left(80_000.0 - m)
+        backgroundScope.launch { hub.shown(WAY).collect() }
+        runCurrent()
+        left(80_000.0 - 15_046.0)
+        assertEquals("left", Reading.Live(17_554.0), fixed.last())
+        for (m in listOf(15_020.0, 15_040.0)) left(80_000.0 - m)
+        assertEquals("there again", Reading.Live(0.0), fixed.last())
+        val later = watchReading(hub, ValueIds.DOPPIO_TIME_TO_POI)
+        send(ValueIds.AVERAGE_SPEED, 8.0)
+        left(80_000.0 - 15_040.0)
+        assertEquals("opened there", Reading.Live(0.0), later.last())
+    }
+
+    /**
+     * The place on the way is chosen in the last kilometre of the route: on the way back to it the
+     * destination is still what comes next, not a POI that is long behind.
+     */
+    @Test
+    fun theWayBackToTheLastKilometreLeadsToTheDestination() = runTest {
+        start(LOOP)
+        val seen = watch(hub())
+        for (m in listOf(60_000.0, 30_000.0, 5_000.0, 700.0)) left(m)
+        link.nav.value = PLACE.copy(onTheWay = true)
+        left(null)
+        ride(fromM = 5_000.0, seconds = 660)
+        // The route comes back 600 m before its end, 300 m away.
+        val back = NavSnapshot.WayBack(300.0, listOf(79_400.0))
+        link.nav.value = LOOP.copy(wayBack = back)
+        left(null)
+        sendLeft(900.0, onRoute = 0.0)
+        advanceTimeBy(250)
+        send(ValueIds.ELEVATION_REMAINING, 12.0)
+        advanceTimeBy(150)
+        runCurrent()
+        assertShows(seen, TO_DEST to 900.0, CLIMB_LEFT to 12.0)
     }
 
     /** The last distance of a route before it says nothing of the loop. */
@@ -521,10 +572,10 @@ class StopValuesTest {
         runCurrent()
     }
 
-    private fun TestScope.sendLeft(m: Double?) {
+    private fun TestScope.sendLeft(m: Double?, onRoute: Double = 1.0) {
         val keys = listOfNotNull(
             m?.let { LEFT.fieldId to it },
-            DerivedSdkIds.FIELD_ON_ROUTE to 1.0,
+            DerivedSdkIds.FIELD_ON_ROUTE to onRoute,
         )
         link.send(LEFT.typeId, StreamSample.Streaming(keys.toMap()))
         runCurrent()

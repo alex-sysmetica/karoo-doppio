@@ -4,14 +4,16 @@ import com.alex.karoo.doppio.app.core.catalogue.GroupDef
 import com.alex.karoo.doppio.app.core.catalogue.HouseBlend
 import com.alex.karoo.doppio.app.core.catalogue.gen.GroupIds
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
+import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.field.Second
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.TapId
-import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.shell.Arg
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.FieldCard
@@ -118,9 +120,9 @@ class BlendsScreenTest {
     fun everyCardShowsItsBlendInAPreviewOf174WithAChevron() {
         val line = ScreenFixtures.line(en, "blends-1__fresh")
         val cards = BlendsScreen.build(line.ctx()).elements.filterIsInstance<FieldCard>()
-        assertEquals(45, cards.size)
+        assertEquals(48, cards.size)
         assertTrue(cards.all { it.previewW == 174 && it.chevron })
-        assertEquals((0..44).map { "b$it" }, cards.map { it.id.id })
+        assertEquals((0..47).map { "b$it" }, cards.map { it.id.id })
     }
 
     /** A card keeps its place in the whole list while a filter shows one category. */
@@ -130,7 +132,7 @@ class BlendsScreenTest {
         val view = ViewState(filter = GroupIds.TRIP.value)
         val frame = BlendsScreen.build(line.ctx(view = view))
         val cards = frame.elements.filterIsInstance<FieldCard>().map { it.id.id }
-        assertEquals(listOf("b24", "b25", "b26"), cards)
+        assertEquals(listOf("b27", "b28", "b29"), cards)
         assertEquals("cx", frame.start?.id)
     }
 
@@ -142,7 +144,7 @@ class BlendsScreenTest {
         val frame = BlendsScreen.build(ctx)
         val cards = frame.elements.filterIsInstance<FieldCard>()
         assertEquals(
-            listOf("b16", "b17", "b27", "b30", "b32", "b39", "b40"),
+            listOf("b17", "b18", "b30", "b33", "b35", "b42", "b43"),
             cards.map { it.id.id },
         )
         assertTrue(cards.all { it.tags == listOf(FieldTag.AUTO_SWITCH.below(ctx)) })
@@ -153,7 +155,7 @@ class BlendsScreenTest {
             .filter { group -> ctx.catalogue.blends.any { it.category == group.id && auto(it) } }
         assertEquals(names.map { it.iconSlot.ref() }, bands.map { it.icon })
         assertTrue(bands.all { it.open == null })
-        val spoken = frame.stops.single { it.id.id == "b39" }.spoken.label
+        val spoken = frame.stops.single { it.id.id == "b42" }.spoken.label
         assertTrue(spoken, "Sunset\u00A0/ sunrise, Auto-switch" in spoken)
         val all = BlendsScreen.build(ScreenFixtures.line(en, "blends-1__auto").ctx())
         assertEquals(7, all.elements.filterIsInstance<FieldCard>().count { it.tags.isNotEmpty() })
@@ -168,11 +170,14 @@ class BlendsScreenTest {
         val line = ScreenFixtures.line(en, "blends-1__fresh")
         val plain = BlendsScreen.build(line.ctx())
         val expected = listOf(
-            Triple("c9", GroupIds.WORKOUT, listOf("h1", "b10", "h2", "b14", "h7", "b41")),
+            Triple("c9", GroupIds.WORKOUT, listOf("h1", "b10", "h2", "b14", "h7", "b44")),
             Triple(
                 "c10",
                 GroupIds.LAP,
-                listOf("h0", "b1", "b2", "h1", "b7", "b8", "h2", "b13", "h7", "b35", "b36"),
+                listOf(
+                    "h0", "b1", "b2", "h1", "b7", "b8", "h2", "b13", "h3", "b16",
+                    "h7", "b38", "b39",
+                ),
             ),
         )
         for ((chip, group, list) in expected) {
@@ -213,23 +218,27 @@ class BlendsScreenTest {
         assertEquals(start.fields.drop(1), editor.ui.fields.drop(1))
     }
 
-    /** A house blend with a zone starts with the zone's number alone (KE-202). */
+    /** The zone on a card looks as in the style the pick will have (KE-206): that of the Blend. */
     @Test
-    fun aHouseBlendWithAZoneStartsWithNoZoneDetail() {
+    fun aZoneOnACardHasTheLookOfTheBlendsStyle() {
         val line = ScreenFixtures.line(en, "blends-1__fresh")
-        val before = FieldConfig(
-            ValueIds.HEART_RATE, ValueIds.POWER_ZONE, zoneDetail = ZoneDetail.BOTH,
-        )
-        val editor = FakeEditor(
-            line.ui.copy(fields = listOf(before) + line.ui.fields.drop(1)),
-        )
-        val ctx = line.ctx(editor)
-        val zones = ctx.catalogue.blends.withIndex()
-            .filter { (_, blend) -> blend.second in setOf(ValueIds.HR_ZONE, ValueIds.POWER_ZONE) }
-        assertTrue(zones.isNotEmpty())
-        val (k, blend) = zones.first()
-        BlendsScreen.build(ctx).stops.single { it.id.id == "b$k" }.press(ctx)
-        assertEquals(FieldConfig(blend.main, blend.second), editor.ui.fields[0])
+        for (all in ZoneLook.entries) for (own in ZoneLook.entries) {
+            val ui = line.ui.copy(
+                fields = listOf(FieldConfig(style = StylePatch(zoneLook = own))) +
+                    line.ui.fields.drop(1),
+                style = line.ui.style.copy(zoneLook = all),
+            )
+            val shots = BlendsScreen.build(line.ctx(FakeEditor(ui))).elements
+                .filterIsInstance<FieldCard>().map { it.field }
+            val zones = shots.mapNotNull { shot ->
+                ((shot.content as FieldContent.Values).second as? Second.Zone)?.let { shot to it }
+            }
+            assertTrue(zones.isNotEmpty())
+            for ((shot, zone) in zones) {
+                assertEquals(own != ZoneLook.TEXT, zone.tenth != null)
+                assertEquals(own == ZoneLook.BAR, shot.style.zoneBar)
+            }
+        }
     }
 
     /** A pour writes the Blend of the route and no other. */

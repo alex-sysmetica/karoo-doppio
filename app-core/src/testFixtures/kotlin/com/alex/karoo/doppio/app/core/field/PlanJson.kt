@@ -18,10 +18,11 @@ import kotlinx.serialization.json.jsonObject
  * `plans.jsonl.gz`.
  *
  * An op is an object: `op` (the name of the [DrawOp] class), its fields by their Kotlin names, and
- * `role`, the name of the [ColourRole] or, for the three zone roles, an object with `type`, `n`,
+ * `role`, the name of the [ColourRole] or, for the role of one zone, an object with `type`, `n`,
  * `of` and `kind`. Enum texts are lower case. Whole numbers have no decimal point. A glyph's
  * `face` is written only when it is not the value face, and its `stroke` only when it is above
- * 0; a reader takes the value face and 0 when they are left out.
+ * 0; a reader takes the value face and 0 when they are left out. So is a box's `upTo`, where the
+ * whole box is filled.
  *
  * The recorded files add `hex` to each op. [encode] has no colours: it writes `w`, `h`,
  * `headerBandPx`, `ops`, and the fit as `out`, with the keys of `fits.jsonl.gz`.
@@ -110,6 +111,7 @@ object PlanJson {
                 put("b", op.b)
                 put("radius", op.radius)
                 put("alpha", op.alpha)
+                op.upTo?.let { put("upTo", it) }
                 put("role", encode(op.role))
             }
             is DrawOp.Poly -> {
@@ -176,6 +178,7 @@ object PlanJson {
                 radius = o.num("radius"),
                 role = role,
                 alpha = o.num("alpha"),
+                upTo = if ("upTo" in o) o.num("upTo") else null,
             )
             "Poly" -> DrawOp.Poly(o.nums("pts"), role)
             "Icon" -> DrawOp.Icon(
@@ -215,15 +218,20 @@ object PlanJson {
         "Sign" to ColourRole.Sign,
         "SignRim" to ColourRole.SignRim,
         "SignInk" to ColourRole.SignInk,
-        "SignHills" to ColourRole.SignHills,
+        "PiecePage" to ColourRole.PiecePage,
+        "PieceField" to ColourRole.PieceField,
         "DialTrack" to ColourRole.DialTrack,
         "UnsetInk" to ColourRole.UnsetInk,
+        "ZoneOff" to ColourRole.ZoneOff,
+        "ZoneAverage" to ColourRole.ZoneAverage,
     )
 
     private fun encode(role: ColourRole): JsonElement = when (role) {
         is ColourRole.ZoneFill -> zoneRole("ZoneFill", role.n, role.of, role.kind)
         is ColourRole.ZoneRim -> zoneRole("ZoneRim", role.n, role.of, role.kind)
         is ColourRole.ZoneInk -> zoneRole("ZoneInk", role.n, role.of, role.kind)
+        is ColourRole.ZoneMain -> zoneRole("ZoneMain", role.n, role.of, role.kind)
+        is ColourRole.ZoneRest -> zoneRole("ZoneRest", role.n, role.of, role.kind)
         else -> JsonPrimitive(PLAIN_ROLES.entries.first { it.value == role }.key)
     }
 
@@ -246,6 +254,8 @@ object PlanJson {
             "ZoneFill" -> ColourRole.ZoneFill(n, of, kind)
             "ZoneRim" -> ColourRole.ZoneRim(n, of, kind)
             "ZoneInk" -> ColourRole.ZoneInk(n, of, kind)
+            "ZoneMain" -> ColourRole.ZoneMain(n, of, kind)
+            "ZoneRest" -> ColourRole.ZoneRest(n, of, kind)
             else -> throw IllegalArgumentException("PlanJson: no role $type")
         }
     }

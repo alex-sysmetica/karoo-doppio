@@ -37,7 +37,7 @@ import com.alex.karoo.doppio.ui.ViewState
  * the values from the Android side. [root]: the entry is the bottom of the stack. [editor]: what
  * a press writes through. [texts]: the kit's words in the app language. [voices]: both voices of
  * the app language, `null` where it has the café's alone: the app then never asks how to talk
- * (KE-189).
+ * (KE-189). [askCapture]: opens Android's question whether Doppio may capture the screen (KE-216).
  */
 class BuildCtx(
     val ui: UiState,
@@ -55,6 +55,7 @@ class BuildCtx(
     override val texts: KitTexts,
     val debug: DebugHooks? = null,
     val voices: Voices? = null,
+    val askCapture: () -> Unit = {},
 ) : UiCtx {
     override val screen: String get() = route.screen.id
 
@@ -141,12 +142,15 @@ interface DebugHooks {
  * language as `LangRule.karoo` gives it (its time zone's while it is in English), else `null`.
  * [karooEnglish]: the Karoo's language is English, which turns Field names in English on while
  * the rider has not switched it (KE-112).
- * [notices]: the notices text. [animate]: Welcome's props may float (Reduce animation off and
- * the system's animator scale not 0). [animateHome]:
- * Home's rider may ride (Static Home image off and the system's animator scale not 0; KE-94).
+ * [notices]: the notices text. [animate]: Welcome's props may float, and the example of Heart rate
+ * and of Power may ride through its zones (Reduce animation off and the system's animator scale not
+ * 0). [animateHome]: Home's rider may ride (Static Home image off and the system's animator scale
+ * not 0; KE-94).
  * [night]: what the look of the pages can hang on, besides the rider's pick (KE-176).
  * [clock24h]: clock samples in 24 h, else 12 h. The Karoo's Key Button Icons setting is not
- * here: the app reads none.
+ * here: the app reads none. [captureDeclined]: the rider's last answer to a capture of the screen
+ * is no (KE-216). [dev]: what Doppio DEV shows in place of its version, `null` in the
+ * Doppio of a rider (KE-213).
  */
 data class Env(
     val versionName: String,
@@ -157,7 +161,15 @@ data class Env(
     val night: NightNow,
     val animateHome: Boolean = animate,
     val karooEnglish: Boolean = false,
+    val dev: DevBuild? = null,
+    val captureDeclined: Boolean = false,
 )
+
+/**
+ * Which build of Doppio DEV this is, as [home] and the footer of the [settings] say it. In no
+ * language: nobody but whoever works on Doppio reads it.
+ */
+data class DevBuild(val home: String, val settings: String)
 
 /**
  * The stored records as one value: the Blends (Blend 1 first), style, app, state, and the places
@@ -177,7 +189,7 @@ data class UiState(
  */
 interface FieldProbe {
     /** The width of a zone chip that draws [word]. */
-    fun chipWidth(word: String, of: Int, sizePx: Int, meter: Boolean): Double
+    fun chipWidth(word: String, of: Int, sizePx: Int): Double
 
     /** The lines of [name] as the field shows it beside [icons] icons. */
     fun shownName(

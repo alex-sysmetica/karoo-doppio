@@ -101,10 +101,16 @@ enum class TextStyle(
 }
 
 /**
- * A small tag in a block of lines: a round outline with [mark] and [text] in it, all in the accent
- * colour. It is part of its element, never a stop. [at]: where it stands.
+ * A small tag in a block of lines: a round outline with [mark] and [text] in it, all in [colour],
+ * `null` for the accent colour. It is part of its element, never a stop. [at]: where it stands.
  */
-data class Tag(val mark: MarkId, val text: String, val at: TagAt) {
+data class Tag(
+    val mark: MarkId,
+    val text: String,
+    val at: TagAt,
+    val colour: ColourRef? = null,
+    val warns: Boolean = false,
+) {
     companion object {
         /** The word's style, and the one it is measured in. */
         val STYLE = TextStyle.CAPTION
@@ -322,9 +328,10 @@ data class Row(
 
 /**
  * [NAV]: a row with a chevron that opens a screen. [SWITCH]: a row with the toggle. [SECTION]: a
- * foldable section header, or a plain band. [STATIC]: a greyed row that is not a stop.
+ * foldable section header, or a plain band. [STATIC]: a greyed row that is not a stop. [ACTION]: a
+ * row that does something at once and stays on the page: as [NAV], without the chevron.
  */
-enum class RowKind { NAV, SWITCH, SECTION, STATIC }
+enum class RowKind { NAV, SWITCH, SECTION, STATIC, ACTION }
 
 /**
  * The toggle in a box, outside a list. [title]: its lines, already split at the box's text
@@ -381,9 +388,10 @@ data class Option(
 /**
  * [LANGUAGE]: a language list. [SAMPLE]: an option with a sample. [VALUE]: a picker's value.
  * [NOTE]: a note in a list, not a choice and not a stop: filled grey, no border, no tick, its
- * words grey.
+ * words grey. [WARNING]: a card in the warning colour that opens something, with a chevron in the
+ * tick's place.
  */
-enum class OptionVariant { LANGUAGE, SAMPLE, VALUE, NOTE }
+enum class OptionVariant { LANGUAGE, SAMPLE, VALUE, NOTE, WARNING }
 
 /**
  * A segmented control: two to four choices side by side in one box, one of them picked.

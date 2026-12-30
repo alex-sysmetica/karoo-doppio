@@ -64,7 +64,7 @@ class HeaderLookTest {
                         layout = Layout.HEADER, iconOrder = IconOrder.MAIN_FIRST,
                         secondarySize = step, line = line,
                         longNames = LongNames.SHORTEN, mainSize = MainSize.PER_FIELD,
-                        zoneMeter = true, dataIcons = true,
+                        zoneBar = false, dataIcons = true,
                         lapAvgBar = false, secondaryFont = font,
                     ),
                 )
@@ -82,6 +82,9 @@ class HeaderLookTest {
                 is DrawOp.Glyph ->
                     "G ${op.ch} ${op.x.r()} ${op.baseline.r()} ${op.size.r()} ${op.role}"
                 is DrawOp.Line -> "L ${op.text} ${op.x.r()} ${op.baseline.r()} ${op.size.r()}"
+                // As its toString was when the hashes were pinned: a field added since has none.
+                is DrawOp.Box -> "Box(l=${op.l}, t=${op.t}, r=${op.r}, b=${op.b}, " +
+                    "radius=${op.radius}, role=${op.role}, alpha=${op.alpha})"
                 else -> op.toString()
             }
         }
@@ -135,28 +138,30 @@ class HeaderLookTest {
          * and Header's gaps follow. 478x126 is new with KE-188.
          * Re-pinned by KE-207: in the lower full-width cells a second value with a "/" gets
          * smaller where it was dropped.
+         * Re-pinned by KE-206 on the same engine, with a zone chip as Text draws it: its small bars
+         * go, and the chip stays as it is here.
          */
         val APPROVED: Map<String, String> = mapOf(
-            "478x200" to "7da6b02caaf909e8",
-            "478x190" to "8d595ced335055f5",
-            "478x148" to "9b110bdbcc699761",
-            "238x148" to "d5bc906d8cad967a",
-            "238x126" to "26ce66688e7037a4",
-            "238x126L" to "81243c888f546451",
-            "236x125" to "5a95e143cf94fe85",
-            "474x167" to "cf707a1b9f5e09b8",
-            "474x125" to "1df737ccc2308427",
-            "478x126" to "c4468052a20456da",
-            "478x228" to "9da5d08584dd5884",
-            "478x216" to "6c80069ac5891854",
-            "478x168" to "2a52c7c77de03baa",
-            "478x142" to "f54217f4ea091bf7",
-            "238x168" to "e508150613709b45",
-            "238x142" to "87899cf54616fc30",
-            "238x142L" to "b0321842cad63e9d",
-            "236x141" to "b4ffd9d0cb7c89fb",
-            "474x188" to "bd84d88c631e9bfa",
-            "474x141" to "b57f913f894a73ef",
+            "478x200" to "cef236cd05e8408a",
+            "478x190" to "5c137f568ecf72a0",
+            "478x148" to "82e30e82139a1fcd",
+            "238x148" to "3c03501eb12b8307",
+            "238x126" to "04b1a4031e9e0ac8",
+            "238x126L" to "7739643ba7c37964",
+            "236x125" to "7d589aa75b16be33",
+            "474x167" to "e1921b01b5062555",
+            "474x125" to "91532000ddf783ad",
+            "478x126" to "b395c2229974633c",
+            "478x228" to "a3bca8cf6d684d38",
+            "478x216" to "b141a1cfa6cc6b14",
+            "478x168" to "97be693e3d258dd4",
+            "478x142" to "8fce5d9d27cd24dc",
+            "238x168" to "1d93e498f87c862d",
+            "238x142" to "0f54f6335f38634a",
+            "238x142L" to "881f6eff3d5692ac",
+            "236x141" to "db9c712ab81a3477",
+            "474x188" to "0f06234b81f89ac4",
+            "474x141" to "f8e56de6507e92ec",
         )
     }
 }

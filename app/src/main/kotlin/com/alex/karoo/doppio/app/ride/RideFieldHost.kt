@@ -5,10 +5,15 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.os.SystemClock
+import com.alex.karoo.doppio.app.CaptureTap
 import com.alex.karoo.doppio.app.FieldTap
 import com.alex.karoo.doppio.app.PageLink
 import com.alex.karoo.doppio.app.RingBell
 import com.alex.karoo.doppio.app.TapTarget
+import com.alex.karoo.doppio.app.capture.CaptureIntents
+import com.alex.karoo.doppio.app.core.field.FieldPlan
+import com.alex.karoo.doppio.app.core.field.TapLayer
+import com.alex.karoo.doppio.app.core.field.colour.FieldPalette
 import com.alex.karoo.doppio.app.core.model.FieldPlace
 import com.alex.karoo.doppio.app.field.FontBook
 import com.alex.karoo.doppio.app.field.IconPaths
@@ -23,9 +28,9 @@ import kotlinx.coroutines.withContext
 
 /**
  * The ride side of one session: it paints each frame with its own painter, cuts it into the
- * header and the body ([CellViews]), stamps the session's rhythm and sends it to the Karoo's
- * view, all on its own lane. `updateView` blocks until the Karoo returns, so a slow host stalls
- * this field only, never the plan lane.
+ * header and the body ([CellViews]), with the tap's icon apart ([TapLayer]), stamps the session's
+ * rhythm and sends it to the Karoo's view, all on its own lane. `updateView` blocks until the Karoo
+ * returns, so a slow host stalls this field only, never the plan lane.
  *
  * The frame's size and bytes go to [log] once, at the first frame.
  */
@@ -54,7 +59,8 @@ class RideFieldHost(
     private val taps = LastMade(::intentOf)
 
     override suspend fun send(frame: FieldFrame, stamp: () -> Unit) = withContext(lane) {
-        val field = paint(frame)
+        val tapLayer = TapLayer.of(frame.plan)
+        val field = paint(tapLayer?.rest ?: frame.plan, frame.palette)
         if (!bytesWritten) {
             bytesWritten = true
             log.i(
@@ -65,6 +71,10 @@ class RideFieldHost(
         val click = frame.tap?.let(taps::of)
         val views = CellViews.of(
             context.packageName, field, frame.plan.headerBandPx, frame.description, click,
+            column = tapLayer?.let {
+                val icon = FieldBitmaps.render(it.column, frame.palette, painter)
+                CellViews.Column(icon, it.topPx)
+            },
         )
         takeHeader()
         stamp()
@@ -76,7 +86,7 @@ class RideFieldHost(
         withContext(lane) {
             val made = frame() ?: return@withContext
             val views = CellViews.of(
-                context.packageName, paint(made), made.plan.headerBandPx, made.description,
+                context.packageName, paint(made.plan, made.palette), made.plan.headerBandPx, made.description,
             )
             ensureActive()
             takeHeader()
@@ -105,16 +115,17 @@ class RideFieldHost(
         }
     }
 
-    private fun paint(frame: FieldFrame): Bitmap = if (REUSE_BITMAP) {
-        FieldBitmaps.render(frame.plan, frame.palette, painter, into = bitmap).also { bitmap = it }
+    private fun paint(plan: FieldPlan, palette: FieldPalette): Bitmap = if (REUSE_BITMAP) {
+        FieldBitmaps.render(plan, palette, painter, into = bitmap).also { bitmap = it }
     } else {
-        FieldBitmaps.render(frame.plan, frame.palette, painter)
+        FieldBitmaps.render(plan, palette, painter)
     }
 
     /** What the Karoo sends at a tap on the field. Immutable, as the Karoo's Android 12 asks. */
     private fun intentOf(tap: FieldTap): PendingIntent = when (tap) {
         is TapTarget -> pageOf(tap)
         is RingBell -> bell(tap)
+        is CaptureTap -> CaptureIntents.of(context, tap, FLAGS)
     }
 
     /**

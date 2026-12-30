@@ -10,6 +10,7 @@ import com.alex.karoo.doppio.app.core.values.StreamSample
 import com.alex.karoo.doppio.app.core.values.UnitPrefs
 import com.alex.karoo.doppio.app.core.values.UnitSystem
 import com.alex.karoo.doppio.app.core.values.ZoneCounts
+import com.alex.karoo.doppio.app.core.values.ZoneLimits
 import com.alex.karoo.doppio.app.karoo.EventKind
 import com.alex.karoo.doppio.app.karoo.KarooPort
 import com.alex.karoo.doppio.app.karoo.PortEvent
@@ -28,6 +29,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
@@ -122,8 +124,11 @@ class DemoFeed(private val trace: DemoTrace, private val now: () -> Long) : Karo
  *   id in the Karoo's own units (an empty object is a point without the key), or `"state"`:
  *   `Searching`, `Idle` or `NotAvailable`.
  * - An event: `"event"` `RIDE` with `"phase"` (`IDLE`, `RECORDING`, `PAUSED`); `PROFILE` with
- *   `"distance"` and `"elevation"` (`METRIC`, `IMPERIAL`), `"hrZones"` and `"powerZones"`;
- *   `NAV` with `"kind"` `IDLE` (no route).
+ *   `"distance"` and `"elevation"` (`METRIC`, `IMPERIAL`), `"hrZones"` and `"powerZones"`, each
+ *   zone as its lowest and its highest number; `NAV` with `"kind"` `IDLE` (no route).
+ *
+ * Every number is made up, those of the zones too. The zone streams send what the Karoo would for
+ * the number beside them and these zones (`ZoneRule`).
  */
 class DemoTrace(val lines: List<Line>, val periodMs: Long) {
     sealed interface Line {
@@ -180,19 +185,16 @@ class DemoTrace(val lines: List<Line>, val periodMs: Long) {
                     val phase = RidePhase.valueOf(o.text("phase"))
                     Line.Event(t, EventKind.RIDE, PortEvent.Ride(phase))
                 }
-                "PROFILE" -> Line.Event(
-                    t,
-                    EventKind.PROFILE,
-                    PortEvent.Profile(
-                        ProfileSnapshot(
-                            UnitPrefs(
-                                UnitSystem.valueOf(o.text("distance")),
-                                UnitSystem.valueOf(o.text("elevation")),
-                            ),
-                            ZoneCounts(o.int("hrZones"), o.int("powerZones")),
-                        ),
-                    ),
-                )
+                "PROFILE" -> {
+                    val units = UnitPrefs(
+                        UnitSystem.valueOf(o.text("distance")),
+                        UnitSystem.valueOf(o.text("elevation")),
+                    )
+                    val limits = ZoneLimits(o.zones("hrZones"), o.zones("powerZones"))
+                    val zones = ZoneCounts(limits.hr.size, limits.power.size)
+                    val profile = ProfileSnapshot(units, zones, limits)
+                    Line.Event(t, EventKind.PROFILE, PortEvent.Profile(profile))
+                }
                 "NAV" -> {
                     require(o.text("kind") == "IDLE") { "line ${i + 1}: only an IDLE navigation" }
                     val idle = NavSnapshot(NavKind.IDLE, null, false, emptyList())
@@ -208,6 +210,10 @@ class DemoTrace(val lines: List<Line>, val periodMs: Long) {
 
         private fun JsonObject.long(key: String): Long = getValue(key).jsonPrimitive.long
 
-        private fun JsonObject.int(key: String): Int = getValue(key).jsonPrimitive.int
+        private fun JsonObject.zones(key: String): List<IntRange> =
+            getValue(key).jsonArray.map { zone ->
+                val (min, max) = zone.jsonArray.map { it.jsonPrimitive.int }
+                min..max
+            }
     }
 }

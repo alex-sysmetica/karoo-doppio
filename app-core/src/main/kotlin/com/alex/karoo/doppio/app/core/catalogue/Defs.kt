@@ -67,7 +67,10 @@ enum class FormatId { INT, DEC_1, DEC_2, DURATION, CLOCK, PERCENT, DRAIN, N_OF_T
 /** Picks the unit conversion in `Formatter`. */
 enum class UnitFamily { NONE, SPEED, DISTANCE, ELEVATION }
 
-/** What must be true before the value has a number. Only [LAP_DONE] is evaluated in code. */
+/**
+ * What must be true before the value has a number. Two are evaluated in code: [LAP_DONE], and
+ * [ROUTE] when the route ends.
+ */
 enum class Gate { NONE, LAP_DONE, ROUTE, CLIMB, WORKOUT, BATTERY_1PCT }
 
 /** How well the raw unit of the value is known. */
@@ -144,7 +147,10 @@ data class HouseBlend(
     val secondSample: Sample,
 )
 
-/** One example field of the app, as data. Turned into content by `FieldAssembler.demo`. */
+/**
+ * One example field of the app, as data. Turned into content by `FieldAssembler.demo`. [zone]: the
+ * second value is this zone, and [zoneTenth] says how far through it, 0 to 9 (KE-206).
+ */
 data class DemoField(
     val label: FieldNameId,
     val main: ValueId?,
@@ -155,6 +161,7 @@ data class DemoField(
     val secondText: String?,
     val zone: Int?,
     val extra: FieldExtra?,
+    val zoneTenth: Int = 9,
 )
 
 /** Every value row, offered or not. Read through `Catalogue`. */

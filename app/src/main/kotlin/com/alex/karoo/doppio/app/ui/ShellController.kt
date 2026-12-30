@@ -9,7 +9,9 @@ import android.content.Intent
 import android.content.IntentFilter
 import com.alex.karoo.doppio.app.AppGraph
 import com.alex.karoo.doppio.app.BuildConfig
+import com.alex.karoo.doppio.app.DevMark
 import com.alex.karoo.doppio.app.PageLink
+import com.alex.karoo.doppio.app.capture.CaptureActivity
 import com.alex.karoo.doppio.app.core.catalogue.Catalogue
 import com.alex.karoo.doppio.app.core.i18n.LangRule
 import com.alex.karoo.doppio.app.core.i18n.Strings
@@ -31,12 +33,14 @@ import com.alex.karoo.doppio.app.core.store.Editor
 import com.alex.karoo.doppio.app.shell.Arg
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.DebugHooks
+import com.alex.karoo.doppio.app.shell.DevBuild
 import com.alex.karoo.doppio.app.shell.Env
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.ShellTexts
 import com.alex.karoo.doppio.app.shell.UiState
+import com.alex.karoo.doppio.app.shell.ownColour
 import com.alex.karoo.doppio.app.store.ConfigStore
 import com.alex.karoo.doppio.app.store.PrefsKeyValue
 import com.alex.karoo.doppio.app.ui.elements.FieldDeps
@@ -83,7 +87,8 @@ import timber.log.Timber
  * `reduce`.
  *
  * The page wears the colour of its top entry: Doppio's own on `welcome` and `intro1` … `intro4`
- * until the rider has reached Match your kit or finished the first run, else the rider's. When
+ * until the rider has reached Match your kit or finished the first run, that of a field on the
+ * pages about it when its style has one of its own (KE-221), else the rider's. When
  * that colour changes, the host gets a new [UiDeps] with the frame and binds its views again; the
  * page that leaves keeps its own colour on its way out (KE-163). So it is with night mode, which
  * is the other half of what a page wears ([Look], KE-176): when it comes or goes, by the rider's
@@ -143,7 +148,7 @@ class ShellController(
         private set
 
     /** What the page on screen wears. */
-    private var look: Look = look(top.screen, read())
+    private var look: Look = look(top, read())
 
     /** What the host's views draw with, in [look]. */
     private var deps: UiDeps = deps(look)
@@ -254,7 +259,7 @@ class ShellController(
             val config = graph.config
             merge(
                 config.fields, config.specials, config.style, config.app, config.state,
-                graph.locale.system, graph.night.turns,
+                graph.locale.system, graph.night.turns, graph.runtime.captureDeclined,
             ).collect { refreshIfStale() }
         }
     }
@@ -327,6 +332,9 @@ class ShellController(
             texts = ShellTexts(t),
             debug = debug,
             voices = graph.voices(now.appLang),
+            askCapture = {
+                activity.startActivity(Intent(activity, CaptureActivity::class.java))
+            },
         )
     }
 
@@ -335,6 +343,7 @@ class ShellController(
         val app = now.ui.app
         return Env(
             versionName = BuildConfig.VERSION_NAME,
+            dev = DevMark.ofThisBuild?.let { DevBuild(home = it.short, settings = it.long) },
             systemLang = LangRule.karoo(now.tag, now.zone),
             karooEnglish = LangRule.karooEnglish(now.tag),
             night = now.night,
@@ -342,6 +351,7 @@ class ShellController(
             animate = !app.reduceAnimation && ValueAnimator.areAnimatorsEnabled(),
             clock24h = graph.policies.clock24h.on(graph.locale),
             animateHome = app.animateExamples && ValueAnimator.areAnimatorsEnabled(),
+            captureDeclined = graph.runtime.captureDeclined.value,
         )
     }
 
@@ -364,7 +374,7 @@ class ShellController(
 
     /** What the page of the top entry draws with: new when it wears another look. */
     private fun dressed(read: Read): UiDeps {
-        val now = look(top.screen, read)
+        val now = look(top, read)
         if (now != look) {
             val turned = now.night != look.night
             look = now
@@ -501,12 +511,14 @@ class ShellController(
         /**
          * What a start from the launcher's icon opens over the running [shown]: what [launch]
          * opens, when a card or a ride field's tap opened its stack ([PageLink]), as Home cannot
-         * be reached from there (KE-163). `null`, so the rider stays where they are, on every
-         * other stack: the setup's, or one that began on Home.
+         * be reached from there (KE-163). So does the list of the specialty fields alone at the
+         * bottom: there Clear took the place of a page that a tap opened (KE-206). `null`, so the
+         * rider stays where they are, on every other stack: the setup's, or one that began on Home.
          */
         internal fun fromIcon(shown: ShellState, state: AppState, voices: Voices?): ShellState? {
             val bottom = (shown.stack.first().route as Route).screen
-            if (PageLink.entries.none { it.screen == bottom }) return null
+            val linked = PageLink.entries.any { it.screen == bottom }
+            if (!linked && bottom != ScreenId.SPECIALS) return null
             return launch(state, voices)
         }
 
@@ -528,8 +540,8 @@ class ShellController(
         }?.let { ShellState(listOf(Entry(Route(it)))) }
 
         /**
-         * The colour the page of [screen] wears: Doppio's own on the introduction until the
-         * rider has reached Match your kit or finished the first run, else the stored one.
+         * The colour of the app on the page of [screen]: Doppio's own on the introduction until
+         * the rider has reached Match your kit or finished the first run, else the stored one.
          */
         internal fun shownColour(screen: ScreenId, ui: UiState): ColourId =
             if (screen in INTRODUCTION && !ui.state.kitSeen && !ui.state.introDone) {
@@ -539,11 +551,13 @@ class ShellController(
             }
 
         /**
-         * What the page of [screen] wears: its colour ([shownColour]), and the night as the one
-         * rule gives it.
+         * What the page of [route] wears: the own colour of the field it is about ([ownColour]),
+         * else the app's ([shownColour]), and the night as the one rule gives it.
          */
-        internal fun look(screen: ScreenId, read: Read) =
-            Look(shownColour(screen, read.ui), NightRule.night(read.ui.app, read.night))
+        internal fun look(route: Route, read: Read) = Look(
+            read.ui.ownColour(route) ?: shownColour(route.screen, read.ui),
+            NightRule.night(read.ui.app, read.night),
+        )
 
         /** The pages before the first choice. */
         private val INTRODUCTION = setOf(

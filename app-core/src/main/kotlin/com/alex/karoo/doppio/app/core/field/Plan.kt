@@ -71,7 +71,9 @@ data class PlacedCard(
  *   `com.alex.karoo.doppio.app.core.field.Line`. [DrawOp.Line.outline] is the stroke that
  *   makes a chip's bold heavier. [DrawOp.Line.turnDeg] turns it about its own origin, clockwise
  *   on screen.
- * - [Box.alpha] below 1 dims a box (the meter bars above the current zone).
+ * - [Box.alpha] below 1 dims a box.
+ * - [Box.upTo] paints a box left of that x alone, a whole px, its round corners as they are: how
+ *   far the rider is through a zone. `null`: the whole box.
  * - [Icon] is the icon [Icon.id] in a square of [Icon.box] px with its top-left corner at
  *   ([Icon.x], [Icon.y]).
  * - A `when` over `DrawOp` exists only in `:app-field`. Other modules compare plans as data.
@@ -107,6 +109,7 @@ sealed interface DrawOp {
         val radius: Double,
         val role: ColourRole,
         val alpha: Double = 1.0,
+        val upTo: Double? = null,
     ) : DrawOp
 
     /** The compact slash, and the slanted shapes of a [RowSign]. */
@@ -157,6 +160,15 @@ sealed interface ColourRole {
     /** The icon that says what a tap on the field does ([TapMark]), in its own [colour]. */
     data class TapIcon(val colour: TapIconColour) : ColourRole
 
+    /** The dot beside a tap icon while a video is recorded ([TapSign.DOT]): red in every style. */
+    data object RecordDot : ColourRole
+
+    /** The warning triangle in a tap icon's place ([TapSign.WARNING]): yellow in every style. */
+    data object Warning : ColourRole
+
+    /** The line round the triangle and the sign in it: black in every style. */
+    data object WarningInk : ColourRole
+
     data object Secondary : ColourRole
 
     data object Cell : ColourRole
@@ -164,7 +176,7 @@ sealed interface ColourRole {
     /** The line between two cards of a row ([FieldPlan.cards]): the colour of a card's border. */
     data object CardEdge : ColourRole
 
-    /** The stripe or the banner of a [RowSign]: the rider's colour. */
+    /** The stripe of a [RowSign]: the rider's colour. */
     data object Sign : ColourRole
 
     /** The edge of a [RowSign]'s stripe, a little darker, as a zone chip's. */
@@ -173,8 +185,11 @@ sealed interface ColourRole {
     /** The name on a [RowSign]. */
     data object SignInk : ColourRole
 
-    /** The mountains behind a [RowSign]'s banner, under their ridge, which is [Sign]. */
-    data object SignHills : ColourRole
+    /** The page round a row of cards in small ([RowSign.Look.PAGE_PIECE]). */
+    data object PiecePage : ColourRole
+
+    /** The ordinary fields on that page: a little off the row's own ground. */
+    data object PieceField : ColourRole
 
     data object DialTrack : ColourRole
 
@@ -186,7 +201,37 @@ sealed interface ColourRole {
     data class ZoneRim(val n: Int, val of: Int, val kind: ZoneKind) : ColourRole
 
     data class ZoneInk(val n: Int, val of: Int, val kind: ZoneKind) : ColourRole
+
+    /** The main value in the colour of its zone ([FieldStyle.zoneMain], KE-228). */
+    data class ZoneMain(val n: Int, val of: Int, val kind: ZoneKind) : ColourRole
+
+    /** A zone bar (KE-206): what is still to come of the rider's zone. */
+    data class ZoneRest(val n: Int, val of: Int, val kind: ZoneKind) : ColourRole
+
+    /** A zone above the rider's in a bar, and every zone while there is no number. */
+    data object ZoneOff : ColourRole
+
+    /** The line under a zone bar, up to the average: grey under both Highlights. */
+    data object ZoneAverage : ColourRole
+
+    /** [role] on its way in or out, [percent] of it there ([ZoneBar.through]). */
+    data class Faded(val role: ColourRole, val percent: Int) : ColourRole {
+        init {
+            require(percent in 1..99) { "Faded: $percent %" }
+        }
+    }
 }
+
+/** Whether the role is of the main value, in the text colour or in that of its zone. */
+internal val ColourRole.isMain: Boolean
+    get() = this == ColourRole.Text || this is ColourRole.ZoneMain
+
+/** Whether the role is of a zone, on a chip or in a bar. */
+internal val ColourRole.isZone: Boolean
+    get() = this is ColourRole.ZoneFill || this is ColourRole.ZoneRim ||
+        this is ColourRole.ZoneInk || this is ColourRole.ZoneRest ||
+        this == ColourRole.ZoneOff || this == ColourRole.ZoneAverage ||
+        this is ColourRole.Faded && role.isZone
 
 /**
  * What a role resolves to. Only [Solid] exists in 1.0.0; a gradient case is reserved. Readers

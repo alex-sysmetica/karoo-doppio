@@ -1,13 +1,16 @@
 package com.alex.karoo.doppio.app.shell
 
+import com.alex.karoo.doppio.app.core.field.BarShot
 import com.alex.karoo.doppio.app.core.field.ChipShot
 import com.alex.karoo.doppio.app.core.field.ColourRole
+import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
 import com.alex.karoo.doppio.app.core.field.PreviewCell
-import com.alex.karoo.doppio.app.core.field.SpecialCell
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.model.IconId
+import com.alex.karoo.doppio.app.core.values.RideStep
+import com.alex.karoo.doppio.app.core.values.ZoneRides
 import com.alex.karoo.doppio.ui.Element
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.RectPx
@@ -27,7 +30,8 @@ import kotlin.math.ceil
  * One real field, or the empty cup. [scale]: the field is laid out at the preview cell's size and
  * scaled as a whole. [rotationDeg]: the turn of the drawing about the rect's centre. [shadow]: the
  * soft shadow of a card on the drafting paper, round the card, scaled and turned with it. Also
- * the inner element of a `Panel`, which draws that shadow itself: there it stays `false`.
+ * the inner element of a `Panel`, which draws that shadow itself: there it stays `false`. [loop]:
+ * what it shows in turn in place of [shot].
  */
 data class Field(
     override val id: ElementId,
@@ -37,6 +41,7 @@ data class Field(
     val scale: Double,
     val rotationDeg: Double,
     val shadow: Boolean = false,
+    val loop: FieldLoop? = null,
     override val spoken: Spoken? = null,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)
@@ -48,6 +53,7 @@ data class Field(
  * panel. The field is laid out at its own cell's size and scaled as a whole by [scale], with the
  * soft shadow of a card. Another size takes the last one's place as a whole too, with a short fade
  * when [animated]: nothing inside a field ever moves. [next]: the size after it, planned ahead.
+ * [loop]: as in [Field], at the size of [shot].
  */
 data class FieldStage(
     override val id: ElementId,
@@ -57,9 +63,29 @@ data class FieldStage(
     val next: FieldShot?,
     val scale: Double,
     val animated: Boolean,
+    val loop: FieldLoop? = null,
     override val spoken: Spoken? = null,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)
+}
+
+/**
+ * The field [still] as it changes on a ride (KE-206): at each of [steps] in turn, for [frameMs],
+ * and from the first again. The steps are so small that its bar flows ([ZoneRides]). A frame is
+ * made when it is asked for: a page keeps none.
+ */
+data class FieldLoop(val still: FieldShot, val steps: List<RideStep>, val frameMs: Int) {
+    init {
+        require(steps.isNotEmpty() && frameMs > 0) { "FieldLoop: nothing to show" }
+        require(still.content is FieldContent.Values) { "FieldLoop: a field of one value" }
+    }
+
+    /** The field at step [i]. */
+    fun frame(i: Int): FieldShot =
+        still.copy(content = ZoneRides.at(still.content as FieldContent.Values, steps[i]))
+
+    /** The same ride in the cell [key]. */
+    fun at(key: String): FieldLoop = copy(still = still.copy(cellKey = key))
 }
 
 /**
@@ -173,55 +199,9 @@ data class FieldCard(
 }
 
 /**
- * A card of a list with a full-width field over its two texts, as wide as the card less its padding
- * (KE-201), and a chevron beside the texts: it opens. [title] and [sub]: already split. [tags]:
- * under the texts, as on a [FieldCard] (KE-211).
- */
-data class WideFieldCard(
-    override val id: ElementId,
-    override val rect: RectPx,
-    override val fixed: Boolean = false,
-    val field: FieldShot,
-    val title: List<String>,
-    val sub: List<String>,
-    override val spoken: Spoken? = null,
-    val tags: List<Tag> = emptyList(),
-) : Element {
-    override fun at(rect: RectPx): Element = copy(rect = rect)
-
-    companion object {
-        /** The field's width: [Dims.LIST_PAD] from the card's edges, 424. */
-        const val FIELD_W = Dims.LIST_W - 2 * Dims.LIST_PAD
-
-        /** The scale of the field, which is laid out in [SpecialCell]. */
-        const val SCALE = FIELD_W.toDouble() / SpecialCell.W
-
-        /** Where the texts break: 8 px before the chevron, which is 12 px wide. */
-        const val TEXT_W = FIELD_W - 8.0 - 12
-
-        /** Between the field and the title, and between the title's lines and the second lines. */
-        const val TEXTS_DOWN = 10.0
-        const val LINES_GAP = 2.0
-
-        /**
-         * Under the second lines and the tags: 2 px less than round the field, as the letters end
-         * higher. A tag has the room of a line round it ([Heights.TAG_LINE]).
-         */
-        private const val BOTTOM = Dims.LIST_PAD - 2
-
-        /** The card's height with [titleLines] and [subLines] lines and [tags] tags under them. */
-        fun height(titleLines: Int, subLines: Int, tags: Int = 0): Double = ceil(
-            Dims.LIST_PAD + SpecialCell.H * SCALE + TEXTS_DOWN +
-                TextStyle.TITLE.pitchPx * titleLines + LINES_GAP +
-                TextStyle.SUB.pitchPx * subLines + Heights.tags(tags) + BOTTOM,
-        )
-    }
-}
-
-/**
  * The zone examples: one element for all rows. [sizePx]: the size the chips are drawn at. Each
  * row starts with its label, in [LABEL_STYLE] on a line of [LABEL_LINE]; its chips start
- * [CHIPS_DOWN] under the row's top.
+ * [CHIPS_DOWN] under the row's top, and its bars [BAR_DOWN].
  */
 data class ZoneRows(
     override val id: ElementId,
@@ -250,12 +230,18 @@ data class ZoneRows(
 
         /** Where a row's chips start: the label's line and 6 px under it. */
         val CHIPS_DOWN: Double = LABEL_LINE + 6
+
+        /** A row's bars (KE-206): 8 px under its label, as high as here and [BAR_STEP] apart. */
+        val BAR_DOWN: Double = LABEL_LINE + 8
+        const val BAR_H = 32
+        const val BAR_STEP = BAR_H + 8
     }
 }
 
 /**
- * One row of zone examples: its label, the zone kind, the number of zones, the chips per line,
- * and the chips 1 to [of].
+ * One row of zone examples: its label, the zone kind and the number of zones, then the chips 1 to
+ * [of], [perLine] to a line, or while a field shows its zone as a bar [bars] under each
+ * other, each with the rider in another zone (KE-206).
  */
 data class ZoneRowSpec(
     val label: String,
@@ -263,6 +249,7 @@ data class ZoneRowSpec(
     val of: Int,
     val perLine: Int,
     val chips: List<ChipShot>,
+    val bars: List<BarShot> = emptyList(),
 )
 
 /**

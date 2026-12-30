@@ -420,7 +420,12 @@ internal object HomeFieldChecks {
      * The context [ctx] with widths of [px] a character, ten by default, for a page no fixture
      * line holds, so no run measured its texts. A name of ten characters fits every field.
      */
-    fun measuredByLength(ctx: BuildCtx, px: Double = PX_PER_CHARACTER): BuildCtx = BuildCtx(
+    fun measuredByLength(
+        ctx: BuildCtx,
+        px: Double = PX_PER_CHARACTER,
+        env: Env = ctx.env,
+        askCapture: () -> Unit = ctx.askCapture,
+    ): BuildCtx = BuildCtx(
         ui = ctx.ui,
         route = ctx.route,
         view = ctx.view,
@@ -435,12 +440,13 @@ internal object HomeFieldChecks {
                 name.full.length > SHORT_NAME
         },
         catalogue = ctx.catalogue,
-        env = ctx.env,
+        env = env,
         root = ctx.root,
         editor = ctx.editor,
         texts = ctx.texts,
         debug = ctx.debug,
         voices = ctx.voices,
+        askCapture = askCapture,
     )
 
     /** A copy of the records with Blend [n] (from 1) changed to [f]. */

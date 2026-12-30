@@ -9,7 +9,9 @@ import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
+import com.alex.karoo.doppio.app.core.field.TapIconColour
 import com.alex.karoo.doppio.app.core.field.ZoneColours
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.AppState
@@ -36,13 +38,15 @@ import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.TapId
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
-import com.alex.karoo.doppio.app.core.model.ZoneDetail
+import com.alex.karoo.doppio.app.core.model.VideoLength
 import com.alex.karoo.doppio.app.core.model.hasOwnStyle
 import com.alex.karoo.doppio.app.core.sun.LastPlace
 import com.alex.karoo.doppio.app.core.sun.Place
 import com.alex.karoo.doppio.app.core.values.derived.RideMemory
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** What the codec tolerates on read, what it keeps on write, and what it reports. */
@@ -78,9 +82,7 @@ class SettingsCodecTest {
             cards = listOf(
                 FieldConfig(SPEED, AVERAGE, TapIds.RING_BELL, bellVolume = 3),
                 FieldConfig(ValueId("SMOOTHED_3S_AVERAGE_POWER")),
-                FieldConfig(
-                    ValueId("HEART_RATE"), ValueId("HR_ZONE"), zoneDetail = ZoneDetail.METER,
-                ),
+                FieldConfig(ValueId("HEART_RATE"), ValueId("HR_ZONE")),
             ),
             names = CardNames.SMALLER,
         )
@@ -89,13 +91,46 @@ class SettingsCodecTest {
         assertEquals(
             """{"kind":"trio","main":"SPEED","second":"AVERAGE_SPEED",""" +
                 """"main2":"SMOOTHED_3S_AVERAGE_POWER","main3":"HEART_RATE",""" +
-                """"second3":"HR_ZONE","zoneDetail3":"meter","names":"smaller",""" +
+                """"second3":"HR_ZONE","names":"smaller",""" +
                 """"tap":"ring_bell","bellVolume":3}""",
             kv.map["special.2"],
         )
         val read = codec.read(kv).snapshot.specials
         assertEquals(trio, read[1])
         assertEquals(List(Specials.COUNT - 1) { SpecialConfig() }, read - trio)
+    }
+
+    /**
+     * A field of one value (KE-206): its pair is in the first card, so what the switch of Power
+     * says is the main value, and no key of its own. The icon of its tap is stored as a Blend's.
+     */
+    @Test
+    fun aFieldOfOneValueIsReadAndWrittenUnderItsKeys() {
+        val kv = MapKeyValue()
+        val average = ValueId("AVERAGE_POWER")
+        for (main in listOf("SMOOTHED_3S_AVERAGE_POWER", "POWER", "SMOOTHED_10S_AVERAGE_POWER")) {
+            val power = SpecialConfig(
+                SpecialIds.POWER,
+                listOf(FieldConfig(ValueId(main), average), FieldConfig(), FieldConfig()),
+            )
+            edit(kv) { copy(specials = specials.with(3, power)) }
+            val text = """{"kind":"power","main":"$main","second":"AVERAGE_POWER"}"""
+            assertEquals(text, kv.map["special.3"])
+            assertEquals(power, codec.read(kv).snapshot.specials[2])
+        }
+        val bell = FieldConfig(
+            ValueId("HEART_RATE"), ValueId("AVERAGE_HR"), TapIds.RING_BELL,
+            tapIcon = true, tapIconColour = TapIconColour.GREY, bellVolume = 3,
+        )
+        val rate =
+            SpecialConfig(SpecialIds.HEART_RATE, listOf(bell, FieldConfig(), FieldConfig()))
+        edit(kv) { copy(specials = specials.with(1, rate)) }
+        assertEquals(
+            """{"kind":"heart_rate","main":"HEART_RATE","second":"AVERAGE_HR",""" +
+                """"tap":"ring_bell","tapIcon":true,"tapIconColour":"grey","bellVolume":3}""",
+            kv.map["special.1"],
+        )
+        assertEquals(rate, codec.read(kv).snapshot.specials[0])
     }
 
     /** Its own style (KE-209) is one object for all cards, with the keys of a Blend's. */
@@ -176,6 +211,13 @@ class SettingsCodecTest {
                 zoneColours = ZoneColours.SHADES,
                 zoneTint = ZoneTint.ALWAYS_COLOUR,
                 lapAvgBar = false,
+                zoneLook = ZoneLook.BAR,
+                zoneNumber = true,
+                averageBar = false,
+                over1000 = false,
+                lastZones = true,
+                barOneColour = null,
+                zoneMain = false,
             ),
             fresh.style,
         )
@@ -298,7 +340,10 @@ class SettingsCodecTest {
             """"mainSize":"same","colour":"mint","highlight":"secondary",""" +
             """"zoneColours":"one","zoneTint":"follow_highlight",""" +
             """"lapAvgBar":true,"mainBold":"plus_2",""" +
-            """"secondBold":"plus_3","headerLapAvgBar":false}"""
+            """"secondBold":"plus_3","headerLapAvgBar":false,""" +
+            """"zoneLook":"tenths","zoneNumber":false,"averageBar":true,""" +
+            """"over1000":true,"lastZones":false,"barOneColour":true,""" +
+            """"zoneMain":true}"""
         val expected = fresh.copy(
             fields = fresh.fields.replace(Slot(10), FieldConfig(SPEED, AVERAGE, TapId("swap"))),
             style = StyleSettings(
@@ -317,6 +362,13 @@ class SettingsCodecTest {
                 mainBold = Bold.PLUS_2,
                 secondBold = Bold.PLUS_3,
                 headerLapAvgBar = false,
+                zoneLook = ZoneLook.TENTHS,
+                zoneNumber = false,
+                averageBar = true,
+                over1000 = true,
+                lastZones = false,
+                barOneColour = true,
+                zoneMain = true,
             ),
             app = AppSettings(Lang("uk"), true, false, false, false, true, true),
             state = AppState(true, true, "1.2.0", true),
@@ -346,8 +398,7 @@ class SettingsCodecTest {
     @Test
     fun everyEnumConstantIsReadAndWrittenAsItsStoredText() {
         val ofOthers = setOf(
-            "CardColour", "HomeRider", "TapIconColour", "ZoneDetail", "CardNames", "NightMode",
-            "NightIdle",
+            "CardColour", "HomeRider", "TapIconColour", "CardNames", "NightMode", "NightIdle",
         )
         assertEquals(codec.enumTexts.keys, enumKeys.values.toSet() + ofOthers)
         for ((key, name) in enumKeys) {
@@ -585,33 +636,36 @@ class SettingsCodecTest {
         assertEquals("""{"main":"SPEED"}""", kv.map["field.1"])
     }
 
-    /** Zone detail (KE-202) is a key of each Blend: absent is None, and None is not written. */
+    /**
+     * The retired Zone detail (KE-202) is read by no key, and a write leaves it: only the step to
+     * schema 7 takes it out. A place's cards had one each.
+     */
     @Test
-    fun theZoneDetailOfABlendIsReadAndWrittenByItsName() {
-        val names = listOf("none", "tenths", "meter", "both")
-        assertEquals(names, ZoneDetail.entries.map { it.name.lowercase() })
-        for (detail in ZoneDetail.entries) {
-            val kv = MapKeyValue()
-            val zone = FieldConfig(SPEED, ValueId("HR_ZONE"), zoneDetail = detail)
-            edit(kv) { copy(fields = fields.replace(Slot(2), zone)) }
-            val key = if (detail == ZoneDetail.NONE) "" else {
-                ""","zoneDetail":"${detail.name.lowercase()}""""
-            }
-            assertEquals("""{"main":"SPEED","second":"HR_ZONE"$key}""", kv.map["field.2"])
-            assertEquals(zone, codec.read(kv).snapshot.fields[1])
-        }
-    }
-
-    /** A choice of a later build reads as None and keeps its text. */
-    @Test
-    fun anUnknownZoneDetailReadsAsNoneAndKeepsItsText() {
-        val kv = MapKeyValue("field.1" to """{"second":"HR_ZONE","zoneDetail":"clock"}""")
+    fun aRetiredZoneDetailIsReadByNothingAndSurvivesAWrite() {
+        val zone = """"second":"HR_ZONE","zoneDetail":"tenths""""
+        val kv = MapKeyValue(
+            "field.1" to "{$zone}",
+            "special.1" to """{"kind":"trio",$zone,"zoneDetail2":"meter","zoneDetail3":"both"}""",
+        )
         val read = codec.read(kv)
-        assertEquals(ZoneDetail.NONE, read.snapshot.fields[0].zoneDetail)
+        assertEquals(FieldConfig(second = ValueId("HR_ZONE")), read.snapshot.fields[0])
+        assertEquals(StyleSettings(), read.snapshot.style)
         assertEquals(emptyList<String>(), read.corrupt)
         edit(kv) { copy(fields = fields.replace(Slot(1), fields[0].copy(main = SPEED))) }
-        val after = """{"second":"HR_ZONE","zoneDetail":"clock","main":"SPEED"}"""
-        assertEquals(after, kv.map["field.1"])
+        assertEquals("""{$zone,"main":"SPEED"}""", kv.map["field.1"])
+    }
+
+    /** A Zone look of a later build reads as the bar and keeps its text, as every setting does. */
+    @Test
+    fun anUnknownZoneLookReadsAsTheBarAndKeepsItsText() {
+        val kv = MapKeyValue("style" to """{"zoneLook":"dial","zoneNumber":1}""")
+        val read = codec.read(kv)
+        assertEquals(StyleSettings(), read.snapshot.style)
+        assertEquals(emptyList<String>(), read.corrupt)
+        edit(kv) { copy(style = style.copy(averageBar = true)) }
+        assertEquals(
+            """{"zoneLook":"dial","zoneNumber":1,"averageBar":true}""", kv.map["style"],
+        )
     }
 
     /** What a later build stored in the object stays, as it does in every record. */
@@ -953,7 +1007,7 @@ class SettingsCodecTest {
         val place = listOf("place", "place.lat", "place.lng", "place.zone")
         assertEquals(
             (listOf("schema") + fields + specials + rest).map { "doppio/$it" } +
-                (ride + place).map { "doppio_runtime/$it" },
+                (ride + place + "captureDeclined").map { "doppio_runtime/$it" },
             codec.keys,
         )
     }
@@ -970,6 +1024,20 @@ class SettingsCodecTest {
         }
     }
 
+    /** A video is as long as the page offers, and Beep starts on (KE-216). */
+    @Test
+    fun aVideoLengthIsOneOfThePages() {
+        fun read(json: String) = codec.read(MapKeyValue("field.1" to json)).snapshot.fields[0]
+        for (seconds in VideoLength.SECONDS) {
+            assertEquals(seconds, read("{\"videoLength\":$seconds}").videoLength)
+        }
+        for (bad in listOf("0", "10", "61", "-5", "\"30\"", "null")) {
+            assertEquals(bad, VideoLength.DEFAULT, read("{\"videoLength\":$bad}").videoLength)
+        }
+        assertTrue(read("{}").captureBeep)
+        assertFalse(read("{\"captureBeep\":false}").captureBeep)
+    }
+
     /** The JSON keys are the property names, so a property without a key is never stored. */
     @Test
     fun everyPropertyOfARecordHasItsKey() {
@@ -984,7 +1052,6 @@ class SettingsCodecTest {
     fun theEnumTextsAreTheLowerCaseNamesOfEveryConstant() = assertEquals(
         mapOf(
             "TapIconColour" to listOf("text", "grey", "colour"),
-            "ZoneDetail" to listOf("none", "tenths", "meter", "both"),
             "CardNames" to listOf("short", "smaller"),
             "Layout" to listOf("baseline", "header"),
             "IconOrder" to listOf("main_first", "secondary_first"),
@@ -997,6 +1064,7 @@ class SettingsCodecTest {
             "Highlight" to listOf("main", "secondary"),
             "ZoneColours" to listOf("shades", "one", "karoo"),
             "ZoneTint" to listOf("follow_highlight", "always_colour"),
+            "ZoneLook" to listOf("text", "tenths", "bar"),
             "MainTone" to listOf("default", "muted"),
             "Bold" to listOf("off", "plus_1", "plus_2", "plus_3"),
             "CardColour" to listOf("blue", "purple"),
@@ -1029,13 +1097,14 @@ class SettingsCodecTest {
 
     /** The stored keys of a Blend, in order. */
     private val fieldKeys = listOf(
-        "main", "second", "tap", "tapIcon", "tapIconColour", "bellVolume", "zoneDetail", "style",
+        "main", "second", "tap", "tapIcon", "tapIconColour", "bellVolume", "videoLength",
+        "captureBeep", "style",
     )
 
     /** The stored keys of a specialty field, in order (KE-201). */
     private val specialKeys = listOf(
-        "kind", "main", "second", "zoneDetail", "main2", "second2", "zoneDetail2", "main3",
-        "second3", "zoneDetail3", "names", "tap", "bellVolume", "style",
+        "kind", "main", "second", "main2", "second2", "main3", "second3", "names", "tap",
+        "tapIcon", "tapIconColour", "bellVolume", "videoLength", "captureBeep", "style",
     )
 
     private val recordProperties: Map<String, List<String>> = mapOf(
@@ -1093,6 +1162,13 @@ class SettingsCodecTest {
             mainBold = Bold.PLUS_1,
             secondBold = Bold.PLUS_3,
             headerLapAvgBar = false,
+            zoneLook = ZoneLook.TEXT,
+            zoneNumber = false,
+            averageBar = true,
+            over1000 = true,
+            lastZones = false,
+            barOneColour = true,
+            zoneMain = true,
         )
 
         /** [OWN] key by key: each with one setting of it and nothing else. */
@@ -1114,6 +1190,13 @@ class SettingsCodecTest {
                 StylePatch(mainBold = mainBold),
                 StylePatch(secondBold = secondBold),
                 StylePatch(headerLapAvgBar = headerLapAvgBar),
+                StylePatch(zoneLook = zoneLook),
+                StylePatch(zoneNumber = zoneNumber),
+                StylePatch(averageBar = averageBar),
+                StylePatch(over1000 = over1000),
+                StylePatch(lastZones = lastZones),
+                StylePatch(barOneColour = barOneColour),
+                StylePatch(zoneMain = zoneMain),
             )
         }
 

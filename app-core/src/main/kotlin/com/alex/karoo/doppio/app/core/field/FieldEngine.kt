@@ -1,5 +1,7 @@
 package com.alex.karoo.doppio.app.core.field
 
+import com.alex.karoo.doppio.app.core.field.layout.BarBox
+import com.alex.karoo.doppio.app.core.field.layout.BarDrawing
 import com.alex.karoo.doppio.app.core.field.layout.BaselineLayout
 import com.alex.karoo.doppio.app.core.field.layout.CardRow
 import com.alex.karoo.doppio.app.core.field.layout.Cells
@@ -11,9 +13,11 @@ import com.alex.karoo.doppio.app.core.field.layout.HeaderOptions
 import com.alex.karoo.doppio.app.core.field.layout.LayoutEnv
 import com.alex.karoo.doppio.app.core.field.layout.NameLines
 import com.alex.karoo.doppio.app.core.field.layout.NameMode
+import com.alex.karoo.doppio.app.core.field.layout.PagePiece
 import com.alex.karoo.doppio.app.core.field.layout.RowSigns
 import com.alex.karoo.doppio.app.core.field.layout.SafePlan
 import com.alex.karoo.doppio.app.core.field.layout.SingleLayout
+import com.alex.karoo.doppio.app.core.field.layout.SmallRow
 import com.alex.karoo.doppio.app.core.field.layout.TapIconPlace
 import com.alex.karoo.doppio.app.core.field.layout.WindDial
 import com.alex.karoo.doppio.app.core.field.layout.ZoneChip
@@ -108,31 +112,35 @@ class FieldEngine(
      * [one] of [spec], or a row of cards with [one] of each ([CardRow]). A card's cell has the
      * numbers of a half-width one, and no card has a tap icon: its number fills it. Cards one
      * under the other are fields as any other, each in the style and the cell of a row of the
-     * page. Where the row has no room the first card is the field, tap icon and all, or what the
-     * row's sign makes of it ([RowSigns]).
+     * page. Where the row has no room its first card with values is the field, tap icon and all,
+     * or what the row's sign makes of it ([RowSigns], [small]). An empty card is a plan
+     * without ops, so its place stays blank (KE-221).
      */
     private fun each(spec: FieldSpec, one: (FieldSpec) -> FieldPlan): FieldPlan {
         val row = spec.content as? FieldContent.Cards ?: return one(spec)
         val stacked = CardRow.stacked(spec.cell.m, row.cards.size, le)
-        val own = if (stacked) spec.style.inRows ?: spec.style else spec.style
-        fun style(card: Int) = own.copy(zoneMeter = card in row.meters, inRows = null)
+        val style = (spec.style.inRows?.takeIf { stacked } ?: spec.style).copy(inRows = null)
         val places = CardRow.places(spec.cell.m, row.cards.size, le) ?: run {
-            val first = spec.copy(content = row.cards.first(), style = style(0))
-            return when (row.sign?.look) {
-                null -> one(first)
-                RowSign.Look.STRIPE -> RowSigns.striped(row.sign.name, first, le, one)
-                RowSign.Look.SMALL_ROW -> small(spec, row, row.sign.name, one)
-            }
+            val sign = row.sign
+            if (sign != null && sign.look != RowSign.Look.STRIPE) return small(spec, row, one)
+            val alone = row.first?.let { row.cards[it] } ?: return blank(spec.cell.m)
+            val first = spec.copy(content = alone, style = style)
+            return if (sign == null) one(first) else RowSigns.striped(sign.name, first, le, one)
         }
-        val slash = row.cards.any { hasSlash(it.second) }
+        // As the cards are fitted: one still without its number makes the room it will need.
+        val slash = row.cards.any { card -> card != null && hasSlash(fitSecond(card)) }
         val rules =
-            own.secondaryRules.let { if (stacked) it else SecondaryRules.inCard(it, slash) }
+            style.secondaryRules.let { if (stacked) it else SecondaryRules.inCard(it, slash) }
         val cards = places.mapIndexed { i, place ->
-            val card = spec.copy(
-                cell = Cells.of(place.cell, spec.cell.exact, le), content = row.cards[i],
-                style = style(i).copy(secondaryRules = rules), tapIcon = null,
-            )
-            PlacedCard(place.x, inCard(card, one), y = place.y)
+            val plan = row.cards[i]?.let { values ->
+                one(
+                    spec.copy(
+                        cell = Cells.of(place.cell, spec.cell.exact, le), content = values,
+                        style = style.copy(secondaryRules = rules), tapIcon = null,
+                    ),
+                )
+            }
+            PlacedCard(place.x, plan ?: blank(place.cell), y = place.y)
         }
         return CardRow.plan(
             spec.cell.m.w, spec.cell.m.h, cards, lines = !spec.env.cardsOff, focus = row.focus,
@@ -147,26 +155,24 @@ class FieldEngine(
         is Second.Zone, is Second.Missing, null -> false
     }
 
-    /** The [row] as the app shows it, in small under its [name]. */
+    /** An empty card of [cell]'s size: nothing in it. */
+    private fun blank(cell: CellMetrics) =
+        FieldPlan(cell.w, cell.h, emptyList(), FitInfo.NONE, headerBandPx = 0)
+
+    /** The [row] in small, alone for the app or as a piece of a page for the Karoo's list. */
     private fun small(
         spec: FieldSpec,
         row: FieldContent.Cards,
-        name: String,
         one: (FieldSpec) -> FieldPlan,
     ): FieldPlan {
         val cell = Cells.of(checkNotNull(cells.byKey(SpecialCell.KEY)), spec.cell.exact, le)
         val whole = spec.copy(cell = cell, content = row.copy(sign = null), tapIcon = null)
-        return RowSigns.small(spec.cell.m, name, each(whole, one), le)
-    }
-
-    /**
-     * [one] of a [card] of a row. A zone gets smaller to keep the bars the rider chose for it.
-     * Where they have no room at the smallest size either they go, and the number stays.
-     */
-    private fun inCard(card: FieldSpec, one: (FieldSpec) -> FieldPlan): FieldPlan {
-        val plan = one(card)
-        if (!card.style.zoneMeter || plan.fit.secondText != null) return plan
-        return one(card.copy(style = card.style.copy(zoneMeter = false)))
+        val plan = each(whole, one)
+        return if (row.sign?.look == RowSign.Look.PAGE_PIECE) {
+            PagePiece.plan(spec.cell.m, plan, le)
+        } else {
+            SmallRow.plan(plan, spec.cell.m.w, le)
+        }
     }
 
     private fun planned(spec: FieldSpec): FieldPlan {
@@ -191,8 +197,18 @@ class FieldEngine(
     }
 
     /** A plan the size of the chip box. */
-    fun zoneChip(zone: Second.Zone, sizePx: Int, meter: Boolean): FieldPlan = call {
-        ZoneChip.plan(zone, sizePx, meter, le).copy(headerBandPx = 0)
+    fun zoneChip(zone: Second.Zone, sizePx: Int): FieldPlan = call {
+        ZoneChip.plan(zone, sizePx, le).copy(headerBandPx = 0)
+    }
+
+    /**
+     * The plan of [shot]: one zone bar over all of it, as a field draws it.
+     */
+    fun zoneBar(shot: BarShot): FieldPlan = call {
+        val box = BarBox(0.0, 0.0, shot.w.toDouble(), shot.h.toDouble())
+        val bar = ZoneBar(shot.kind, shot.of, shot.now, average = null)
+        val ops = BarDrawing.ops(box, bar, shot.style, le)
+        FieldPlan(shot.w, shot.h, ops, FitInfo.NONE, headerBandPx = 0)
     }
 
     /** The name as Baseline shows it beside [icons] icons, the boxes apart by [rules]. */
@@ -269,28 +285,18 @@ class FieldEngine(
      *
      * A Header style comes at Main size Per field: Header has no Same for all. The wind dial and
      * the gear ladder get the style as it is: their pair is a Baseline pair in every style.
-     *
-     * A Baseline pair has no room for a zone's tenth and its bars: the tenth stays (KE-202).
      */
     internal fun placed(spec: FieldSpec, layout: FieldLayout): FieldSpec {
         val extra = spec.env.extra
         val used = layout === WindDial || layout === GearLadder
         val header = spec.style.layout == Layout.HEADER && !used
-        val style = when {
-            header -> spec.style.copy(mainSize = MainSize.PER_FIELD)
-            spec.style.zoneMeter && spec.content.hasTenth -> spec.style.copy(zoneMeter = false)
-            else -> spec.style
-        }
+        val style = if (header) spec.style.copy(mainSize = MainSize.PER_FIELD) else spec.style
         return spec.copy(
             content = placed(spec.content, spec.style, header),
             style = style,
             env = if (extra == null || used) spec.env else spec.env.copy(extra = null),
         )
     }
-
-    /** Whether the zone the pair is fitted with, drawn or not, has a tenth. */
-    private val FieldContent.hasTenth: Boolean
-        get() = this is FieldContent.Values && (fitSecond(this) as? Second.Zone)?.tenth != null
 
     private fun sameMain(cell: Cell, style: FieldStyle, env: FieldEnv): Int {
         require(style.layout == Layout.BASELINE) {
@@ -345,7 +351,9 @@ class FieldEngine(
      * A glyph's outline counts as ink: it reaches half its width above the main's top, and half
      * of it, squeezed as the glyph is, below a header glyph's bottom.
      *
-     * The header is the icons, the name's lines and, in Header, the second value with its chip.
+     * The header is the icons, the name's lines and, in Header, the second value with its chip or
+     * its zone bar. A bar in Baseline is no part of it: it reaches below the main's top, and the
+     * picture would never split.
      */
     internal fun headerBandPx(plan: FieldPlan, spec: FieldSpec): Int {
         if (spec.content is FieldContent.Unset) return 0
@@ -361,14 +369,14 @@ class FieldEngine(
                 nameLines--
                 val descent = metrics.text(op.face, op.size, op.text).descent
                 bottom = maxOf(bottom, op.baseline + descent)
-            } else if (op is DrawOp.Glyph && op.role == ColourRole.Text) {
+            } else if (op is DrawOp.Glyph && op.role.isMain) {
                 mainTop = minOf(mainTop, op.baseline - glyph(op).ascent - op.stroke / 2)
-            } else if (op is DrawOp.Box && op.role == ColourRole.Text) {
+            } else if (op is DrawOp.Box && op.role.isMain) {
                 mainTop = minOf(mainTop, op.t)
             } else if (secondInHeader && op is DrawOp.Glyph) {
                 val outline = op.stroke * op.scaleY / 2
                 bottom = maxOf(bottom, op.baseline + glyph(op).descent * op.scaleY + outline)
-            } else if (secondInHeader && op is DrawOp.Box && op.role is ColourRole.ZoneRim) {
+            } else if (secondInHeader && op is DrawOp.Box && op.role.isZone) {
                 bottom = maxOf(bottom, op.b)
             }
         }

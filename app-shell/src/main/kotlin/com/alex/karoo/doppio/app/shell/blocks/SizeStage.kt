@@ -3,8 +3,10 @@ package com.alex.karoo.doppio.app.shell.blocks
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.shell.BuildCtx
+import com.alex.karoo.doppio.app.shell.FieldLoop
 import com.alex.karoo.doppio.app.shell.FieldStage
 import com.alex.karoo.doppio.app.shell.FieldSteps
+import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.Panel
@@ -20,7 +22,8 @@ import com.alex.karoo.doppio.ui.kit.Speak
  *
  * A tap on the panel shows the field at its next size of [sizes], which the page forgets when the
  * rider goes back; a line at the panel's bottom says so. The empty cup, and a field that is
- * [still], has one size, no tap and no line. [spoken]: what the panel says.
+ * [still], has one size, no tap and no line. [spoken]: what the panel says. [loop]: the field on a
+ * ride, at whatever size is shown ([Samples.ride]).
  */
 internal fun sizeStage(
     col: Column<BuildCtx>,
@@ -30,6 +33,7 @@ internal fun sizeStage(
     height: Double,
     spoken: String,
     still: Boolean = false,
+    loop: FieldLoop? = null,
 ) {
     val steps = sizes.takeIf { shot.content != null && !still }
     val key = steps?.known(ctx.view.example) ?: shot.cellKey
@@ -48,6 +52,7 @@ internal fun sizeStage(
                 next = steps?.let { shot.copy(cellKey = it.after(key)) },
                 scale = sizes.scaleOf(key),
                 animated = !ctx.ui.app.reduceAnimation,
+                loop = loop?.at(key),
             ),
             spoken = Speak.image(spoken),
             shadow = false,

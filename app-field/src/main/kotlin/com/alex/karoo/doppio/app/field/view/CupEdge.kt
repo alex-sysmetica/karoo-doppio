@@ -23,10 +23,13 @@ object CupEdge {
     val radius: Float = FieldTokensGen.page.cornerRadius - INSET
 
     /** The length of the stroked frame, once round. */
-    val perimeter: Float = run {
-        val w = PreviewCell.W - 2 * INSET
-        val h = PreviewCell.H - 2 * INSET
-        2 * (w - 2 * radius) + 2 * (h - 2 * radius) + 2 * PI.toFloat() * radius
+    val perimeter: Float =
+        perimeterOf(PreviewCell.W, PreviewCell.H)
+
+    /** The length of the stroked frame of a card of [w] × [h] with corners of [r], once round. */
+    fun perimeterOf(w: Int, h: Int, r: Float = radius): Float {
+        val straight = (w - 2 * INSET - 2 * r) + (h - 2 * INSET - 2 * r)
+        return 2 * straight + 2 * PI.toFloat() * r
     }
 
     /**

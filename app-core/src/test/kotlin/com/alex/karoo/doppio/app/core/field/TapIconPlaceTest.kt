@@ -5,8 +5,12 @@ import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
 import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.SpecialConfig
+import com.alex.karoo.doppio.app.core.model.SpecialIds
+import com.alex.karoo.doppio.app.core.model.TapId
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
+import com.alex.karoo.doppio.app.core.model.withCard
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -170,6 +174,67 @@ class TapIconPlaceTest {
         return second - icons - (TapMark.ink.bottom - TapMark.ink.top) * scale - 2 * CLEAR
     }
 
+    /** Heart rate or Power (KE-206): the value, its average and a bar of the rider's zones. */
+    private fun withZones(name: String, now: ZoneSpot? = ZoneSpot(3, 5)) = FieldContent.Values(
+        name = FieldName(name, emptyList()),
+        icons = listOf(IconIds.BOLT),
+        main = if (now == null) MainText.Words("No Sensor") else MainText.Text("245", live = true),
+        second = Second.Text("198", IconIds.AC_AVG_TIPS_BOLT, live = true),
+        nameProbe = NameProbe("245", "198"),
+        widest = "0000",
+        bar = ZoneBar(ZoneKind.POWER, 7, now, average = ZoneSpot(2, 5)),
+    )
+
+    /**
+     * Baseline: the bar stands where the bell stood, so the bell is the third icon of the row, as
+     * far from the second as that is from the first, on their line. The name makes room for it: a
+     * long one gets smaller, and nothing else is another than without the bell.
+     */
+    @Test
+    fun besideABarOfZonesItIsTheThirdIconOfTheRow() {
+        var smaller = 0
+        for (cell in CellTableGen.all) for (name in listOf("HR", "3S POWER", "10S POWER")) {
+            val at = "${cell.key} $name"
+            val plan = plan(withZones(name), Layout.BASELINE, cell.key)
+            val (first, second) = plan.ops.filterIsInstance<DrawOp.Icon>()
+            val x = second.x + (second.x - first.x)
+            val scale = first.box / ICON_UNITS
+            fun label(plan: FieldPlan) = plan.ops.first { it is DrawOp.Line } as DrawOp.Line
+            val bell = checkNotNull(bell(plan)) { "$at: no bell" }
+            assertEquals(at, x, bell.x, 1e-9)
+            assertTrue(at, label(plan).x - (x + TapMark.ink.right * scale) >= CLEAR)
+            fun middle(icon: DrawOp.Icon, ink: InkBox) =
+                icon.y + (ink.top + ink.bottom) / 2 * icon.box / ICON_UNITS
+            val own = InkBox(TapMark.ink.top, TapMark.ink.bottom)
+            assertEquals(at, middle(first, INK.shapeOf(first.id)!!), middle(bell, own), 1e-9)
+            // It keeps still without a number, and it moves nothing but a name in its way.
+            val words = plan(withZones(name, now = null), Layout.BASELINE, cell.key)
+            assertEquals(at, bell, bell(words))
+            val plain = plan(withZones(name), Layout.BASELINE, cell.key, icon = null)
+            assertEquals(at, plain.ops - label(plain), plan.ops - bell - label(plan))
+            assertTrue(at, label(plan).size <= label(plain).size)
+            if (label(plan).size < label(plain).size) smaller++
+        }
+        assertTrue("no name was in its way", smaller > 0)
+    }
+
+    /** Without zones in the profile there is no bar, and in Header the corner is free as ever. */
+    @Test
+    fun withoutABarUnderTheIconsItStandsWhereItEverStood() {
+        val bar = withZones("HR")
+        for (cell in CellTableGen.all) {
+            val pair = bar.copy(bar = null)
+            val under = checkNotNull(bell(plan(pair, Layout.BASELINE, cell.key)))
+            val icons = plan(pair, Layout.BASELINE, cell.key).ops.filterIsInstance<DrawOp.Icon>()
+            assertEquals(cell.key, icons.first().x, under.x, 0.0)
+            assertTrue(cell.key, under.y > icons.first().y + under.box / 2)
+            assertEquals(
+                cell.key, bell(plan(pair, Layout.HEADER, cell.key)),
+                bell(plan(bar, Layout.HEADER, cell.key)),
+            )
+        }
+    }
+
     /** The colour is the icon's role and moves nothing. */
     @Test
     fun itsColourIsItsRole() {
@@ -203,15 +268,114 @@ class TapIconPlaceTest {
     }
 
     @Test
-    fun onlyTheBellHasAnIconAndOnlyWithItsSwitchOn() {
+    fun onlyATapThatActsOnTheSpotHasAnIconAndOnlyWithItsSwitchOn() {
+        val icons = mapOf(
+            TapIds.RING_BELL to TapMark.BELL,
+            TapIds.SCREENSHOT to TapMark.CAMERA,
+            TapIds.RECORD_VIDEO to TapMark.VIDEO,
+        )
+        assertEquals(TapIds.WITH_ICON, icons.keys)
         for (tap in TapIds.OFFERED) for (colour in TapIconColour.entries) {
             val config = FieldConfig(tap = tap, tapIcon = true, tapIconColour = colour)
-            val bell = TapIcon(TapMark.BELL, colour).takeIf { tap == TapIds.RING_BELL }
-            assertEquals(tap.value, bell, TapMark.of(config))
+            val icon = icons[tap]?.let { TapIcon(it, colour) }
+            assertEquals(tap.value, icon, TapMark.of(config))
             assertNull(tap.value, TapMark.of(config.copy(tapIcon = false)))
         }
         val black = FieldConfig(tap = TapIds.RING_BELL, tapIcon = true)
         assertEquals(TapIconColour.TEXT, TapMark.of(black)?.colour)
+    }
+
+    /** Every icon of a tap finds its place in every cell, by its own ink (KE-216). */
+    @Test
+    fun theCameraAndTheCamcorderStandWhereTheBellDoes() {
+        for (id in listOf(TapMark.CAMERA, TapMark.VIDEO)) {
+            val ink = TapMark.inkOf(id)
+            assertEquals(ICON_UNITS / 2, (ink.left + ink.right) / 2, 1e-9)
+            assertEquals(ICON_UNITS / 2, (ink.top + ink.bottom) / 2, 1e-9)
+            for (layout in Layout.entries) for (cell in CellTableGen.all) {
+                val plan = plan(values("28.4"), layout, cell.key, TapIcon(id))
+                val first = plan.ops.first { it is DrawOp.Icon } as DrawOp.Icon
+                val icon = icons(plan).single { it.id == id }
+                val said = "$layout ${cell.key} ${id.value}"
+                assertEquals(said, first.x, icon.x, 0.0)
+                assertEquals(said, first.box, icon.box, 0.0)
+                if (layout == Layout.HEADER) {
+                    val end = icon.y + ink.bottom * icon.box / ICON_UNITS
+                    assertEquals(said, engine.cell(cell.key).baseline.toDouble(), end, 0.51)
+                }
+            }
+        }
+    }
+
+    /** The dot is drawn over the icon in its box, the tick in its place: nothing moves (KE-216). */
+    @Test
+    fun aSignNeverMovesTheIcon() {
+        for (layout in Layout.entries) for (cell in CellTableGen.all) {
+            val rest = plan(values("28.4"), layout, cell.key, TapIcon(TapMark.VIDEO))
+            val video = icons(rest).last()
+            val dot = plan(
+                values("28.4"), layout, cell.key, TapIcon(TapMark.VIDEO, sign = TapSign.DOT),
+            )
+            val red = video.copy(id = TapMark.DOT, role = ColourRole.RecordDot)
+            assertEquals(cell.key, rest.copy(ops = rest.ops + red), dot)
+            val done = plan(
+                values("28.4"), layout, cell.key, TapIcon(TapMark.VIDEO, sign = TapSign.DONE),
+            )
+            val tick = video.copy(id = TapMark.DONE)
+            assertEquals(cell.key, rest.copy(ops = rest.ops.dropLast(1) + tick), done)
+            val warned = plan(
+                values("28.4"), layout, cell.key, TapIcon(TapMark.VIDEO, sign = TapSign.WARNING),
+            )
+            val triangle = listOf(
+                video.copy(id = TapMark.WARNING, role = ColourRole.Warning),
+                video.copy(id = TapMark.WARNING_INK, role = ColourRole.WarningInk),
+            )
+            assertEquals(cell.key, rest.copy(ops = rest.ops.dropLast(1) + triangle), warned)
+        }
+    }
+
+    /** Beside a bar of the rider's zones too (KE-206), where the icon is the third of the row. */
+    @Test
+    fun besideABarOfZonesASignMovesNothingEither() {
+        for (cell in CellTableGen.all) for (id in listOf(TapMark.CAMERA, TapMark.VIDEO)) {
+            fun plan(sign: TapSign) = plan(
+                withZones("3S POWER"), Layout.BASELINE, cell.key, TapIcon(id, sign = sign),
+            )
+            val rest = plan(TapSign.NONE)
+            val icon = icons(rest).last()
+            val bell = checkNotNull(bell(plan(withZones("3S POWER"), Layout.BASELINE, cell.key)))
+            assertEquals(cell.key, icon.copy(id = TapMark.BELL), bell)
+            val red = icon.copy(id = TapMark.DOT, role = ColourRole.RecordDot)
+            assertEquals(cell.key, rest.ops + red, plan(TapSign.DOT).ops)
+            val tick = icon.copy(id = TapMark.DONE)
+            assertEquals(cell.key, rest.ops.dropLast(1) + tick, plan(TapSign.DONE).ops)
+        }
+    }
+
+    @Test
+    fun eachIconHasItsOwnSign() {
+        val signs = CaptureSigns(camera = TapSign.DONE, video = TapSign.DOT)
+        fun sign(tap: TapId) = TapMark.of(FieldConfig(tap = tap, tapIcon = true), signs)?.sign
+        assertEquals(TapSign.DONE, sign(TapIds.SCREENSHOT))
+        assertEquals(TapSign.DOT, sign(TapIds.RECORD_VIDEO))
+        assertEquals(TapSign.NONE, sign(TapIds.RING_BELL))
+        val video = FieldConfig(tap = TapIds.RECORD_VIDEO, tapIcon = true)
+        val rate = SpecialConfig(SpecialIds.HEART_RATE).withCard(0) { video }
+        assertEquals("a field of one value too", TapSign.DOT, TapMark.of(rate, signs)?.sign)
+    }
+
+    private fun icons(plan: FieldPlan) = plan.ops.filterIsInstance<DrawOp.Icon>()
+
+    /** A field of one value has the bell of its first card (KE-206), a Trio has none. */
+    @Test
+    fun ofTheSpecialtyFieldsOnlyOneOfASingleValueHasTheBell() {
+        val bell = FieldConfig(tap = TapIds.RING_BELL, tapIcon = true)
+        for (kind in SpecialIds.OFFERED + null) {
+            val config = SpecialConfig(kind).withCard(0) { bell }
+            val expected = TapMark.of(bell).takeIf { kind != null && kind != SpecialIds.TRIO }
+            assertEquals("$kind", expected, TapMark.of(config))
+            assertNull("$kind", TapMark.of(SpecialConfig(kind).withCard(1) { bell }))
+        }
     }
 
     /** Characters as tall, as deep and as wide as the Karoo's own. */

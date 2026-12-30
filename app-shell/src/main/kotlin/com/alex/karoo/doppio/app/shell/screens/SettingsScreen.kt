@@ -48,7 +48,7 @@ object SettingsScreen : Screen<BuildCtx> {
             y += FOOT_GAP
             val foot = ctx.t.format(
                 StringIds.SETTINGS_FOOTER,
-                ctx.env.versionName,
+                ctx.env.dev?.settings ?: ctx.env.versionName,
                 AppInfoGen.shortUrl,
             )
             add(

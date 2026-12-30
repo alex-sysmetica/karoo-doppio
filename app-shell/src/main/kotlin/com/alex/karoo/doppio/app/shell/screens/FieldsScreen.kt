@@ -1,13 +1,11 @@
 package com.alex.karoo.doppio.app.shell.screens
 
-import com.alex.karoo.doppio.app.core.catalogue.Catalogue
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.hasOwnStyle
-import com.alex.karoo.doppio.app.core.model.isEmpty
-import com.alex.karoo.doppio.app.core.model.known
+import com.alex.karoo.doppio.app.core.model.pours
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.FieldCard
 import com.alex.karoo.doppio.app.shell.Route
@@ -74,7 +72,7 @@ object FieldsScreen : Screen<BuildCtx> {
                 chevron = true,
                 previewW = FieldCard.LIST_PREVIEW_W,
                 selected = false,
-                tags = tags.map { it.below(ctx) },
+                tags = tags.map { it.below(ctx, config.style?.colour) },
             ),
             GAP,
         )
@@ -92,7 +90,7 @@ object FieldsScreen : Screen<BuildCtx> {
     /** The tags of a Blend that pours, in their order. An empty cup has none. */
     private fun tagsOf(ctx: BuildCtx, config: FieldConfig): List<FieldTag> {
         if (!config.pours(ctx.catalogue)) return emptyList()
-        return FieldTag.ofField(ctx, listOf(config), config.hasOwnStyle)
+        return FieldTag.ofField(ctx, listOf(config), config.hasOwnStyle, config.tap)
     }
 
     /** Both value names, the main's name alone for a single shot, or Empty cup. */
@@ -107,12 +105,6 @@ object FieldsScreen : Screen<BuildCtx> {
     private fun nameOf(ctx: BuildCtx, id: ValueId): String =
         ctx.valueNames[requireNotNull(ctx.catalogue.byId(id)) { "No value ${id.value}" }.name]
 }
-
-/**
- * A Blend pours, and shows a field, when it has a main value and every value it holds is known
- * to this build, as `Samples.ofSlot` draws it. Fields names these Blends and Home counts them.
- */
-internal fun FieldConfig.pours(catalogue: Catalogue): Boolean = !isEmpty && known(catalogue)
 
 /** The column's top, under the title bar. */
 private const val TOP = 72

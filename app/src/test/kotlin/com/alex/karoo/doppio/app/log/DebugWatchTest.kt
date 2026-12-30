@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.log
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Theme
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
@@ -12,13 +13,17 @@ import com.alex.karoo.doppio.app.core.model.SpecialIds
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.core.model.StylePatch
-import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.values.NavKind
 import com.alex.karoo.doppio.app.core.values.NavSnapshot
 import com.alex.karoo.doppio.app.core.values.NavSnapshot.WayBack
 import com.alex.karoo.doppio.app.core.values.PageSnapshot
+import com.alex.karoo.doppio.app.core.values.ProfileSnapshot
 import com.alex.karoo.doppio.app.core.values.RidePhase
+import com.alex.karoo.doppio.app.core.values.UnitPrefs
+import com.alex.karoo.doppio.app.core.values.UnitSystem
+import com.alex.karoo.doppio.app.core.values.ZoneCounts
+import com.alex.karoo.doppio.app.core.values.ZoneLimits
 import com.alex.karoo.doppio.app.karoo.FakeKarooLink
 import com.alex.karoo.doppio.app.ride.FakeDisplay
 import com.alex.karoo.doppio.app.ride.FakeLocale
@@ -93,9 +98,7 @@ class DebugWatchTest {
                     listOf(
                         FieldConfig(ValueIds.SPEED, ValueIds.AVERAGE_SPEED, TapIds.RING_BELL),
                         FieldConfig(ValueIds.CADENCE),
-                        FieldConfig(
-                            ValueIds.HEART_RATE, ValueIds.HR_ZONE, zoneDetail = ZoneDetail.METER,
-                        ),
+                        FieldConfig(ValueIds.HEART_RATE, ValueIds.HR_ZONE),
                     ),
                 )
             }
@@ -106,8 +109,20 @@ class DebugWatchTest {
             log.details[0],
             log.details[0].startsWith(
                 "set special=2 kind=trio SPEED+AVERAGE_SPEED CADENCE+- HEART_RATE+HR_ZONE " +
-                    "detail=meter names=SHORT tap=ring_bell",
+                    "names=SHORT tap=ring_bell",
             ),
+        )
+        // One of a single value has no other cards (KE-206).
+        store.edit {
+            special(SpecialSlot(2)) {
+                val pair = FieldConfig(ValueIds.POWER, ValueIds.AVERAGE_POWER)
+                SpecialConfig(SpecialIds.POWER, listOf(pair, FieldConfig(), FieldConfig()))
+            }
+        }
+        runCurrent()
+        val tap = FieldConfig().tap.value
+        assertEquals(
+            "set special=2 kind=power POWER+AVERAGE_POWER names=SHORT tap=$tap", log.details[1],
         )
     }
 
@@ -151,25 +166,82 @@ class DebugWatchTest {
         assertEquals(lines, log.details)
     }
 
-    /** What stands beside the number of a zone (KE-202), and nothing without a zone. */
+    /** KE-216: how a tap captures the screen, and the camera that shows it. */
     @Test
-    fun aBlendsLineSaysWhatStandsBesideItsZone() = runTest {
+    fun aBlendsLineSaysHowItCapturesTheScreen() = runTest {
         backgroundScope.launch { watch.run(watch.snapshot()) }
         runCurrent()
-        val zone = FieldConfig(main = ValueIds.SPEED, second = ValueIds.HR_ZONE)
-        val both = zone.copy(zoneDetail = ZoneDetail.BOTH)
-        for (field in listOf(zone, both, both.copy(second = ValueIds.CADENCE))) {
+        val video = FieldConfig(main = ValueIds.SPEED, tap = TapIds.RECORD_VIDEO, videoLength = 30)
+        val shot = video.copy(tap = TapIds.SCREENSHOT, captureBeep = false, tapIcon = true)
+        for (field in listOf(video, shot)) {
             store.edit { field(Slot(3)) { field } }
             runCurrent()
         }
-        val set = "set field=3 main=SPEED second="
-        val tap = "tap=${FieldConfig().tap.value}"
+        val set = "set field=3 main=SPEED second=- tap="
+        val lines = listOf(
+            "${set}record_video seconds=30 beep=true", "${set}screenshot beep=false camera=TEXT",
+        )
+        assertEquals(lines, log.details)
+    }
+
+    /** Of the kinds of specialty field only one of a single value shows a bell (KE-206). */
+    @Test
+    fun aSpecialtyFieldsLineSaysWhetherItsBellIsOn() = runTest {
+        backgroundScope.launch { watch.run(watch.snapshot()) }
+        runCurrent()
+        val pair = FieldConfig(
+            ValueIds.HEART_RATE, ValueIds.AVERAGE_HR, TapIds.RING_BELL, tapIcon = true,
+        )
+        for (kind in listOf(SpecialIds.HEART_RATE, SpecialIds.TRIO)) {
+            store.edit {
+                special(SpecialSlot(2)) { SpecialConfig(kind, listOf(pair, pair, pair)) }
+            }
+            runCurrent()
+        }
+        val (rate, trio) = log.details
         assertEquals(
-            listOf(
-                "${set}HR_ZONE $tap detail=none", "${set}HR_ZONE $tap detail=both",
-                "${set}CADENCE $tap",
-            ),
-            log.details,
+            "set special=2 kind=heart_rate HEART_RATE+AVERAGE_HR names=SHORT tap=ring_bell " +
+                "volume=6 bell=TEXT",
+            rate,
+        )
+        assertTrue(trio, trio.endsWith(" tap=ring_bell volume=6"))
+    }
+
+    /** The limits of the zones are the rider's own (KE-206): the log has how many there are. */
+    @Test
+    fun theLimitsOfTheZonesStayOut() = runTest {
+        backgroundScope.launch { watch.run(watch.snapshot()) }
+        runCurrent()
+        val metric = UnitPrefs(UnitSystem.METRIC, UnitSystem.METRIC)
+        val limits = ZoneLimits(hr = listOf(0..77, 78..88, 89..99), power = listOf(0..555))
+        val profile = ProfileSnapshot(metric, ZoneCounts(hr = 3, power = 1), limits)
+        link.profile.value = profile
+        runCurrent()
+        val line = "profile distance=METRIC elevation=METRIC hrZones=3 powerZones=1"
+        assertEquals(listOf(line), log.details)
+        assertTrue(line in watch.lines())
+        // Other limits, as many zones: nothing to say.
+        link.profile.value = profile.copy(limits = limits.copy(power = listOf(0..444)))
+        runCurrent()
+        assertEquals(1, log.details.size)
+        assertTrue("$profile", listOf("77", "88", "99", "555").none { it in "$profile" })
+    }
+
+    /** How a zone looks is a setting of the style (KE-206), and so of one field's own style. */
+    @Test
+    fun theLookOfAZoneIsInTheLinesOfTheStyles() = runTest {
+        backgroundScope.launch { watch.run(watch.snapshot()) }
+        runCurrent()
+        store.edit { style { it.copy(zoneLook = ZoneLook.TENTHS) } }
+        runCurrent()
+        assertTrue(log.details[0], "zoneLook=TENTHS, zoneNumber=true" in log.details[0])
+        val own = StylePatch(zoneLook = ZoneLook.BAR, zoneNumber = false)
+        store.edit { field(Slot(3)) { FieldConfig(ValueIds.SPEED, ValueIds.HR_ZONE, style = own) } }
+        runCurrent()
+        val tap = FieldConfig().tap.value
+        assertEquals(
+            "set field=3 main=SPEED second=HR_ZONE tap=$tap own=[zoneLook=BAR,zoneNumber=false]",
+            log.details[1],
         )
     }
 

@@ -61,33 +61,43 @@ class Cell internal constructor(
 
 /** What a field shows. */
 sealed interface FieldContent {
-    /** A Blend with a main value. [second] `null`: a Single shot. */
+    /**
+     * A Blend with a main value. [second] `null`: a Single shot. [widest]: the widest text the main
+     * can have, every digit a 0 ("0000"): a zone bar keeps clear of it from the start, so it never
+     * moves (KE-206), but for the small one of [FieldStyle.over1000]; `null`: of the text it has.
+     * [bar]: the rider's zones beside a value and its average, the [second]. It goes with a
+     * [widest].
+     */
     data class Values(
         val name: FieldName,
         val icons: List<IconId>,
         val main: MainText,
         val second: Second?,
         val nameProbe: NameProbe? = null,
+        val widest: String? = null,
+        val bar: ZoneBar? = null,
     ) : FieldContent
 
     /**
      * A specialty field of cards (KE-201): each is a field of its own. Side by side, the left one
      * first, they are in the Header style; one under the other, in a high field, in the rider's
-     * ([FieldStyle.inRows]). Where the cell has no room for a row, the first stands alone.
-     * [meters]: the cards whose zone has a bar per zone, by their number from 0, in place of
-     * [FieldStyle.zoneMeter], which is for one field. [focus]: the one card the app shows in full,
-     * the others faint; `null` on a ride page. [sign]: what tells the field by its name where the
-     * row has no room; `null`: nothing does, the first card is as any other field.
+     * ([FieldStyle.inRows]). `null`: an empty card, whose place stays blank (KE-221). Where the
+     * cell has no room for a row, the first one with values stands alone. One [FieldStyle] is for
+     * all of them. [focus]: the one card the app shows in full, the others faint; `null` on a ride
+     * page. [sign]: what tells the field by its name where the row has no room; `null`: nothing
+     * does, that card is as any other field.
      */
     data class Cards(
-        val cards: List<Values>,
-        val meters: Set<Int> = emptySet(),
+        val cards: List<Values?>,
         val focus: Int? = null,
         val sign: RowSign? = null,
     ) : FieldContent {
         init {
             require(cards.isNotEmpty()) { "FieldContent.Cards: no card" }
         }
+
+        /** The first card with values, by its place from 0; `null`: every card is empty. */
+        val first: Int? get() = cards.indexOfFirst { it != null }.takeIf { it >= 0 }
     }
 
     /**
@@ -103,17 +113,23 @@ sealed interface FieldContent {
 }
 
 /**
- * How a row of cards says which field it is in a cell without room for the row, where its first
- * card alone looks like any other field: by its [name], as [look] has it. On a ride page it also
- * says that the field is made for a wider place.
+ * How a row of cards says which field it is in a cell without room for the row, where one card
+ * alone looks like any other field: by its [name] or by the whole row in small, as [look] has it.
+ * On a ride page it also says that the field is made for a wider place.
  */
 data class RowSign(val name: String, val look: Look) {
     enum class Look {
         /** On a page, also in the editor: the first card, the name on a stripe over its corner. */
         STRIPE,
 
-        /** In the list of fields: the whole row in small, with the name on a banner over it. */
+        /** In the lists of the app: the whole row in small, and nothing round it (KE-221). */
         SMALL_ROW,
+
+        /**
+         * In the Karoo's list of fields: the whole row in small as a piece of a page, between two
+         * rows of ordinary fields (KE-221).
+         */
+        PAGE_PIECE,
         ;
 
         companion object {
@@ -124,7 +140,7 @@ data class RowSign(val name: String, val look: Look) {
              * the editor it then has the small row, which says as well which field it is.
              */
             fun of(view: ViewInfo): Look =
-                if (view.preview && view.w == LIST_W && view.h == LIST_H) SMALL_ROW else STRIPE
+                if (view.preview && view.w == LIST_W && view.h == LIST_H) PAGE_PIECE else STRIPE
 
             private const val LIST_W = 240
             private const val LIST_H = 128
@@ -168,8 +184,9 @@ sealed interface Second {
 
     /**
      * Zone [n] of [of]. [word] is the chip's word, already in the field-names language. [tenth],
-     * 0 to 9: how far through the zone, drawn after the number ("ZONE 2.9", KE-202); `null`: the
-     * chip has the number alone.
+     * 0 to 9: how far through the zone. A chip has it after the number ("ZONE 2.9", KE-202);
+     * `null`: the number alone. A bar ([FieldStyle.zoneBar]) fills the zone's part as far; `null`:
+     * all of it.
      */
     data class Zone(
         val n: Int,
@@ -186,12 +203,14 @@ sealed interface Second {
      * value is a zone, so both draw the icon its [Zone] has (KE-141, KE-150): it does not change
      * when the data arrives. [chip]: a zone's is fitted as the chip it will have, in the rider's
      * count of zones, so the main keeps its size when the zone arrives (KE-155); it is never
-     * drawn. `null`: fitted as "--".
+     * drawn. `null`: fitted as "--". [zones]: the rider has such zones, so a zone bar stays with
+     * every part empty (KE-206).
      */
     data class Missing(
         val icon: IconId?,
         val zone: Boolean = false,
         val chip: Zone? = null,
+        val zones: Boolean = true,
     ) : Second
 
     /**
@@ -201,11 +220,32 @@ sealed interface Second {
     data class Held(val last: Second) : Second
 }
 
+/** Zone [n] from 1 and how far through it, in tenths: 0 to 9, and 10 over the end of the last. */
+data class ZoneSpot(val n: Int, val tenth: Int)
+
+/**
+ * The zone bar of a field of one value (KE-206): a part for each of the [of] zones. [now]: where
+ * the main value stands, `null` without a number: every part is empty. [average]: where the second
+ * value stands, `null` before the first. The bar's place and size follow from neither.
+ *
+ * [through]: of the app's example that rides through the zones alone, never of a field on a ride:
+ * how far the main value is through the zone of [now], 0 to 1. The bar then fills evenly in place
+ * of by tenths, and one zone hands over to the next softly.
+ */
+data class ZoneBar(
+    val kind: ZoneKind,
+    val of: Int,
+    val now: ZoneSpot?,
+    val average: ZoneSpot?,
+    val through: Double? = null,
+)
+
 /** The texts the shared name is picked with. `null` [second]: the live texts. */
 data class NameProbe(val main: String, val second: String?)
 
 /**
- * Every part of the rider's style that changes geometry. Colours are not here.
+ * Every part of the rider's style that changes what is drawn and where. Colours are not here, only
+ * whose colour a filled zone has ([barOneColour]) and the main value ([zoneMain]).
  * [secondarySize] is a step of [secondaryRules]: −3 … 3 for the rider's ([SecondarySize.step]).
  * [mainSize] is Baseline's: [MainSize] says how a Header style is planned under it.
  * [dataIcons] is reserved: no layout reads it. [lapAvgBar] has no default: every caller decides.
@@ -214,8 +254,13 @@ data class NameProbe(val main: String, val second: String?)
  * [mainBold] and [secondBold] are Bold main value and Bold second value, steps 0 (Off) to
  * [BoldStroke.MAX]: the outline round each glyph of the value ([BoldStroke]). A style with a step
  * outside them is not made, so a plan never fails on one.
- * [zoneMeter]: a zone chip has a bar per zone. A Baseline pair has no room for the bars and a
- * tenth: there a chip with [Second.Zone.tenth] is planned without them (`FieldEngine.placed`).
+ * [zoneBar]: a zone as the second value is a bar with a part per zone, in place of the chip with
+ * its word ([ZoneLook.BAR], KE-206). [zoneNumber]: the rider's zone has its number, in every bar.
+ * [averageBar]: the bar of a field of one value ([FieldContent.Values.bar]) has the line up to the
+ * average under it. It is not [lapAvgBar], which picks an icon. [over1000]: the rider often goes
+ * over 1000 watts, so the bar of Power keeps the room of a fourth digit in every cell (`BarPlace`).
+ * [barOneColour]: every filled zone of a bar has the colour of the rider's, else its own.
+ * [zoneMain]: the main value has the colour of the zone its field shows (KE-228).
  * [ofAll]: for a field with a style of its own (KE-199) under Main size Same for all, the style of
  * all fields, which gives the one main size; `null`: this style gives it.
  * [inRows]: for a row of cards, whose style this is where they stand side by side, their style
@@ -228,7 +273,7 @@ data class FieldStyle(
     val line: Line,
     val longNames: LongNames,
     val mainSize: MainSize,
-    val zoneMeter: Boolean,
+    val zoneBar: Boolean,
     val dataIcons: Boolean,
     val lapAvgBar: Boolean,
     val secondaryFit: SecondaryFit = SecondaryFit.COMPACT_SLASH,
@@ -236,6 +281,11 @@ data class FieldStyle(
     val secondaryRules: SecondaryRules = SecondaryRules.CURRENT,
     val mainBold: Int = 0,
     val secondBold: Int = 0,
+    val zoneNumber: Boolean = true,
+    val averageBar: Boolean = true,
+    val over1000: Boolean = false,
+    val barOneColour: Boolean = true,
+    val zoneMain: Boolean = false,
     val ofAll: FieldStyle? = null,
     val inRows: FieldStyle? = null,
 ) {
@@ -269,6 +319,12 @@ enum class MainSize { SAME, PER_FIELD }
 /** Which part takes the rider's colour. Part of [PaletteSpec], never of [FieldStyle]. */
 enum class Highlight { MAIN, SECONDARY }
 
+/**
+ * How a field shows a zone (KE-206): its number ("ZONE 2"), also with how far through it the rider
+ * is ("ZONE 2.9"), or a bar with a part per zone. [BAR] is the stored default.
+ */
+enum class ZoneLook { TEXT, TENTHS, BAR }
+
 /** How zone chips are filled. Part of [PaletteSpec]. */
 enum class ZoneColours { SHADES, ONE, KAROO }
 
@@ -294,8 +350,25 @@ enum class MainTone { DEFAULT, MUTED }
  */
 enum class TapIconColour { TEXT, GREY, COLOUR }
 
-/** The icon [id] a field shows for its tap, in [colour] ([TapMark.of]). */
-data class TapIcon(val id: IconId, val colour: TapIconColour = TapIconColour.TEXT)
+/**
+ * The icon [id] a field shows for its tap, in [colour] ([TapMark.of]). [sign]: what the icon tells
+ * about a capture of the screen that runs or is done; it changes nothing about its place.
+ */
+data class TapIcon(
+    val id: IconId,
+    val colour: TapIconColour = TapIconColour.TEXT,
+    val sign: TapSign = TapSign.NONE,
+)
+
+/**
+ * What a tap icon tells (KE-216): nothing; the red dot beside it, which blinks while a video is
+ * recorded, so [NONE] and [DOT] take turns; or, in the icon's place, a tick: it is saved, or a
+ * warning triangle: the rider said no to the capture, and the next tap asks again.
+ */
+enum class TapSign { NONE, DOT, DONE, WARNING }
+
+/** The [TapSign] of each icon that has one: all fields with the same tap show the same. */
+data class CaptureSigns(val camera: TapSign = TapSign.NONE, val video: TapSign = TapSign.NONE)
 
 /** Heart-rate or power zones. */
 enum class ZoneKind { HR, POWER }
@@ -383,7 +456,8 @@ sealed interface FieldExtra {
 
 /**
  * Everything that only picks colours. It never reaches the engine. No defaults: every caller
- * decides, so none drops [zoneTint] or [mainTone] by accident.
+ * decides, so none drops [zoneTint] or [mainTone] by accident. [lastZones]: the last zones have a
+ * white number, and every colour is dark enough for it (KE-206).
  */
 data class PaletteSpec(
     val theme: Theme,
@@ -392,6 +466,7 @@ data class PaletteSpec(
     val zoneColours: ZoneColours,
     val zoneTint: ZoneTint,
     val mainTone: MainTone,
+    val lastZones: Boolean,
 )
 
 /** What a screen passes to show a piece of a field. It carries no [Cell]. */
@@ -399,10 +474,11 @@ sealed interface Shot
 
 /**
  * One field as an element of a screen shows it. [content] `null`: the app's empty cup, with
- * [emptyWords]; no plan is made. The rider's Bold main value and Bold second value travel in
- * [style] (`FieldStyle.mainBold`, `FieldStyle.secondBold`), so the plan draws them. [tapIcon]: the
- * field's tap icon ([TapMark]). [card]: of a row of cards ([FieldContent.Cards]), the only one
- * that is shown, by its place from 0.
+ * [emptyWords]; no plan is made. With a row of cards they stand in each empty card, whose sides
+ * are then dashed (KE-221); `null`: such a card stays blank, as on a ride. The rider's Bold main
+ * value and Bold second value travel in [style] (`FieldStyle.mainBold`, `FieldStyle.secondBold`),
+ * so the plan draws them. [tapIcon]: the field's tap icon ([TapMark]). [card]: of a row of cards
+ * ([FieldContent.Cards]), the only one that is shown, by its place from 0.
  */
 data class FieldShot(
     val content: FieldContent?,
@@ -419,7 +495,20 @@ data class FieldShot(
 data class ChipShot(
     val zone: Second.Zone,
     val sizePx: Int,
-    val meter: Boolean,
+    val palette: PaletteSpec,
+) : Shot
+
+/**
+ * One zone bar of [of] zones alone, [w] × [h] px, with the rider at [now]: an example of the zone
+ * colours (KE-206). [style] says whether it has the zone's number and one colour.
+ */
+data class BarShot(
+    val kind: ZoneKind,
+    val now: ZoneSpot,
+    val of: Int,
+    val w: Int,
+    val h: Int,
+    val style: FieldStyle,
     val palette: PaletteSpec,
 ) : Shot
 
@@ -430,7 +519,10 @@ object PreviewCell {
     const val H = 126
 }
 
-/** The cell the app shows a specialty field in, and the width of one of its three cards there. */
+/**
+ * The cell the app shows a Trio in, and the width of one of its three cards there. A field of one
+ * value is shown in [PreviewCell], and in this one where it needs the width (KE-206).
+ */
 object SpecialCell {
     const val KEY = "478x148"
     const val W = 478

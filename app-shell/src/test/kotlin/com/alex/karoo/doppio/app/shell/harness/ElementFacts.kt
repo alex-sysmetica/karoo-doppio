@@ -15,7 +15,6 @@ import com.alex.karoo.doppio.app.shell.IconLeads
 import com.alex.karoo.doppio.app.shell.NightCard
 import com.alex.karoo.doppio.app.shell.NoticePreview
 import com.alex.karoo.doppio.app.shell.PictureCard
-import com.alex.karoo.doppio.app.shell.WideFieldCard
 import com.alex.karoo.doppio.app.shell.ZoneRows
 import com.alex.karoo.doppio.ui.Callout
 import com.alex.karoo.doppio.ui.Card
@@ -59,7 +58,7 @@ internal fun ElementLine.facts(): Map<String, Any?> = buildMap {
     put("type", type.removeSuffix(".onbp"))
     put("text", text)
     selected?.let { put("selected", it) }
-    if (type in setOf("opt", "row", "switch", "switch.srow")) put("enabled", enabled)
+    if (type in setOf("opt", "row", "row.action", "switch", "switch.srow")) put("enabled", enabled)
     on?.let { put("on", it) }
     if (type == "sect") put("open", open)
     if (type in PICTURED) put("picture", picture)
@@ -72,7 +71,7 @@ internal fun ElementLine.facts(): Map<String, Any?> = buildMap {
     current?.let { put("current", it) }
     stripX?.let { put("stripX", it) }
     if (isPlainText(type)) put("align", align)
-    if (type == "sw" || type == "row") put("swatch", swatch)
+    if (type == "sw" || type == "row" || type == "row.action") put("swatch", swatch)
     if (rows.isNotEmpty()) put("rows", rows)
     drawnIcons?.let { put("drawnIcons", it) }
     if (type.startsWith("pillok")) put("isStatic", true)
@@ -87,7 +86,7 @@ internal fun ElementLine.facts(): Map<String, Any?> = buildMap {
 private val PICTURED = setOf("illus", "illus.r", "step", "voice", "rider", "night")
 
 /** The types whose elements can have a tag. */
-private val TAGGED = setOf("row", "opt", "card", "card.wide", "democ")
+private val TAGGED = setOf("row", "opt", "card", "democ")
 
 /** The facts of an element of the app, in the fixture's words. */
 internal fun Element.facts(): Map<String, Any?> = when (this) {
@@ -164,9 +163,6 @@ internal fun Element.facts(): Map<String, Any?> = when (this) {
         title + sub + tags.map { it.text },
         "selected" to selected, "tagAt" to tags.firstOrNull()?.at,
     )
-    is WideFieldCard -> facts(
-        "card.wide", title + sub + tags.map { it.text }, "tagAt" to tags.firstOrNull()?.at,
-    )
     is KeyTabs -> facts("keytabs", emptyList(), "tabs" to Tabs(up, down))
     is NoticePreview -> facts(
         "notice", caption, "notice" to Triple(colour, selected, cards),
@@ -186,15 +182,21 @@ internal fun Element.facts(): Map<String, Any?> = when (this) {
     )
     is ZoneRows -> facts(
         "zones", rows.map { it.label },
-        "rows" to rows.map { ZoneRowLine(it.kind, it.of, it.perLine, sizePx) },
+        "rows" to rows.map { row ->
+            ZoneRowLine(
+                row.kind, row.of, row.perLine, sizePx,
+                bar = row.bars.firstOrNull()?.let { it.w to it.h },
+                bars = row.bars.joinToString(" ") { "${it.now.n}" },
+            )
+        },
     )
     else -> facts(this::class.java.simpleName, emptyList())
 }
 
 private fun Row.rowFacts(): Map<String, Any?> = when (kind) {
-    RowKind.NAV, RowKind.STATIC -> facts(
-        "row", title + sub + listOfNotNull(tag?.text),
-        "enabled" to (kind == RowKind.NAV), "swatch" to swatch?.let { ColourId(it.name) },
+    RowKind.NAV, RowKind.STATIC, RowKind.ACTION -> facts(
+        if (kind == RowKind.ACTION) "row.action" else "row", title + sub + listOfNotNull(tag?.text),
+        "enabled" to (kind != RowKind.STATIC), "swatch" to swatch?.let { ColourId(it.name) },
         "tagAt" to tag?.at,
     )
     RowKind.SWITCH -> facts(
@@ -217,7 +219,6 @@ internal fun Element.shots(): List<FieldShot> = when (this) {
     is FieldPair -> listOf(a, b)
     is FieldOptionCard -> fields
     is FieldCard -> listOf(field)
-    is WideFieldCard -> listOf(field)
     is Panel -> inner?.shots().orEmpty()
     else -> emptyList()
 }

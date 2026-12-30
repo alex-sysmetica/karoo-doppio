@@ -42,6 +42,7 @@ object Screens : ScreenRegistry<BuildCtx> {
         ScreenId.SPECIALS -> SpecialsScreen
         ScreenId.SPECIAL -> SpecialScreen
         ScreenId.SPECIAL_CARD -> SpecialCardScreen
+        ScreenId.HOUSE_TRIOS -> HouseTriosScreen
         ScreenId.STYLE -> StyleScreen
         ScreenId.PRESETS -> PresetsScreen
         ScreenId.COLOUR -> ColourScreen

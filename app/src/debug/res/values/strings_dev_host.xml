@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the Karoo calls Doppio DEV and its fields. Each name tells it from a rider's Doppio beside
+     it: on the page of extensions, in the list of fields, and on a ride page that is loading. The
+     descriptions are the ones of strings_host.xml. -->
+<resources>
+  <string name="host_app_name">Doppio DEV</string>
+  <string name="host_extension_name">Doppio DEV</string>
+  <string name="host_blend_1">DEV Blend 1</string>
+  <string name="host_blend_2">DEV Blend 2</string>
+  <string name="host_blend_3">DEV Blend 3</string>
+  <string name="host_blend_4">DEV Blend 4</string>
+  <string name="host_blend_5">DEV Blend 5</string>
+  <string name="host_blend_6">DEV Blend 6</string>
+  <string name="host_blend_7">DEV Blend 7</string>
+  <string name="host_blend_8">DEV Blend 8</string>
+  <string name="host_blend_9">DEV Blend 9</string>
+  <string name="host_blend_10">DEV Blend 10</string>
+  <string name="host_blend_11">DEV Blend 11</string>
+  <string name="host_blend_12">DEV Blend 12</string>
+  <string name="host_blend_13">DEV Blend 13</string>
+  <string name="host_blend_14">DEV Blend 14</string>
+  <string name="host_blend_15">DEV Blend 15</string>
+  <string name="host_special_1">DEV Specialty 1</string>
+  <string name="host_special_2">DEV Specialty 2</string>
+  <string name="host_special_3">DEV Specialty 3</string>
+  <string name="host_special_4">DEV Specialty 4</string>
+  <string name="host_special_5">DEV Specialty 5</string>
+</resources>

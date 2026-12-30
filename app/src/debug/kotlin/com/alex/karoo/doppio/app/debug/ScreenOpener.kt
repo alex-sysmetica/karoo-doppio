@@ -41,9 +41,10 @@ import timber.log.Timber
  * ## `open`
  *
  * ```
- * adb shell am start --activity-clear-task -n com.alex.karoo.doppio/.app.debug.ScreenOpener \
+ * APP=com.alex.karoo.doppio.dev
+ * adb shell am start --activity-clear-task -n $APP/com.alex.karoo.doppio.app.debug.ScreenOpener \
  *   --es screen settings --es lang uk --es state fresh
- * adb shell am start --activity-clear-task -n com.alex.karoo.doppio/.app.debug.ScreenOpener \
+ * adb shell am start --activity-clear-task -n $APP/com.alex.karoo.doppio.app.debug.ScreenOpener \
  *   --es line pickValue-1-second__filled --es lang de
  * ```
  *
@@ -75,12 +76,13 @@ import timber.log.Timber
  * ## `check`
  *
  * ```
- * adb shell run-as com.alex.karoo.doppio rm -f files/lab/screencheck/DONE \
+ * APP=com.alex.karoo.doppio.dev
+ * adb shell run-as $APP rm -f files/lab/screencheck/DONE \
  *   files/lab/screencheck/FAILED
- * adb shell am start -S -W -n com.alex.karoo.doppio/.app.debug.ScreenOpener --es mode check \
+ * adb shell am start -S -W -n $APP/com.alex.karoo.doppio.app.debug.ScreenOpener --es mode check \
  *   [--es lang ja[,uk]] [--es screen settings] [--es state fresh] [--ez shots true]
- * adb shell run-as com.alex.karoo.doppio test -f files/lab/screencheck/DONE
- * adb exec-out run-as com.alex.karoo.doppio cat files/lab/screencheck/check-ja.jsonl
+ * adb shell run-as $APP test -f files/lab/screencheck/DONE
+ * adb exec-out run-as $APP cat files/lab/screencheck/check-ja.jsonl
  * ```
  *
  * The per-screen check, in this process on a thread of its own ([ScreenCheck]). For each
@@ -118,9 +120,10 @@ import timber.log.Timber
  * ## `walk`
  *
  * ```
- * adb shell am start -S -W -n com.alex.karoo.doppio/.app.debug.ScreenOpener --es mode walk \
+ * APP=com.alex.karoo.doppio.dev
+ * adb shell am start -S -W -n $APP/com.alex.karoo.doppio.app.debug.ScreenOpener --es mode walk \
  *   [--es lang en] [--es walk tabs]
- * adb exec-out run-as com.alex.karoo.doppio cat files/lab/screencheck/walks-en.jsonl
+ * adb exec-out run-as $APP cat files/lab/screencheck/walks-en.jsonl
  * ```
  *
  * Replays the key walks of `walks.jsonl` (`keys` true, 15 per language) in this process: each

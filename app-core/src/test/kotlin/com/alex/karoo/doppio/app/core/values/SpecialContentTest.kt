@@ -6,8 +6,13 @@ import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainText
+import com.alex.karoo.doppio.app.core.field.RowSign
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.SecondarySize
+import com.alex.karoo.doppio.app.core.field.ZoneBar
+import com.alex.karoo.doppio.app.core.field.ZoneKind
+import com.alex.karoo.doppio.app.core.field.ZoneLook
+import com.alex.karoo.doppio.app.core.field.ZoneSpot
 import com.alex.karoo.doppio.app.core.format.RawUnits
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.CardNames
@@ -19,11 +24,16 @@ import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.ValueId
-import com.alex.karoo.doppio.app.core.model.ZoneDetail
+import com.alex.karoo.doppio.app.core.model.ZoneFields
+import com.alex.karoo.doppio.app.core.model.firstPoured
+import com.alex.karoo.doppio.app.core.model.isThere
+import com.alex.karoo.doppio.app.core.model.pours
+import com.alex.karoo.doppio.app.core.model.shown
 import com.alex.karoo.doppio.app.core.model.withCard
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The content of a specialty field (KE-201): a Trio's three cards, live and with samples. */
@@ -39,11 +49,14 @@ class SpecialContentTest {
         readings: List<Reading?> = List(6) { null },
         units: List<PairUnit> = List(Specials.CARDS) { PairUnit() },
         preview: Boolean = false,
+        look: ZoneLook = ZoneLook.TEXT,
     ): FieldContent = FieldAssembler.special(
-        place, config, config.cards, readings, assembleCtx(), units, preview,
+        place, config, config.shown, readings, assembleCtx(), units, preview, look,
     )
 
-    private fun cards(content: FieldContent) = (content as FieldContent.Cards).cards
+    /** The cards of [content], none of them empty. */
+    private fun cards(content: FieldContent) =
+        (content as FieldContent.Cards).cards.map(::checkNotNull)
 
     private fun duration(min: Int) = Reading.Live(RawUnits.DURATION.toRaw(min * 60.0))
 
@@ -82,14 +95,15 @@ class SpecialContentTest {
         assertEquals(FieldName(names.name(id).full, emptyList()), whole)
     }
 
-    /** Empty, a kind of a later build, a card without a value or with one this build lacks. */
+    /** Empty, a kind of a later build, or not one card with values this build knows. */
     @Test
-    fun aPlaceThatCannotBeDrawnWholeIsThePlaceholder() {
+    fun aPlaceWithoutAnyValueIsThePlaceholder() {
+        val unknown = FieldConfig(ValueId("SPEED_OF_LIGHT"))
         val none = listOf(
             SpecialConfig(),
+            SpecialConfig(SpecialIds.TRIO),
             trio.copy(kind = SpecialId("dial")),
-            trio.withCard(1) { FieldConfig() },
-            trio.withCard(2) { FieldConfig(ValueId("SPEED_OF_LIGHT")) },
+            trio.copy(cards = listOf(FieldConfig(second = ValueIds.SPEED), unknown, FieldConfig())),
         )
         for (config in none) {
             val content = live(config) as FieldContent.Unset
@@ -101,37 +115,214 @@ class SpecialContentTest {
         }
     }
 
+    /** An empty card, or one with a value this build lacks, is none beside the others (KE-221). */
+    @Test
+    fun aCardWithoutAValueIsEmptyBesideTheOthers() {
+        val readings = listOf(
+            Reading.Live(7.9), Reading.Live(6.0), Reading.Live(88.0), null, duration(31), null,
+        )
+        val whole = cards(live(readings = readings))
+        val samples = cards(FieldAssembler.specialSample(place, trio, assembleCtx()))
+        val unknown = FieldConfig(ValueId("SPEED_OF_LIGHT"), ValueIds.SPEED)
+        for (i in 0 until Specials.CARDS) for (empty in listOf(FieldConfig(), unknown)) {
+            val config = trio.withCard(i) { empty }
+            assertTrue(config.pours(shipped))
+            assertEquals(if (i == 0) 1 else 0, config.firstPoured(shipped))
+            fun expected(all: List<FieldContent.Values>) =
+                all.mapIndexed { n, card -> card.takeIf { n != i } }
+            val now = live(config, readings) as FieldContent.Cards
+            assertEquals("$i", expected(whole), now.cards)
+            assertEquals(config.firstPoured(shipped), now.first)
+            val sample = FieldAssembler.specialSample(place, config, assembleCtx())
+            assertEquals("$i", expected(samples), (sample as FieldContent.Cards).cards)
+        }
+    }
+
+    /** In the app a Trio is there with three empty cards, and on a ride it is not (KE-221). */
+    @Test
+    fun aTrioWithoutValuesIsThereInTheApp() {
+        val empty = SpecialConfig(SpecialIds.TRIO)
+        assertTrue(empty.isThere(shipped))
+        assertFalse(empty.pours(shipped))
+        assertNull(empty.firstPoured(shipped))
+        for (none in listOf(SpecialConfig(), SpecialConfig(SpecialIds.POWER))) {
+            assertFalse(none.isThere(shipped))
+        }
+        val shown = FieldAssembler.emptyTrio(assembleCtx(), focus = 1, RowSign.Look.STRIPE)
+            as FieldContent.Cards
+        assertEquals(List(Specials.CARDS) { null }, shown.cards)
+        assertEquals(1, shown.focus)
+    }
+
     @Test
     fun aSampledCardHasTheSamplesOfItsBlend() {
         val content = FieldAssembler.specialSample(place, trio, assembleCtx(), focus = 1)
             as FieldContent.Cards
         assertEquals(1, content.focus)
-        trio.cards.zip(content.cards) { config, card ->
+        trio.cards.zip(cards(content)) { config, card ->
             assertEquals(sampleOf(config), card.copy(name = sampleOf(config).name))
         }
     }
 
-    /** Zone detail is the card's own (KE-202): its tenths, or its bars, and never both. */
+    /** Zone look is the field's (KE-206): every card with a zone has it, live and as a sample. */
     @Test
-    fun whatStandsBesideAZoneIsTheCardsOwn() {
-        fun zone(detail: ZoneDetail) =
-            FieldConfig(ValueIds.HEART_RATE, ValueIds.HR_ZONE, zoneDetail = detail)
-        fun tenths(content: FieldContent) =
-            cards(content).map { (it.second as? Second.Zone)?.tenth != null }
-
-        val zones = trio.copy(
-            cards = listOf(ZoneDetail.TENTHS, ZoneDetail.METER, ZoneDetail.NONE).map(::zone),
-        )
-        val readings = List(3) { listOf(Reading.Live(142.0), Reading.Live(3.5)) }.flatten()
-        for (content in listOf(
-            live(zones, readings), FieldAssembler.specialSample(place, zones, assembleCtx()),
-        )) {
-            assertEquals(listOf(true, false, false), tenths(content))
-            assertEquals(setOf(1), (content as FieldContent.Cards).meters)
+    fun everyCardWithAZoneHasTheZoneLookOfTheField() {
+        val zone = FieldConfig(ValueIds.HEART_RATE, ValueIds.HR_ZONE)
+        val zones = trio.copy(cards = listOf(zone, speed, zone))
+        val readings = listOf(142.0, 3.5, 7.9, 6.0, 142.0, 3.5).map(Reading::Live)
+        for (look in ZoneLook.entries) {
+            val sample = FieldAssembler.specialSample(place, zones, assembleCtx(), look = look)
+            for (content in listOf(live(zones, readings, look = look), sample)) {
+                val tenths = cards(content).map { (it.second as? Second.Zone)?.tenth != null }
+                val shown = look != ZoneLook.TEXT
+                assertEquals("$look", listOf(shown, false, shown), tenths)
+                val widest = if (look == ZoneLook.BAR) "000" else null
+                assertEquals(listOf(widest, null, widest), cards(content).map { it.widest })
+            }
         }
-        val both = live(zones.withCard(2) { zone(ZoneDetail.BOTH) }, readings)
-        assertEquals(listOf(true, false, true), tenths(both))
-        assertEquals(setOf(1), (both as FieldContent.Cards).meters)
+    }
+
+    // A field of one value (KE-206).
+
+    private fun ofOne(kind: SpecialId, main: ValueId, second: ValueId) = SpecialConfig(
+        kind, listOf(FieldConfig(main, second), FieldConfig(), FieldConfig()),
+    )
+
+    private val rate = ofOne(SpecialIds.HEART_RATE, ValueIds.HEART_RATE, ValueIds.AVERAGE_HR)
+    private val power =
+        ofOne(SpecialIds.POWER, ValueIds.SMOOTHED_3S_AVERAGE_POWER, ValueIds.AVERAGE_POWER)
+
+    /**
+     * It is what a Blend of its pair is, under the same name and never as cards, and says how wide
+     * its number can get whatever its readings are.
+     */
+    @Test
+    fun aFieldOfOneValueIsWhatABlendOfItsPairIs() {
+        for ((config, widest) in listOf(rate to "000", power to "0000")) {
+            val pair = config.cards.first()
+            fun FieldContent.plain() = (this as FieldContent.Values).copy(bar = null)
+            for (readings in listOf(
+                listOf(Reading.Live(142.4), Reading.Live(136.2)),
+                listOf(Reading.NoSensor, Reading.Live(136.2)), listOf(null, null),
+            )) for (look in ZoneLook.entries) {
+                val blend = contentOf(pair, readings[0], readings[1])
+                assertEquals(
+                    blend.copy(widest = widest), live(config, readings, look = look).plain(),
+                )
+            }
+            val sample = FieldAssembler.specialSample(place, config, assembleCtx())
+            assertEquals(sampleOf(pair).copy(widest = widest), sample.plain())
+        }
+    }
+
+    /** The bar of [config] with these readings, and these limits of the rider's zones. */
+    private fun bar(
+        config: SpecialConfig,
+        main: Reading?,
+        average: Reading?,
+        limits: ZoneLimits? = LIMITS,
+    ): ZoneBar? = (
+        FieldAssembler.special(
+            place, config, config.shown, listOf(main, average), assembleCtx(limits = limits),
+            List(Specials.CARDS) { PairUnit() },
+        ) as FieldContent.Values
+        ).bar
+
+    /** Number and average stand in the rider's zones, each as it is shown: whole. */
+    @Test
+    fun theBarSaysWhereTheNumberAndTheAverageStand() {
+        assertEquals(
+            ZoneBar(ZoneKind.HR, 5, ZoneSpot(2, 7), ZoneSpot(2, 5)),
+            bar(rate, Reading.Live(142.4), Reading.Live(136.2)),
+        )
+        for (main in ZoneFields.POWERS) {
+            val config = ofOne(SpecialIds.POWER, main, ValueIds.AVERAGE_POWER)
+            assertEquals(
+                ZoneBar(ZoneKind.POWER, 7, ZoneSpot(7, 10), ZoneSpot(2, 9)),
+                bar(config, Reading.Live(1084.0), Reading.Live(198.0)),
+            )
+        }
+        // Zero watts is a number. 119.6 is shown as 120, the first of zone 2.
+        assertEquals(ZoneSpot(1, 0), bar(power, Reading.Live(0.0), null)?.now)
+        assertEquals(ZoneSpot(2, 0), bar(rate, Reading.Live(119.6), null)?.now)
+        val heart = Reading.Live(142.0)
+        val same = listOf(136.6, 137.0, 137.4).map { bar(rate, heart, Reading.Live(it)) }
+        assertEquals("what is not shown moves nothing", 1, same.distinct().size)
+    }
+
+    /** Without a number its place is empty and the bar stays, with an average that is kept. */
+    @Test
+    fun theBarStaysWithoutANumber() {
+        val average = Reading.Live(136.0)
+        val kept = ZoneBar(ZoneKind.HR, 5, null, ZoneSpot(2, 5))
+        val lost = Reading.Held(Reading.Live(142.0), Reading.Searching, null)
+        for (main in listOf(Reading.NoSensor, Reading.Searching, lost, null)) {
+            assertEquals(kept, bar(rate, main, average))
+        }
+        assertEquals(kept.copy(average = null), bar(rate, Reading.NoSensor, Reading.NoSensor))
+    }
+
+    /** Nobody knows the zones before the profile is there: the empty bar of a sample waits. */
+    @Test
+    fun aBarWaitsForTheProfileAndGoesWithoutZones() {
+        val heart = Reading.Live(142.0)
+        val waits = bar(rate, heart, null, limits = null)
+        assertEquals(ZoneBar(ZoneKind.HR, 5, null, null), waits)
+        assertEquals(7, bar(power, Reading.Live(245.0), null, limits = null)?.of)
+        val none = listOf(ZoneLimits.NONE, ZoneLimits(hr = List(5) { 0..0 }, power = emptyList()))
+        for (limits in none) {
+            assertNull(bar(rate, heart, null, limits))
+            val content = FieldAssembler.special(
+                place, rate, rate.shown, listOf(heart, null), assembleCtx(limits = limits),
+                List(Specials.CARDS) { PairUnit() }, look = ZoneLook.BAR,
+            )
+            assertEquals("a plain pair", contentOf(rate.cards.first(), heart, null), content)
+        }
+    }
+
+    /** A sample has made-up zones of its own, whatever the rider's are. */
+    @Test
+    fun aSampleHasTheZonesOfASample() {
+        val expected = mapOf(
+            rate to ZoneBar(ZoneKind.HR, 5, ZoneSpot(2, 6), ZoneSpot(2, 4)),
+            power to ZoneBar(ZoneKind.POWER, 7, ZoneSpot(3, 9), ZoneSpot(2, 8)),
+        )
+        for ((config, bar) in expected) for (limits in listOf(null, LIMITS, ZoneLimits.NONE)) {
+            val ctx = assembleCtx(ZoneCounts(hr = 3, power = 3), limits = limits)
+            val sample = FieldAssembler.specialSample(place, config, ctx) as FieldContent.Values
+            assertEquals(bar, sample.bar)
+        }
+    }
+
+    /** A pair of another field, or none, is no Heart rate and no Power: the placeholder. */
+    @Test
+    fun aFieldOfOneValueWithoutItsPairIsThePlaceholder() {
+        val wrong = listOf(
+            SpecialConfig(SpecialIds.POWER), power.copy(kind = SpecialIds.HEART_RATE),
+            power.withCard(0) { it.copy(second = null) },
+        )
+        for (config in wrong) {
+            val content = live(config) as FieldContent.Unset
+            assertEquals("Specialty No. 2", content.name.full)
+        }
+    }
+
+    /** In the rider's own layout, always a bar, and as large as the others under Same for all. */
+    @Test
+    fun theStyleOfAFieldOfOneValueIsABlendsWithABar() {
+        val text = StyleSettings(mainSize = MainSize.SAME, zoneLook = ZoneLook.TEXT)
+        val kinds = listOf(SpecialIds.HEART_RATE, SpecialIds.POWER)
+        for (kind in kinds) for (layout in Layout.entries) {
+            val all = text.copy(layout = layout)
+            val drawn = FieldAssembler.specialStyle(all, AppSettings(), kind = kind)
+            val bar = FieldAssembler.style(all.copy(zoneLook = ZoneLook.BAR), AppSettings())
+            assertEquals("$layout", bar, drawn)
+            assertTrue(drawn.zoneBar)
+        }
+        val own = text.copy(secondarySize = SecondarySize.PLUS_3)
+        val drawn = FieldAssembler.specialStyle(own, AppSettings(), text, SpecialIds.POWER)
+        val others = FieldAssembler.style(text.copy(zoneLook = ZoneLook.BAR), AppSettings())
+        assertEquals(others, drawn.ofAll)
     }
 
     /** The rider's style, laid out as Header whatever theirs is, and theirs as it is in rows. */
@@ -144,7 +335,6 @@ class SpecialContentTest {
             FieldAssembler.style(header, AppSettings()), drawn.copy(inRows = null),
         )
         assertEquals(FieldAssembler.style(baseline, AppSettings()), drawn.inRows)
-        assertFalse(drawn.zoneMeter)
         assertNull(FieldAssembler.specialStyle(header, AppSettings()).inRows)
     }
 

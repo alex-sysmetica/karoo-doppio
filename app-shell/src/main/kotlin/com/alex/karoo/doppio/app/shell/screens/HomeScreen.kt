@@ -69,7 +69,8 @@ object HomeScreen : Screen<BuildCtx> {
                 spoken = Speak.heading(name),
             ),
         )
-        val version = ctx.t.format(StringIds.VERSION_LINE, ctx.env.versionName)
+        val version = ctx.env.dev?.home
+            ?: ctx.t.format(StringIds.VERSION_LINE, ctx.env.versionName)
         col.put(
             Text(
                 id = ElementId("ver"),

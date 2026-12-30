@@ -9,6 +9,7 @@ import com.alex.karoo.doppio.app.core.field.FieldEngine
 import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.FieldPlan
 import com.alex.karoo.doppio.app.core.field.FieldSpec
+import com.alex.karoo.doppio.app.core.field.FieldStyle
 import com.alex.karoo.doppio.app.core.field.Fill
 import com.alex.karoo.doppio.app.core.field.IconInk
 import com.alex.karoo.doppio.app.core.field.Layout
@@ -27,6 +28,7 @@ import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
+import com.alex.karoo.doppio.app.core.values.AssembleCtx
 import com.alex.karoo.doppio.app.field.AndroidFieldMetrics
 import com.alex.karoo.doppio.app.field.FieldIconPaths
 import com.alex.karoo.doppio.app.field.FontBook
@@ -111,7 +113,7 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
         val value = state.fill ?: state.focused.main
         val slot = Slot(state.focus + 1)
         val fill = StatePlan.fill(value, state.focused, ctx.catalogue).map { tile ->
-            val content = StatePlan.content(slot, tile.pick, ctx, state.zoneDetail)
+            val content = content(state, slot, tile.pick, ctx)
             shot(state, state.boardCell, content, tile.title, "")
         }
         return PageShots(board(state), fill, StatePlan.caption(value, ctx))
@@ -121,7 +123,7 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
         val ctx = context.assemble(state)
         return state.slots.mapIndexed { i, pick ->
             val title = "Blend ${i + 1} · ${pick.main.value} / ${pick.second?.value ?: "None"}"
-            val content = StatePlan.content(Slot(i + 1), pick, ctx, state.zoneDetail)
+            val content = content(state, Slot(i + 1), pick, ctx)
             shot(state, state.boardCell, content, title, "")
         }
     }
@@ -129,7 +131,7 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
     private fun sizes(state: FieldAppState): PageShots {
         val ctx = context.assemble(state)
         val slot = Slot(state.focus + 1)
-        val focused = StatePlan.content(slot, state.focused, ctx, state.zoneDetail)
+        val focused = content(state, slot, state.focused, ctx)
         val pair = (focused as? FieldContent.Values)?.second != null
         val sizes = PageTable.sizes(state.view.keyIcons).map { key ->
             val cell = requireNotNull(CellTableGen.byKey(key)) { "no cell $key" }
@@ -149,9 +151,7 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
                         i == 0 -> focused
                         i - 1 < others.size -> {
                             val at = others[i - 1]
-                            StatePlan.content(
-                                Slot(at + 1), state.slots[at], ctx, state.zoneDetail,
-                            )
+                            content(state, Slot(at + 1), state.slots[at], ctx)
                         }
                         else -> DASHES
                     }
@@ -175,15 +175,22 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
             style = example.style(set),
             app = AppSettings(language = null, fieldNamesEnglish = true),
         )
-        val content = StatePlan.content(
-            Slot(1), example.pick, context.assemble(state), state.zoneDetail,
-        )
+        val content = content(state, Slot(1), example.pick, context.assemble(state))
         val shot = shot(state, ICON_CELL, content, icon.value, "")
         check(shot.error == null) { "${shot.error}" }
         return plain(shot.plan, shot.palette)
     }
 
     private val iconUses = EnumMap<IconSet, IconUses>(IconSet::class.java)
+
+    private fun content(state: FieldAppState, slot: Slot, pick: SlotPick, ctx: AssembleCtx) =
+        StatePlan.content(slot, pick, ctx, state.style.zoneLook, state.view.special)
+
+    /** The state's style; a field with zones of its own has them as a bar under any Zone look. */
+    private fun style(state: FieldAppState, content: FieldContent): FieldStyle {
+        val ofOneValue = (content as? FieldContent.Values)?.bar != null
+        return state.fieldStyle().let { if (ofOneValue) it.copy(zoneBar = true) else it }
+    }
 
     /** One field in [key], planned with the state's style; a plan that throws falls back. */
     fun shot(
@@ -194,8 +201,11 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
         caption: String,
         palette: PaletteSpec = state.palette(),
     ): Shot {
-        val spec = FieldSpec(engine.cell(key), content, state.fieldStyle(), state.env())
-        val colours = palette(palette)
+        val spec = FieldSpec(engine.cell(key), content, style(state, content), state.env())
+        // The number of a bar decides its colours, and such a field is one under any Zone look.
+        val ofBar = (content as? FieldContent.Values)?.bar != null
+        val highlight = state.style.lastZones && state.style.zoneNumber
+        val colours = palette(if (ofBar) palette.copy(lastZones = highlight) else palette)
         val icons = state.view.guides && state.view.iconGuides
         return try {
             val plan = engine.plan(spec)
@@ -216,8 +226,8 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
         val ctx = context.assemble(state)
         return picks.mapNotNull { pick ->
             val check = runCatching {
-                val content = StatePlan.content(Slot(1), pick, ctx, state.zoneDetail)
-                val spec = FieldSpec(engine.cell(key), content, state.fieldStyle(), state.env())
+                val content = content(state, Slot(1), pick, ctx)
+                val spec = FieldSpec(engine.cell(key), content, style(state, content), state.env())
                 check(engine.plan(spec), key, state)
             }.getOrDefault(BlendCheck.OFF)
             pick to check

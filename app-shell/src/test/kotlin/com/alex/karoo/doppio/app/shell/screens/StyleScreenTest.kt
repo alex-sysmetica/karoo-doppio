@@ -1,7 +1,7 @@
 package com.alex.karoo.doppio.app.shell.screens
 
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
-import com.alex.karoo.doppio.app.core.field.FieldName
+import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.IconOrder
@@ -11,23 +11,26 @@ import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.PreviewCell
+import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneKind
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
+import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
+import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import com.alex.karoo.doppio.app.core.values.FieldAssembler
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Field
 import com.alex.karoo.doppio.app.shell.FieldOptionCard
-import com.alex.karoo.doppio.app.shell.FieldProbe
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.RowSlots
 import com.alex.karoo.doppio.app.shell.ScreenId
@@ -35,7 +38,6 @@ import com.alex.karoo.doppio.app.shell.UiState
 import com.alex.karoo.doppio.app.shell.ZoneRows
 import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
-import com.alex.karoo.doppio.app.shell.harness.FixtureFieldProbe
 import com.alex.karoo.doppio.app.shell.harness.FixtureWalk
 import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ScreenLine
@@ -69,8 +71,8 @@ import org.junit.Test
  * the focus order of both layouts, Zone tint left out by each of its two reasons, the Presets row
  * without a match, a colour without a name, the Layout that starts the Secondary font, the two
  * strips of Secondary size and Secondary font with their example and its demo row, the two bold
- * strips with theirs, each strip one stop with its options inside, the patch of
- * every card, and the zone examples, each its number alone (KE-202).
+ * strips with theirs, each strip one stop with its options inside, the patch of every card, and the
+ * zone examples, as bars and as chips with the number alone (KE-202, KE-206).
  *
  * A page built in a style that no line holds may lay out texts the run never measured, so the
  * tests of what no line holds build it with widths of their own ([AnyText]) and check what does
@@ -154,6 +156,25 @@ class StyleScreenTest {
         }
     }
 
+    /**
+     * The example of Lap average bar has one icon with a bar to show, the lap average's, and only
+     * where the bar is on: an average of the ride beside it would have a bar on both cards.
+     */
+    @Test
+    fun onlyTheLapAverageOfItsExampleHasABar() {
+        for (layout in Layout.entries) {
+            val frame = build(StyleSettings(layout = layout))
+            val fields = listOf("lb-0", "lb-1").map { id ->
+                val shot = (frame.element(id) as FieldOptionCard).fields.single()
+                shot.content as FieldContent.Values
+            }
+            assertEquals("the same field on both", fields[0], fields[1])
+            assertEquals(listOf(IconIds.LAP_AVG_SPEED), fields[0].icons)
+            val second = (fields[0].second as Second.Text).icon
+            assertEquals("the plain gauge", IconIds.SPEED, second)
+        }
+    }
+
     @Test
     fun zoneTintIsLeftOutWithTheKarooZoneColours() =
         assertNoZoneTint(fresh().ui.style.copy(zoneColours = ZoneColours.KAROO))
@@ -210,7 +231,7 @@ class StyleScreenTest {
         assertEquals(Route(ScreenId.COLOUR), go)
     }
 
-    /** A new layout starts the font as its presets do; the layout already set keeps the rider's. */
+    /** A new layout starts the font; the layout already set keeps the rider's. */
     @Test
     fun aNewLayoutStartsTheSecondaryFontAndTheCurrentOneKeepsIt() {
         assertEquals(
@@ -297,7 +318,8 @@ class StyleScreenTest {
     /**
      * No setting offers two options that draw one and the same field, in either layout and
      * whatever the settings the page leaves out hold: every option of a setting, written by its ●,
-     * gives a field style or a palette of its own.
+     * gives a field style or a palette of its own, or another text: Tenths is Text with one more
+     * digit (KE-206).
      */
     @Test
     fun everyOptionOfASettingDrawsAFieldOfItsOwn() {
@@ -310,15 +332,20 @@ class StyleScreenTest {
                         mainSize = MainSize.SAME,
                         highlight = highlight,
                     )
-                    val settings = build(style).stops
+                    val frame = build(style)
+                    val settings = frame.stops
                         .filter { it.within != null }
                         .groupBy({ it.within!!.id }, { it.id.id })
                     assertTrue(settings.toString(), settings.size > 5)
                     settings.forEach { (setting, options) ->
                         val drawn = options.map { option ->
                             val after = pressed(style, option)
-                            FieldAssembler.style(after, AppSettings()) to
-                                FieldAssembler.palette(after, Theme.LIGHT)
+                            val card = frame.elements.firstOrNull { it.id.id == option }
+                            Triple(
+                                FieldAssembler.style(after, AppSettings()),
+                                FieldAssembler.palette(after, Theme.LIGHT),
+                                (card as? FieldOptionCard)?.fields?.map { it.content },
+                            )
                         }
                         val where = "$layout, $names, $highlight: $setting $options"
                         assertEquals(where, options.size, drawn.toSet().size)
@@ -404,7 +431,7 @@ class StyleScreenTest {
     fun theKeysPassEachSettingInOneStep() {
         fun wholes(layout: Layout) = build(StyleSettings(layout = layout)).stops
             .filter { it.within == null }.map { it.id.id }
-        val last = listOf("bm", "bs", "zc", "zt", "lb")
+        val last = listOf("bm", "bs", "zl", "zn", "ab", "zm", "zc", "lz", "bc", "zt", "lb")
         assertEquals(
             listOf("rPre", "rCol", "hl", "sty", "io", "ln", "ms", "ss") + last,
             wholes(Layout.BASELINE),
@@ -423,7 +450,8 @@ class StyleScreenTest {
     @Test
     fun theCardsOfASettingAreInsideOneStop() {
         val frame = build(StyleSettings(zoneColours = ZoneColours.KAROO))
-        val keys = listOf("hl", "sty", "io", "ln", "ms", "zc", "lb")
+        val keys =
+            listOf("hl", "sty", "io", "ln", "ms", "zl", "zn", "ab", "zm", "bc", "zc", "lb")
         keys.forEach { key ->
             val cards = frame.stops.filter { it.within == StopId(key) }
             val rects = cards.map { frame.element(it.element.id).rect }
@@ -438,6 +466,13 @@ class StyleScreenTest {
         }
         assertGoesInside(frame, "zc", 2, "Zone colours. Karoo", element = "box-zc")
         assertGoesInside(frame, "sty", 0, "Layout. Baseline", element = "box-sty")
+        assertGoesInside(frame, "zl", 0, "Zone look. Zone bar", element = "box-zl")
+        assertGoesInside(frame, "zn", 0, "Zone number. On", element = "box-zn")
+        assertGoesInside(frame, "ab", 0, "Average bar. Off", element = "box-ab")
+        assertGoesInside(frame, "zm", 0, "Main value in zone colour. Off", element = "box-zm")
+        assertGoesInside(frame, "lz", 0, "Colour of numbers. Black and white")
+        // In the Karoo's colours, whose bar is in one until the rider picks another.
+        assertGoesInside(frame, "bc", 1, "Bar colour. Your zone", element = "box-bc")
     }
 
     /** One example over both strips, in the rider's own style, centred on the paper at 95 %. */
@@ -497,6 +532,11 @@ class StyleScreenTest {
             "io-1" to { it.style.iconOrder },
             "ln-1" to { it.style.longNames },
             "ms-1" to { it.style.mainSize },
+            "zl-1" to { it.style.zoneBar },
+            "zn-1" to { it.style.zoneNumber },
+            "ab-1" to { it.style.averageBar },
+            "zm-1" to { it.style.zoneMain },
+            "bc-1" to { it.style.barOneColour },
             "zc-2" to { it.palette.zoneColours },
             "zt-0" to { it.palette.zoneTint },
             "lb-1" to { it.style.lapAvgBar },
@@ -506,6 +546,11 @@ class StyleScreenTest {
             "io-1" to IconOrder.SECONDARY_FIRST,
             "ln-1" to LongNames.WRAP,
             "ms-1" to MainSize.SAME,
+            "zl-1" to false,
+            "zn-1" to false,
+            "ab-1" to true,
+            "zm-1" to true,
+            "bc-1" to true,
             "zc-2" to ZoneColours.KAROO,
             "zt-0" to ZoneTint.FOLLOW_HIGHLIGHT,
             "lb-1" to true,
@@ -566,6 +611,19 @@ class StyleScreenTest {
             "io-1" to start.copy(iconOrder = IconOrder.SECONDARY_FIRST),
             "ln-1" to start.copy(longNames = LongNames.WRAP),
             "ms-1" to start.copy(mainSize = MainSize.SAME),
+            "zl-0" to start,
+            "zl-1" to start.copy(zoneLook = ZoneLook.TEXT),
+            "zl-2" to start.copy(zoneLook = ZoneLook.TENTHS),
+            "zn-0" to start,
+            "zn-1" to start.copy(zoneNumber = false),
+            "ab-0" to start,
+            "ab-1" to start.copy(averageBar = true),
+            "zm-0" to start,
+            "zm-1" to start.copy(zoneMain = true),
+            "lz-0" to start,
+            "lz-1" to start.copy(lastZones = false),
+            "bc-0" to start,
+            "bc-1" to start.copy(barOneColour = true),
             "zc-1" to start.copy(zoneColours = ZoneColours.ONE),
             "zt-0" to start.copy(zoneTint = ZoneTint.FOLLOW_HIGHLIGHT),
             "lb-1" to start.copy(lapAvgBar = true),
@@ -601,8 +659,25 @@ class StyleScreenTest {
     }
 
     /**
+     * Three cards in a row have 90 px for a caption, less than some words: no word of Zone look is
+     * broken in its middle in any language, on the recorded widths (KE-206).
+     */
+    @Test
+    fun noWordOfZoneLookIsBroken() {
+        for (lang in ScreenFixtures.langs) for (state in listOf("fresh", "mechanic")) {
+            val line = ScreenFixtures.line(lang, "style__$state")
+            val frame = StyleScreen.build(line.ctx())
+            val words = with(StringIds) { listOf(ZONE_LOOK_BAR, ZONE_LOOK_TEXT, ZONE_LOOK_TENTHS) }
+            words.forEachIndexed { k, id ->
+                val caption = (frame.element("zl-$k") as FieldOptionCard).caption
+                assertEquals(line.where, line.ctx().t[id], caption.joinToString(" "))
+            }
+        }
+    }
+
+    /**
      * A zone row's label is small text on a line of 28 px, 1.2 times its size as the other one-line
-     * texts; its chips start 6 px under it.
+     * texts; its chips start 6 px under it, its bar 8.
      */
     @Test
     fun aZoneRowsLabelIsSmallTextOverItsChips() {
@@ -611,22 +686,17 @@ class StyleScreenTest {
         assertEquals(TextStyle.CAPTION.pitch, ZoneRows.LABEL_PITCH, 0.0)
         assertEquals(28.0, ZoneRows.LABEL_LINE, 0.0)
         assertEquals(34.0, ZoneRows.CHIPS_DOWN, 0.0)
+        assertEquals(36.0, ZoneRows.BAR_DOWN, 0.0)
     }
 
-    /**
-     * The kind in the field-names language, the count and the template in the app's. The chips
-     * per line and the height come from the width the field answers for a chip without bars.
-     */
+    /** The kind in the field-names language, the count and the template in the app's. */
     @Test
     fun theZoneExamplesTakeTheKindInTheFieldNamesLanguage() {
         val line = ScreenFixtures.line(Lang("de"), "style__fields_en")
         assertEquals(true, line.ui.app.fieldNamesEnglish)
         val zx = zoneExamples(line)
-        assertEquals(listOf("Heart rate · 5 Zonen", "Power · 7 Zonen"), zx.rows.map { it.label })
-        assertEquals(
-            "Zonenbeispiele: Heart rate · 5 Zonen, Power · 7 Zonen",
-            zx.spoken?.label,
-        )
+        assertEquals(listOf("Heart rate · 5 Zonen"), zx.rows.map { it.label })
+        assertEquals("Zonenbeispiele: Heart rate · 5 Zonen", zx.spoken?.label)
     }
 
     /** In another colour the labels and the spoken text are the line's own. */
@@ -637,6 +707,15 @@ class StyleScreenTest {
         val drawn = line.elements.single { it.id == zx.id }
         assertEquals(drawn.text, zx.rows.map { it.label })
         assertEquals(drawn.spoken, zx.spoken)
+    }
+
+    /** Zones shown as a text have a chip each, in both looks that are a text (KE-206). */
+    @Test
+    fun theZoneExamplesOfATextAreChips() {
+        for (id in listOf("style__zone_text", "style__zone_tenths")) {
+            val zx = zoneExamples(ScreenFixtures.line(Lang("en"), id))
+            assertTrue(id, zx.rows.all { it.bars.isEmpty() && it.chips.size == it.of })
+        }
     }
 
     /** The headings of the five sections carry their own spoken text; none is a stop. */
@@ -658,24 +737,43 @@ class StyleScreenTest {
     }
 
     /**
-     * `zx` built from [line] with the line's own chip answers only, so a question with the bars
-     * fails. Its rows, chips, height and no stop, against the line.
+     * `zx` built from [line] with the line's own chip answers only. Its rows, its chips or bars,
+     * its height and no stop, against the line. The chips per line and the height come from the
+     * width the field answers for a chip.
      */
     private fun zoneExamples(line: ScreenLine): ZoneRows {
-        val frame = StyleScreen.build(ctxOf(line, line.ui.style, probe = null))
+        val frame = StyleScreen.build(ctxOf(line, line.ui.style))
         val zx = frame.element("zx") as ZoneRows
         val drawn = line.elements.single { it.id == zx.id }
         assertEquals(25, zx.sizePx)
-        assertEquals(listOf(ZoneKind.HR, ZoneKind.POWER), zx.rows.map { it.kind })
+        val bar = line.ui.style.zoneLook == ZoneLook.BAR
+        val kinds = if (bar) listOf(ZoneKind.HR) else listOf(ZoneKind.HR, ZoneKind.POWER)
+        assertEquals(kinds, zx.rows.map { it.kind })
         assertEquals(drawn.rows.map { it.kind to it.of }, zx.rows.map { it.kind to it.of })
         assertEquals(drawn.rows.map { it.perLine }, zx.rows.map { it.perLine })
         assertEquals(drawn.rect.h, zx.rect.h, 0.0)
+        assertTrue(frame.stops.none { it.element == zx.id })
+        if (bar) {
+            val row = zx.rows.single()
+            assertEquals(emptyList<Any>(), row.chips)
+            assertEquals("both kinds have three", listOf(1, 3, 5), row.bars.map { it.now.n })
+            for (shot in row.bars) {
+                assertEquals(row.kind to row.of, shot.kind to shot.of)
+                assertEquals(432 to 32, shot.w to shot.h)
+                assertEquals(line.ui.style.colour, shot.palette.colour)
+                assertEquals(line.ui.style.lastZones, shot.palette.lastZones)
+                assertEquals(line.ui.style.zoneNumber, shot.style.zoneNumber)
+            }
+            // 40 px from one bar to the next, and the element ends with the last one.
+            assertEquals(ZoneRows.BAR_DOWN + 2 * 40 + 32, zx.rect.h, 0.0)
+            return zx
+        }
         zx.rows.forEach { row ->
             assertEquals((1..row.of).toList(), row.chips.map { it.zone.n })
             assertTrue(row.chips.all { it.zone.of == row.of && it.zone.kind == row.kind })
             assertTrue(row.chips.all { it.sizePx == 25 && it.zone.word == "ZONE" })
             val w = ScreenFixtures.probe(line.lang).chipWidth.single {
-                it.word == "ZONE" && it.sizePx == 25 && it.of == row.of && !it.meter
+                it.word == "ZONE" && it.sizePx == 25 && it.of == row.of
             }.width
             assertEquals(maxOf(1, floor(440 / (w + 8)).toInt()), row.perLine)
         }
@@ -684,7 +782,6 @@ class StyleScreenTest {
             ZoneRows.CHIPS_DOWN + ceil(it.of / it.perLine.toDouble()) * (chipH + 8)
         } + 8
         assertEquals(ceil(h), zx.rect.h, 0.0)
-        assertTrue(frame.stops.none { it.element == zx.id })
         return zx
     }
 
@@ -753,21 +850,17 @@ class StyleScreenTest {
 
     private fun uiOf(style: StyleSettings): UiState = fresh().ui.copy(style = style)
 
-    /**
-     * The context of [line] with [style], text widths of its own, and the line's chip widths
-     * with or without bars ([probe] `null`: the line's own answers only).
-     */
+    /** The context of [line] with [style] and text widths of its own. */
     private fun ctxOf(
         line: ScreenLine,
         style: StyleSettings,
         editor: FakeEditor = FakeEditor(line.ui.copy(style = style)),
-        probe: FieldProbe? = AnyMeter(line),
         measure: TextMeasure = AnyText,
     ): BuildCtx {
         val c = line.ctx(editor)
         return BuildCtx(
             ui = c.ui, route = c.route, view = c.view, t = c.t, valueNames = c.valueNames,
-            names = c.names, measure = measure, fieldProbe = probe ?: c.fieldProbe,
+            names = c.names, measure = measure, fieldProbe = c.fieldProbe,
             catalogue = c.catalogue, env = c.env, root = c.root, editor = c.editor, texts = c.texts,
         )
     }
@@ -776,24 +869,6 @@ class StyleScreenTest {
     private object AnyText : TextMeasure {
         override fun width(text: String, style: TextStyle): Double =
             text.length * style.sizePx * 0.5
-    }
-
-    /** The line's widths of a chip without bars, asked with them too. */
-    private class AnyMeter(line: ScreenLine) : FieldProbe {
-        private val probe = FixtureFieldProbe(line.lang)
-
-        override fun chipWidth(word: String, of: Int, sizePx: Int, meter: Boolean): Double =
-            probe.chipWidth(word, of, sizePx, meter = false)
-
-        override fun shownName(
-            name: FieldName,
-            icons: Int,
-            longNames: LongNames,
-            cellKey: String,
-        ): List<String> = probe.shownName(name, icons, longNames, cellKey)
-
-        override fun longNamesShow(name: FieldName, icons: Int): Boolean =
-            probe.longNamesShow(name, icons)
     }
 
     private companion object {
@@ -810,7 +885,8 @@ class StyleScreenTest {
         val FONT = cards("ln") + cards("ms") + listOf("ss") + (0..6).map { "ss-$it" } +
             listOf("sf", "sf-0", "sf-1") +
             listOf("bm", "bs").flatMap { key -> listOf(key) + (0..3).map { "$key-$it" } }
-        val ZONES = cards("zc", 3) + cards("zt")
+        val ZONES = cards("zl", 3) + cards("zn") + cards("ab") + cards("zm") +
+            cards("zc", 3) + cards("lz") + cards("bc") + cards("zt")
 
         /** The Icons section of both styles: Lap average bar alone (KE-145). */
         val ICONS = cards("lb")
@@ -830,7 +906,10 @@ class StyleScreenTest {
         /** Baseline's Font section: Secondary size only, as Baseline has no font to pick. */
         val BASELINE_FONT = FONT - setOf("sf", "sf-0", "sf-1")
         val BASELINE_FONT_ELEMENTS = FONT_ELEMENTS - setOf("l-sf", "d-sf", "seg-sf")
-        val ZONE_ELEMENTS = listOf("h-zones", "l-zc", "zc-0", "l-zt", "zt-0", "zx")
+        val ZONE_ELEMENTS = listOf(
+            "h-zones", "l-zl", "zl-0", "l-zn", "zn-0", "l-ab", "ab-0", "l-zm", "zm-0",
+            "l-zc", "zc-0", "l-lz", "d-lz", "zx", "seg-lz", "l-bc", "bc-0", "l-zt", "zt-0",
+        )
         val ICON_ELEMENTS = listOf("h-icons", "l-lb", "lb-0")
 
         /** The real `style` and no other page: a walk that leaves it fails here. */

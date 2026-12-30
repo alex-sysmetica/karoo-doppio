@@ -73,7 +73,7 @@ class BoldMainAtInkTest {
             else -> return false
         }
         return role == ColourRole.Text && op !is DrawOp.Line || role == ColourRole.Secondary ||
-            role is ColourRole.ZoneFill || role is ColourRole.ZoneRim || role is ColourRole.ZoneInk
+            role.isZone
     }
 
     /** The main's glyphs with Bold main value's outline [wm]: a main's rectangle grows by it. */

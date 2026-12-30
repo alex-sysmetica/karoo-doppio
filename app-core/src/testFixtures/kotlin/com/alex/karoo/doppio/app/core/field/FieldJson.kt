@@ -21,7 +21,12 @@ object FieldJson {
             put("line", s.line.written)
             put("longNames", s.longNames.written)
             put("mainSize", s.mainSize.written)
-            put("zoneMeter", s.zoneMeter)
+            if (s.zoneBar) put("zoneBar", true)
+            if (!s.zoneNumber) put("zoneNumber", false)
+            if (!s.averageBar) put("averageBar", false)
+            if (s.over1000) put("over1000", true)
+            if (!s.barOneColour) put("barOneColour", false)
+            if (s.zoneMain) put("zoneMain", true)
             put("dataIcons", s.dataIcons)
             put("lapAvgBar", s.lapAvgBar)
             put("secondaryFit", s.secondaryFit.written)
@@ -58,6 +63,7 @@ object FieldJson {
         put("zoneColours", p.zoneColours.written)
         put("zoneTint", p.zoneTint.written)
         put("mainTone", p.mainTone.written)
+        if (!p.lastZones) put("lastZones", false)
     }
 
     fun content(c: FieldContent): JsonObject = buildJsonObject {
@@ -77,10 +83,12 @@ object FieldJson {
                         }
                     } ?: JsonNull,
                 )
+                c.widest?.let { put("widest", it) }
+                c.bar?.let { put("bar", bar(it)) }
             }
             is FieldContent.Cards -> {
                 put("type", "Cards")
-                put("cards", JsonArray(c.cards.map(::content)))
+                put("cards", JsonArray(c.cards.map { it?.let(::content) ?: JsonNull }))
                 put("focus", c.focus)
             }
             is FieldContent.Unset -> {
@@ -116,12 +124,29 @@ object FieldJson {
                 put("icon", s.icon?.value)
                 if (s.zone) put("zone", true)
                 s.chip?.let { put("chip", second(it)) }
+                if (!s.zones) put("zones", false)
             }
             is Second.Held -> {
                 put("type", "Held")
                 put("last", second(s.last))
             }
         }
+    }
+
+    private fun bar(b: ZoneBar) = buildJsonObject {
+        fun spot(key: String, spot: ZoneSpot?) = spot?.let {
+            put(
+                key,
+                buildJsonObject {
+                    put("n", it.n)
+                    put("tenth", it.tenth)
+                },
+            )
+        }
+        put("kind", b.kind.written)
+        put("of", b.of)
+        spot("now", b.now)
+        spot("average", b.average)
     }
 
     private fun name(n: FieldName) = buildJsonObject {

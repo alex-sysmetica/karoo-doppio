@@ -16,7 +16,6 @@ import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.UiState
-import com.alex.karoo.doppio.app.shell.WideFieldCard
 import com.alex.karoo.doppio.app.shell.ZoneRows
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
 import com.alex.karoo.doppio.app.shell.harness.StateJson
@@ -169,11 +168,6 @@ object LineWriter {
             put("sub", texts(e.sub))
             if (e.tags.isNotEmpty()) put("tags", texts(e.tags.map { it.text }))
         }
-        is WideFieldCard -> buildJsonObject {
-            put("title", texts(e.title))
-            put("sub", texts(e.sub))
-            if (e.tags.isNotEmpty()) put("tags", texts(e.tags.map { it.text }))
-        }
         is PictureCard -> buildJsonObject {
             put("title", texts(e.name))
             if (e.examples.isNotEmpty()) put("lines", JsonArray(e.examples.map(::texts)))
@@ -210,6 +204,7 @@ object LineWriter {
         is Card -> if (e.kind == CardKind.HINT) "hint" else "news"
         is Row -> when (e.kind) {
             RowKind.NAV, RowKind.STATIC -> "row"
+            RowKind.ACTION -> "row.action"
             RowKind.SWITCH -> "switch.srow"
             RowKind.SECTION -> "sect"
         }
@@ -229,7 +224,6 @@ object LineWriter {
             DEMO_PREVIEW_W -> "democ"
             else -> error("${e.id.id}: no word for a card with a preview of ${e.previewW} px")
         }
-        is WideFieldCard -> "card.wide"
         is ZoneRows -> "zones"
         is KeyTabs -> "keytabs"
         is NoticePreview -> "notice"
@@ -255,7 +249,7 @@ object LineWriter {
         is Card -> listOfNotNull(e.version) + e.title + listOfNotNull(e.badge) +
             e.lines.flatten() + listOfNotNull(e.more)
         is Row -> when (e.kind) {
-            RowKind.NAV, RowKind.STATIC -> e.title + e.sub + words(e.tag)
+            RowKind.NAV, RowKind.STATIC, RowKind.ACTION -> e.title + e.sub + words(e.tag)
             RowKind.SWITCH -> e.title + e.sub + listOfNotNull(e.toggleWord)
             RowKind.SECTION -> e.title + e.sub + listOfNotNull(e.count)
         }
@@ -267,7 +261,6 @@ object LineWriter {
         is PictureCard -> e.name + e.examples.flatten()
         is NightCard -> e.name + e.line + e.label
         is FieldCard -> e.title + e.sub + e.tags.map { it.text }
-        is WideFieldCard -> e.title + e.sub + e.tags.map { it.text }
         is ZoneRows -> e.rows.map { it.label }
         else -> emptyList()
     }
@@ -277,7 +270,6 @@ object LineWriter {
     private fun JsonObjectBuilder.more(e: Element) {
         val tag = (e as? Row)?.tag ?: (e as? Option)?.tag
             ?: (e as? FieldCard)?.tags?.firstOrNull()
-            ?: (e as? WideFieldCard)?.tags?.firstOrNull()
         tag?.let { put("tagAt", it.at.written) }
         when (e) {
             is Text -> if (e.align != TextAlign.START) put("align", e.align.written)
@@ -288,8 +280,8 @@ object LineWriter {
             is Picture -> put("picture", picture(e.picture, e.animated))
             is Step -> e.picture?.let { put("picture", picture(it, animated = false)) }
             is Row -> when (e.kind) {
-                RowKind.NAV, RowKind.STATIC -> {
-                    put("enabled", e.kind == RowKind.NAV)
+                RowKind.NAV, RowKind.STATIC, RowKind.ACTION -> {
+                    put("enabled", e.kind != RowKind.STATIC)
                     e.swatch?.let { put("swatch", it.name) }
                 }
                 RowKind.SWITCH -> {
@@ -351,7 +343,6 @@ object LineWriter {
                 put("selected", e.selected)
                 put("f", shots(listOf(e.field)))
             }
-            is WideFieldCard -> put("f", shots(listOf(e.field)))
             is PictureCard -> {
                 put("selected", e.selected)
                 put("picture", picture(e.picture, animated = false))
@@ -370,6 +361,12 @@ object LineWriter {
                                 put("of", row.of)
                                 put("perLine", row.perLine)
                                 put("sizePx", e.sizePx)
+                                // Bars in place of the chips, by their zones (KE-206).
+                                row.bars.firstOrNull()?.let {
+                                    put("bars", row.bars.joinToString(" ") { b -> "${b.now.n}" })
+                                    put("barW", it.w)
+                                    put("barH", it.h)
+                                }
                             },
                         )
                     }

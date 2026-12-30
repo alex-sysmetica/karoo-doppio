@@ -9,6 +9,7 @@ import android.graphics.Canvas
 import android.view.View
 import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
+import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.field.view.CardLook
 import com.alex.karoo.doppio.app.shell.FieldStage
@@ -43,7 +44,7 @@ class FieldStageView(context: Context, private val fieldDeps: FieldDeps) :
 
     /** The size [ahead] was asked for while the field rides. */
     private var aheadKey: String? = null
-    private val clock = LoopClock(this, fieldDeps.previews) { step() }
+    private val clock = LoopClock<FieldShot>(this, fieldDeps.previews) { step() }
     private var deps: UiDeps? = null
 
     init {

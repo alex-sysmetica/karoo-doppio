@@ -9,6 +9,7 @@ import com.alex.karoo.doppio.app.shell.NightGeometry
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.UiState
+import com.alex.karoo.doppio.app.shell.UpdatePages
 import com.alex.karoo.doppio.app.shell.blocks.NEXT
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
 import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
@@ -71,7 +72,7 @@ class NightScreenTest {
             val card = open.cards().first()
             assertEquals(listOf("When no ride is active"), card.label)
             val strip = open.elements.filterIsInstance<Segmented>().single()
-            assertEquals(listOf("Dark at night", "Always light", "Always dark"), strip.options)
+            assertEquals(listOf("Dark at night", "Light", "Dark"), strip.options)
             assertEquals("after sunset for a new rider", 0, strip.selected)
             assertEquals(NightGeometry.strip(card.rect, 1), strip.rect)
             assertTrue(strip.rect.y + strip.rect.h < card.rect.y + card.rect.h)
@@ -111,7 +112,6 @@ class NightScreenTest {
             assertEquals(Outcome(focus = NEXT), frame.stop("light").press(ctx))
             assertEquals(NightMode.LIGHT, ctx.stored.app.nightMode)
             assertEquals(NightIdle.DARK, ctx.stored.app.nightIdle)
-            assertFalse("a pick alone is no answer yet", ctx.stored.state.nightAsked)
         }
     }
 
@@ -127,13 +127,11 @@ class NightScreenTest {
         }
     }
 
-    /** In Settings the page stays on a pick, and the pick is the rider's answer too. */
     @Test
-    fun aPickInSettingsStaysAndCountsAsAsked() {
+    fun aPickInSettingsStays() {
         for (id in CARDS.values + "idle-1") {
             val (frame, ctx) = page(ScreenId.NIGHT_SET)
             assertNull(frame.stop(id).press(ctx))
-            assertTrue(ctx.stored.state.nightAsked)
             assertTrue(frame.elements.none { it.id.id in setOf("next", "skip", "desc") })
             val bar = frame.elements.filterIsInstance<TitleBar>().single()
             assertEquals("LIGHT OR DARK APP", bar.text)
@@ -148,56 +146,38 @@ class NightScreenTest {
             frame.assertNext(MarkIds.NEXT)
             val on = if (both) ScreenId.VOICE else ScreenId.SETUP1
             assertEquals(Outcome(go = Route(on)), frame.stop("next").press(ctx))
-            assertTrue(ctx.stored.state.nightAsked)
         }
     }
 
     /**
-     * No dots, no Skip, no back pill: an eyebrow with the version. Next goes on to How should
-     * Doppio talk? while that is to be asked, else the pill is Home's.
+     * An eyebrow with the version in place of the dots, and no Skip. It goes on to How should
+     * Doppio talk? in a language with both voices, else to the page after that one.
      */
     @Test
-    fun thePageAfterAnUpdateStandsAloneAndGoesOn() {
-        for (asked in listOf(false, true)) {
-            val ctx = ctx(ScreenId.NIGHT_NEW) {
-                it.copy(state = it.state.copy(introDone = true, voiceAsked = asked))
-            }
+    fun thePageAfterAnUpdateGoesOnToTheVoice() {
+        for (both in listOf(true, false)) {
+            val ctx = ctx(ScreenId.NIGHT_NEW).let { if (both) it else it.with(voices = null) }
             val frame = NightScreen.build(ctx)
             val eyebrow = frame.element("step") as Text
-            assertEquals(listOf("New in ${ctx.env.versionName}"), eyebrow.lines)
+            assertEquals(listOf("New in ${UpdatePages.VERSION}"), eyebrow.lines)
             assertTrue(frame.elements.none { it is Dots || it is VersionLabel })
-            assertTrue(frame.elements.none { it.id.id in setOf("skip", "back") })
-            assertNull("◀ leaves Doppio, which asks again", frame.onBack)
+            assertTrue(frame.elements.none { it.id.id == "skip" })
             val next = frame.element("next") as Pill
-            assertEquals(if (asked) MarkIds.HOME else MarkIds.NEXT, next.icon)
-            assertEquals(if (asked) PillTone.ACCENT else PillTone.ACTION, next.tone)
-            val on = if (asked) {
-                Outcome(reset = Route(ScreenId.HOME))
-            } else {
-                Outcome(go = Route(ScreenId.VOICE_NEW))
-            }
-            assertEquals(on, frame.stop("next").press(ctx))
-            assertTrue(ctx.stored.state.nightAsked)
+            assertEquals(MarkIds.NEXT, next.icon)
+            assertEquals(PillTone.ACTION, next.tone)
+            val on = if (both) ScreenId.VOICE_NEW else ScreenId.LANG_NEW
+            assertEquals(Outcome(go = Route(on)), frame.stop("next").press(ctx))
         }
     }
 
-    /** After Two new languages the page has that one under it, so it has a back pill (KE-205). */
+    /** After Welcome to the update the page has that one under it, so it has a back pill. */
     @Test
-    fun afterTheNewLanguagesItGoesBackToThem() {
+    fun afterAnotherPageItGoesBackToIt() {
         val line = ScreenFixtures.line(Lang("en"), "${ScreenId.NIGHT_NEW.id}__fresh")
         val own = line.ctx(FakeEditor(line.ui), root = false)
         val frame = NightScreen.build(HomeFieldChecks.measuredByLength(own, PX))
         assertEquals(MarkIds.BACK, (frame.element("back") as Pill).icon)
         assertTrue(frame.elements.none { it.id.id == "skip" })
-    }
-
-    /** Skip setup counts as asked: the setup has the page in every language. */
-    @Test
-    fun skippingTheSetupCountsAsAsked() {
-        val ctx = ctx(ScreenId.LANG)
-        Screens.screen(ctx.route).build(ctx).stop("skip").press(ctx)
-        assertTrue(ctx.stored.state.nightAsked)
-        assertEquals(NightMode.AUTO, ctx.stored.app.nightMode)
     }
 
     /** The cards stand one under the other, over the pills, and nothing scrolls. */

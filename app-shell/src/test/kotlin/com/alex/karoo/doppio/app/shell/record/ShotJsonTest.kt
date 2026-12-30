@@ -3,12 +3,17 @@ package com.alex.karoo.doppio.app.shell.record
 import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.FieldShot
+import com.alex.karoo.doppio.app.core.field.Ground
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
 import com.alex.karoo.doppio.app.core.field.RowSign
 import com.alex.karoo.doppio.app.core.field.Second
+import com.alex.karoo.doppio.app.core.field.TapIcon
+import com.alex.karoo.doppio.app.core.field.TapIconColour
+import com.alex.karoo.doppio.app.core.field.TapMark
+import com.alex.karoo.doppio.app.core.field.TapSign
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneBar
 import com.alex.karoo.doppio.app.core.field.ZoneColours
@@ -80,5 +85,30 @@ class ShotJsonTest {
             "barOneColour", "zoneMain",
         )
         for (key in keys) assertFalse(key, "\"$key\"" in written)
+    }
+
+    /** The icon of a tap with its sign (KE-216). One without a sign is written as before. */
+    @Test
+    fun aTapIconReadsAsItWasWritten() {
+        val style = FieldAssembler.style(StyleSettings(), AppSettings())
+        for (sign in TapSign.entries) {
+            val icon = TapIcon(TapMark.VIDEO, TapIconColour.COLOUR, sign)
+            val shot = FieldShot(card("HR", "142"), style, palette, tapIcon = icon)
+            val written = ShotJson.write(shot)
+            assertEquals(shot, ShotJson.read(written))
+            assertEquals(sign != TapSign.NONE, "tapSign" in written)
+        }
+    }
+
+    /** The colours of a field in a drawer (KE-230). On a page nothing is written about it. */
+    @Test
+    fun theGroundOfAFieldReadsAsItWasWritten() {
+        val style = FieldAssembler.style(StyleSettings(), AppSettings())
+        for (ground in Ground.entries) {
+            val shot = FieldShot(card("HR", "142"), style, palette.copy(ground = ground))
+            val written = ShotJson.write(shot)
+            assertEquals(shot, ShotJson.read(written))
+            assertEquals(ground != Ground.PAGE, "\"ground\"" in written.toString())
+        }
     }
 }

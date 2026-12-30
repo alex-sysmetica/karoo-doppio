@@ -372,7 +372,7 @@ class SettingsCodecTest {
                 zoneMain = true,
             ),
             app = AppSettings(Lang("uk"), true, false, false, false, true, true),
-            state = AppState(true, true, "1.2.0", true),
+            state = AppState(true, true, "1.2.0", true, updateSeen = "1.1.0"),
         )
         val kv = MapKeyValue()
         val merged = codec.merge(fresh, expected)
@@ -385,7 +385,7 @@ class SettingsCodecTest {
                     """"dataIcons":false,"animateExamples":false,"topButtonArrows":true,""" +
                     """"buttonText":true}""",
                 "state" to """{"introDone":true,"seenOnRide":true,"whatsNewSeen":"1.2.0",""" +
-                    """"kitSeen":true}""",
+                    """"kitSeen":true,"updateSeen":"1.1.0"}""",
             ),
             kv.map,
         )
@@ -464,7 +464,9 @@ class SettingsCodecTest {
         val app = codec.app("""{"updateNotices":false}""")!!
         assertEquals(NightMode.AUTO, app.nightMode)
         assertEquals(NightIdle.SUNSET, app.nightIdle)
-        assertEquals(false, codec.state("""{"introDone":true}""")!!.nightAsked)
+        val state = codec.state("""{"introDone":true}""")!!
+        assertEquals(false, state.nightAsked)
+        assertEquals("the pages of KE-214 are to come", null, state.updateSeen)
         val kv = MapKeyValue("app" to """{"nightMode":"dusk"}""")
         assertEquals(NightMode.AUTO, codec.read(kv).snapshot.app.nightMode)
         edit(kv) { copy(app = app.copy(updateNotices = false)) }

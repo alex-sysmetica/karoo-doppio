@@ -9,6 +9,7 @@ import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.UpdatePages
 import com.alex.karoo.doppio.ui.Entry
 import com.alex.karoo.doppio.ui.ShellState
 import org.junit.Assert.assertEquals
@@ -20,7 +21,8 @@ import org.junit.Test
  * ride field's tap opened, and nothing over any other, so the rider stays where they are.
  */
 class IconStartTest {
-    private val setUp = AppState(introDone = true, nightAsked = true, voiceAsked = true)
+    private val setUp =
+        AppState(introDone = true, voiceAsked = true, updateSeen = UpdatePages.VERSION)
     private val voices = StringTables.voices(Lang("en"))
 
     private fun stack(vararg routes: Route) = ShellState(routes.map { Entry(it) })
@@ -60,13 +62,12 @@ class IconStartTest {
         assertEquals(listOf(ScreenId.WELCOME), opens(blend, AppState()))
     }
 
-    /** The questions after an update come with the next start from the icon too (KE-176, 189). */
+    /** The pages after an update come with the next start from the icon too (KE-214). */
     @Test
-    fun aRiderWhoWasNotAskedYetGetsTheirPageFirst() {
+    fun aRiderWhoDidNotSeeThemYetGetsThemFirst() {
         val blend = stack(Route(ScreenId.FIELD, slot = Slot(1)))
-        assertEquals(listOf(ScreenId.NIGHT_NEW), opens(blend, AppState(introDone = true)))
-        val lit = AppState(introDone = true, nightAsked = true)
-        assertEquals(listOf(ScreenId.VOICE_NEW), opens(blend, lit))
+        assertEquals(listOf(ScreenId.UPDATE_NEW), opens(blend, AppState(introDone = true)))
+        assertEquals(listOf(ScreenId.VOICE_NEW), opens(blend, setUp.copy(voiceAsked = false)))
     }
 
     @Test

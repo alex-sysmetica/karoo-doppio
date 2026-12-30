@@ -58,6 +58,10 @@ object StringsEnMechanic : Strings {
             "baseline_second_in_colour" to "Baseline, second in colour",
             "battery" to "Battery",
             "battery_left" to "Battery left",
+            "bell_new_body" to "Three rising notes replace the two short beeps of 1.0.0.",
+            "bell_new_heading" to "A better bell",
+            "bell_new_line" to "Eight steps, from soft to loud",
+            "bell_new_note" to "Open a field, then On tap.",
             "below_name" to "Below name",
             "blend_n" to "Blend {0}",
             "blends_card_label" to "{0} with {1}. {2}",
@@ -111,6 +115,11 @@ object StringsEnMechanic : Strings {
                 "like.",
             "contrib_step_2" to "Got a fix? Send a pull request into main.",
             "control_center" to "Control Center",
+            "custom_new_body" to "All your fields share one style. Now any of them can have its " +
+                "own.",
+            "custom_new_heading" to "A style for one field",
+            "custom_new_note" to "Open a field, then Style. The tag shows which fields have " +
+                "their own.",
             "custom_style" to "Custom style",
             "delete" to "Delete",
             "delete_field" to "Delete field",
@@ -164,6 +173,11 @@ object StringsEnMechanic : Strings {
             "done_heading" to "Now add it to a ride page",
             "doppio" to "Doppio",
             "drain" to "Drain",
+            "drawer_new_body" to "Fields and Trios now work in the Karoo’s climb drawer and lap " +
+                "drawer.",
+            "drawer_new_heading" to "Fields in the drawers",
+            "drawer_new_white" to "White in the page editor",
+            "drawer_new_white_help" to "On a ride it takes the colour of the drawer.",
             "elevation" to "Elevation",
             "empty" to "Empty",
             "empty_cup" to "Empty",
@@ -348,8 +362,8 @@ object StringsEnMechanic : Strings {
             "night_desc" to "You can change it later in Settings.",
             "night_heading" to "Light or dark app?",
             "night_idle" to "When no ride is active",
-            "night_idle_dark" to "Always dark",
-            "night_idle_light" to "Always light",
+            "night_idle_dark" to "Dark",
+            "night_idle_light" to "Light",
             "night_idle_sunset" to "Dark at night",
             "night_light" to "Always light",
             "night_row" to "Light or dark app",
@@ -420,6 +434,13 @@ object StringsEnMechanic : Strings {
                 "up. Ready-made pairs. See all updates",
             "release_1_0_0_tag" to "• Foundation",
             "release_1_0_0_tagline" to "Foundation",
+            "release_1_1_0_card_item_2" to "New: heart rate, power and Trio",
+            "release_1_1_0_card_label" to "Version {0}. Fields that switch by themselves. New: " +
+                "heart rate, power and Trio. See all updates",
+            "release_1_1_0_card_label_new" to "Version {0}, new. Fields that switch by " +
+                "themselves. New: heart rate, power and Trio. See all updates",
+            "release_1_1_0_tag" to "• Mechanic notes",
+            "release_1_1_0_tagline" to "Mechanic notes",
             "ride_time" to "Ride time",
             "row_house_blend" to "Ready-made pair",
             "row_house_trio" to "Ready-made pairs",
@@ -524,6 +545,10 @@ object StringsEnMechanic : Strings {
             "special_zone_values" to "Average, zones",
             "specials_intro" to "All five are yours to set up. The Karoo lists them as Specialty " +
                 "1 to 5.",
+            "specials_new_body" to "Five extra fields that do more than a Blend. And there are " +
+                "fifteen Blends now, not ten.",
+            "specials_new_heading" to "Special fields",
+            "specials_new_note" to "Set them up in Home\u00A0›\u00A0Special\u00A0fields.",
             "specialty_cup" to "Empty",
             "specialty_fields" to "Special fields",
             "specialty_n" to "Specialty {0}",
@@ -571,6 +596,11 @@ object StringsEnMechanic : Strings {
             "style_zone_tint_help" to "Zones in your colour, or in the second value’s colour.",
             "sunrise" to "Sunrise",
             "sunset" to "Sunset",
+            "switch_new_body" to "Climb or descent, sunset or sunrise: the field shows the one " +
+                "that counts right now.",
+            "switch_new_heading" to "Fields that switch",
+            "switch_new_note" to "Some ready-made pairs already do it. In the lists, look for " +
+                "this tag:",
             "tap_beep" to "Beep",
             "tap_beep_shot_help" to "A short beep tells you it is saved.",
             "tap_beep_video_help" to "A short beep when it starts and when it is saved.",
@@ -589,6 +619,13 @@ object StringsEnMechanic : Strings {
                 "screen.",
             "tap_needs_ok" to "Needs your OK",
             "tap_needs_ok_help" to "Android asked, the answer was Cancel. Tap to allow it.",
+            "tap_new_body" to "A tap on a field can now take a screenshot of your ride page, or " +
+                "record a video of it.",
+            "tap_new_heading" to "Two new tap actions",
+            "tap_new_note" to "Open a field, then On tap. The first tap of a ride asks for your " +
+                "OK.",
+            "tap_new_shot" to "In Pictures/Doppio",
+            "tap_new_video" to "Up to 60\u00A0s, in Movies/Doppio",
             "tap_none" to "None",
             "tap_open_blend" to "Open this field",
             "tap_open_fields" to "Open all fields",
@@ -657,6 +694,14 @@ object StringsEnMechanic : Strings {
             "ukrainian" to "Ukrainian",
             "update_action" to "View",
             "update_header" to "Update available",
+            "update_heading" to "Welcome to the update",
+            "update_item_fixes" to "Bugs fixed, bolts tightened",
+            "update_item_settings" to "A new look for zones, a dark app, a new way to talk, and " +
+                "two new languages",
+            "update_item_specials" to "New special fields: heart rate, power and Trio",
+            "update_item_switch" to "Fields that switch by themselves",
+            "update_item_tap" to "A new bell, and screenshots and videos with a tap",
+            "update_notes" to "{0} • Mechanic notes",
             "update_notices" to "Update notices",
             "update_text" to "Version {0} is installed. Tap View for the new one.",
             "use_shared_style" to "Use the default style",
@@ -669,6 +714,7 @@ object StringsEnMechanic : Strings {
             "voice_later" to "You can switch later in Settings\u00A0›\u00A0Accessibility.",
             "voice_mechanic" to "Mechanic",
             "voice_new" to "New in {0}",
+            "voice_new_desc" to "Both read better than version 1.0.0",
             "voice_row" to "How Doppio talks",
             "w_kg" to "W/kg",
             "welcome_body" to "Built by Karoo riders, to help you get more out of yours. Setup " +
@@ -691,6 +737,10 @@ object StringsEnMechanic : Strings {
             "zone_number_colour" to "Colour of numbers",
             "zone_tint" to "Zone tint",
             "zones" to "Zones",
+            "zones_new_body" to "The zones below yours are full. Yours fills up towards the next " +
+                "one.",
+            "zones_new_heading" to "The new zone bar",
+            "zones_new_note" to "You can change all of it later in Home\u00A0›\u00A0Style.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

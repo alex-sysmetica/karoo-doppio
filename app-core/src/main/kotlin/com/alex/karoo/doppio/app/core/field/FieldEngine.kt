@@ -206,7 +206,7 @@ class FieldEngine(
      */
     fun zoneBar(shot: BarShot): FieldPlan = call {
         val box = BarBox(0.0, 0.0, shot.w.toDouble(), shot.h.toDouble())
-        val bar = ZoneBar(shot.kind, shot.of, shot.now, average = null)
+        val bar = ZoneBar(shot.kind, shot.of, shot.now, average = null, through = shot.through)
         val ops = BarDrawing.ops(box, bar, shot.style, le)
         FieldPlan(shot.w, shot.h, ops, FitInfo.NONE, headerBandPx = 0)
     }

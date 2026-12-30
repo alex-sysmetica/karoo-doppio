@@ -8,10 +8,12 @@ import com.alex.karoo.doppio.ui.Callout
 import com.alex.karoo.doppio.ui.Card
 import com.alex.karoo.doppio.ui.Chip
 import com.alex.karoo.doppio.ui.ChipBand
+import com.alex.karoo.doppio.ui.Divider
 import com.alex.karoo.doppio.ui.Dots
 import com.alex.karoo.doppio.ui.Element
 import com.alex.karoo.doppio.ui.KeyTabs
 import com.alex.karoo.doppio.ui.Link
+import com.alex.karoo.doppio.ui.MarkText
 import com.alex.karoo.doppio.ui.Option
 import com.alex.karoo.doppio.ui.OptionGroup
 import com.alex.karoo.doppio.ui.Panel
@@ -78,7 +80,7 @@ class ElementViewFactory {
     }
 
     companion object {
-        /** A registry with the views of the kit's 23 element types. */
+        /** A registry with the views of the kit's 24 element types. */
         fun withKitViews(): ElementViewFactory = ElementViewFactory().apply {
             register(TitleBar::class.java) { c, _ -> TitleBarView(c) }
             register(Pill::class.java) { c, _ -> PillView(c) }
@@ -94,12 +96,14 @@ class ElementViewFactory {
             register(Segmented::class.java) { c, _ -> SegmentedView(c) }
             register(OptionGroup::class.java) { c, _ -> OptionGroupView(c) }
             register(ChipBand::class.java) { c, _ -> ChipBandView(c) }
+            register(Divider::class.java) { c, _ -> DividerView(c) }
             register(Chip::class.java) { c, _ -> ChipView(c) }
             register(Swatch::class.java) { c, _ -> SwatchView(c) }
             register(Panel::class.java) { c, f -> PanelView(c, f) }
             register(Tape::class.java) { c, _ -> TapeView(c) }
             register(Callout::class.java) { c, _ -> CalloutView(c) }
             register(Step::class.java) { c, _ -> StepView(c) }
+            register(MarkText::class.java) { c, _ -> MarkTextView(c) }
             register(Card::class.java) { c, _ -> CardView(c) }
             register(Qr::class.java) { c, _ -> QrView(c) }
             register(Link::class.java) { c, _ -> LinkView(c) }
@@ -152,6 +156,12 @@ abstract class ElementView<E : Element>(context: Context) : FrameLayout(context)
      * [SkipPill] with its `touch`. The host reads it for a press on the whole view.
      */
     open val reach: Rect = Rect()
+
+    /**
+     * Whether this view draws itself anew many times a second, for as long as it can be seen: an
+     * example on a ride. The blurred edges of a page follow it only where they are over it.
+     */
+    open val rides: Boolean get() = false
 
     /**
      * The corner radius of the card this view draws, in px, or `null` for a view that reports

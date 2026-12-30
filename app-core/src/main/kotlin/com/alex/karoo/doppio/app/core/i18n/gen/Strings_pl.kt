@@ -53,6 +53,11 @@ object StringsPl : Strings {
             "baseline_second_in_colour" to "W linii, druga w kolorze",
             "battery" to "Bateria",
             "battery_left" to "Czas baterii",
+            "bell_new_body" to "W 1.0.0 dawał dwa krótkie sygnały. Teraz gra trzy nuty, coraz " +
+                "wyższe.",
+            "bell_new_heading" to "Dzwonek pod palcem",
+            "bell_new_line" to "Osiem poziomów głośności",
+            "bell_new_note" to "Otwórz pole, potem Po dotknięciu.",
             "below_name" to "Pod nazwą",
             "blend_n" to "Blend {0}",
             "blends_card_label" to "{0} i {1}. {2}",
@@ -105,6 +110,11 @@ object StringsPl : Strings {
             "contrib_step_1" to "Bug albo pomysł? Otwórz issue: co widzisz albo czego ci brakuje.",
             "contrib_step_2" to "Masz poprawkę? Wyślij pull request do main.",
             "control_center" to "Centrum sterowania",
+            "custom_new_body" to "Wszystkie twoje pola mają wspólny styl. Teraz każde może mieć " +
+                "własny.",
+            "custom_new_heading" to "Wyróżnij jedno pole",
+            "custom_new_note" to "Otwórz pole, potem Styl. Pola z własnym stylem poznasz po " +
+                "etykiecie.",
             "custom_style" to "Własny styl",
             "delete" to "Usuń",
             "delete_field" to "Usuń pole",
@@ -158,6 +168,11 @@ object StringsPl : Strings {
             "done_heading" to "Teraz na stronę jazdy",
             "doppio" to "Doppio",
             "drain" to "Zużycie",
+            "drawer_new_body" to "Twoje pola działają już w wysuwanych panelach podjazdu i " +
+                "okrążenia. Trio też.",
+            "drawer_new_heading" to "Jest miejsce w panelu",
+            "drawer_new_white" to "Białe w edytorze Karoo",
+            "drawer_new_white_help" to "Podczas jazdy pole przybiera kolor panelu.",
             "elevation" to "Wysokość",
             "empty" to "Pusta",
             "empty_cup" to "Pusta filiżanka",
@@ -408,6 +423,13 @@ object StringsPl : Strings {
                 "Blendy firmowe. Zobacz wszystkie wersje",
             "release_1_0_0_tag" to "• Foundation",
             "release_1_0_0_tagline" to "Foundation",
+            "release_1_1_0_card_item_2" to "Nowe: tętno, moc i Trio",
+            "release_1_1_0_card_label" to "Wersja {0}. Pola, które zmieniają się same. Nowe: " +
+                "tętno, moc i Trio. Zobacz wszystkie wersje",
+            "release_1_1_0_card_label_new" to "Wersja {0}, nowa. Pola, które zmieniają się same. " +
+                "Nowe: tętno, moc i Trio. Zobacz wszystkie wersje",
+            "release_1_1_0_tag" to "• Mechanic notes",
+            "release_1_1_0_tagline" to "Mechanic notes",
             "ride_time" to "Czas jazdy",
             "row_house_blend" to "Blend firmowy",
             "row_house_trio" to "Blend firmowy",
@@ -512,6 +534,10 @@ object StringsPl : Strings {
             "special_zone_values" to "Średnia, strefy",
             "specials_intro" to "Cała piątka jest twoja. Do każdej wybierz pole i ustaw je po " +
                 "swojemu.",
+            "specials_new_body" to "Pięć dodatkowych pól, które potrafią więcej niż blend. A " +
+                "blendów zmieści się teraz piętnaście, nie dziesięć.",
+            "specials_new_heading" to "Dziś polecamy",
+            "specials_new_note" to "Znajdziesz je tutaj: Start\u00A0›\u00A0Pola\u00A0specialty.",
             "specialty_cup" to "Kubek specialty",
             "specialty_fields" to "Pola specialty",
             "specialty_n" to "Specialty {0}",
@@ -558,6 +584,11 @@ object StringsPl : Strings {
             "style_zone_tint_help" to "Noś swój kolor albo wtop się w drugą wartość.",
             "sunrise" to "Wschód słońca",
             "sunset" to "Zachód słońca",
+            "switch_new_body" to "Podjazd czy zjazd, zachód czy wschód słońca: pole pokazuje to, " +
+                "co się teraz liczy.",
+            "switch_new_heading" to "Zmienia się samo",
+            "switch_new_note" to "Niektóre blendy firmowe już to potrafią. Na listach szukaj tej " +
+                "etykiety:",
             "tap_beep" to "Sygnał",
             "tap_beep_shot_help" to "Krótki sygnał mówi, że wszystko jest zapisane.",
             "tap_beep_video_help" to "Krótki sygnał na początku i po zapisaniu.",
@@ -576,6 +607,13 @@ object StringsPl : Strings {
                 "zgodę na przechwytywanie ekranu.",
             "tap_needs_ok" to "Potrzebna zgoda",
             "tap_needs_ok_help" to "Android zapytał, a odpowiedź to Anuluj. Dotknij, aby zezwolić.",
+            "tap_new_body" to "Teraz jedno dotknięcie pola i masz stronę jazdy na zdjęciu lub " +
+                "wideo.",
+            "tap_new_heading" to "Uchwyć chwilę",
+            "tap_new_note" to "Otwórz pole, potem Po dotknięciu. Karoo zapyta o zgodę raz na " +
+                "jazdę.",
+            "tap_new_shot" to "W folderze Pictures/Doppio",
+            "tap_new_video" to "Do 60\u00A0s, folder Movies/Doppio",
             "tap_none" to "Brak",
             "tap_open_blend" to "Otwórz to pole",
             "tap_open_fields" to "Otwórz wszystkie pola",
@@ -644,6 +682,13 @@ object StringsPl : Strings {
             "ukrainian" to "Ukraiński",
             "update_action" to "Zobacz",
             "update_header" to "Jest aktualizacja",
+            "update_heading" to "Witaj w nowej wersji",
+            "update_item_fixes" to "Błędy naprawione, lada wytarta",
+            "update_item_settings" to "Nowy wygląd stref, ciemny motyw, nowy ton i dwa nowe języki",
+            "update_item_specials" to "Nowe pola specialty: tętno, moc i Trio",
+            "update_item_switch" to "Pola, które zmieniają się same",
+            "update_item_tap" to "Nowy dzwonek oraz zrzuty ekranu i wideo jednym dotknięciem",
+            "update_notes" to "{0} • Mechanic notes",
             "update_notices" to "Powiadomienia",
             "update_text" to "Masz wersję {0}. Dotknij Zobacz, aby przejść do nowej.",
             "use_shared_style" to "Użyj stylu domyślnego",
@@ -656,6 +701,7 @@ object StringsPl : Strings {
             "voice_later" to "Zmienisz to potem: Ustawienia\u00A0› Ułatwienia\u00A0dostępu.",
             "voice_mechanic" to "Mechanik",
             "voice_new" to "Nowość w {0}",
+            "voice_new_desc" to "Oba brzmią lepiej niż wersja 1.0.0",
             "voice_row" to "Jak mówi Doppio",
             "w_kg" to "W/kg",
             "welcome_body" to "Od kolarzy z Karoo dla kolarzy z Karoo. Ustawisz, zanim wystygnie " +
@@ -678,6 +724,10 @@ object StringsPl : Strings {
             "zone_number_colour" to "Kolor numerów",
             "zone_tint" to "Zabarwienie stref",
             "zones" to "Strefy",
+            "zones_new_body" to "Niższe strefy są pełne. Im więcej z siebie dajesz, tym " +
+                "pełniejsza twoja.",
+            "zones_new_heading" to "Ile do następnej strefy?",
+            "zones_new_note" to "To wszystko zmienisz potem: Start\u00A0›\u00A0Styl.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

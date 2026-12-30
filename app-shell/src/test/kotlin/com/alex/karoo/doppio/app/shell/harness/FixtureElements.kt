@@ -26,12 +26,15 @@ import com.alex.karoo.doppio.ui.Card
 import com.alex.karoo.doppio.ui.CardKind
 import com.alex.karoo.doppio.ui.Chip
 import com.alex.karoo.doppio.ui.ChipBand
+import com.alex.karoo.doppio.ui.Divider
 import com.alex.karoo.doppio.ui.Dots
 import com.alex.karoo.doppio.ui.Element
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.KeyTabs
 import com.alex.karoo.doppio.ui.Link
 import com.alex.karoo.doppio.ui.MarkIds
+import com.alex.karoo.doppio.ui.MarkLook
+import com.alex.karoo.doppio.ui.MarkText
 import com.alex.karoo.doppio.ui.Option
 import com.alex.karoo.doppio.ui.OptionGroup
 import com.alex.karoo.doppio.ui.OptionVariant
@@ -124,6 +127,11 @@ private fun ScreenLine.toElement(e: ElementLine, ctx: BuildCtx): Element {
         "step" -> Step(
             id, rect, e.fixed, e.text.first().toInt(), e.picture?.ref(), e.text.drop(1), spoken,
         )
+        "mark.list", "mark.alone", "mark.tag" -> MarkText(
+            id, rect, e.fixed, mark = MarkIds.TICK,
+            look = MarkLook.valueOf(e.type.substringAfter('.').uppercase()), lines = e.text,
+            spoken = spoken,
+        )
         "hint", "news" -> Card(
             id, rect, e.fixed, if (e.type == "hint") CardKind.HINT else CardKind.NEWS,
             title = parts.title, lines = parts.lines, version = parts.version,
@@ -198,6 +206,7 @@ private fun ScreenLine.toElement(e: ElementLine, ctx: BuildCtx): Element {
         )
         "group" -> OptionGroup(id, rect, e.fixed, spoken)
         "chips" -> ChipBand(id, rect, e.fixed, spoken)
+        "divider" -> Divider(id, rect, e.fixed, spoken)
         "chip", "chip.x" -> {
             val stripX = e.stripX ?: error("$where.${id.id} has no stripX")
             Chip(

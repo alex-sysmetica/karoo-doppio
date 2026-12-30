@@ -8,9 +8,10 @@ import com.alex.karoo.doppio.app.core.model.StringId
 
 /**
  * One release note: the version name, the ids of its texts, its picture. [tagline]: the heading
- * of the release block. [tag]: the tag line of the news card. [bullets]: the release block's
- * text. [cardItems]: the items the news card lists. [cardSpoken], [cardSpokenNew]: the card's
- * spoken templates, read and unread.
+ * of the release block. [tag]: the tag line of the news card. [bullets]: what the release block
+ * lists; one text can hold several, each on a line of its own. [cardItems]: the items the news
+ * card lists. [cardSpoken], [cardSpokenNew]: the card's spoken templates, read and unread.
+ * [pictureH]: the height the picture was drawn with, so that it shows whole.
  */
 data class Release(
     val version: String,
@@ -21,6 +22,7 @@ data class Release(
     val cardSpoken: StringId,
     val cardSpokenNew: StringId,
     val picture: PictureId,
+    val pictureH: Int,
 )
 
 /** The release notes, newest first. */

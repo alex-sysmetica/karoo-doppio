@@ -53,6 +53,11 @@ object StringsDe : Strings {
             "baseline_second_in_colour" to "Daneben, zweiter farbig",
             "battery" to "Akku",
             "battery_left" to "Akku-Restzeit",
+            "bell_new_body" to "In 1.0.0 piepte es zweimal kurz. Jetzt klettern drei Töne nach " +
+                "oben.",
+            "bell_new_heading" to "Tippen, und es klingelt",
+            "bell_new_line" to "Acht Stufen, von leise bis laut",
+            "bell_new_note" to "Öffne ein Feld, dann Beim Antippen.",
             "below_name" to "Unter dem Namen",
             "blend_n" to "Blend {0}",
             "blends_card_label" to "{0} mit {1}. {2}",
@@ -106,6 +111,11 @@ object StringsDe : Strings {
             "contrib_step_1" to "Bug oder Idee? Öffne ein Issue: Was ist passiert oder was fehlt?",
             "contrib_step_2" to "Hast du einen Fix? Schick einen Pull Request gegen main.",
             "control_center" to "Kontrollzentrum",
+            "custom_new_body" to "Alle Felder teilen sich einen Stil. Jetzt kann jedes auch " +
+                "seinen eigenen haben.",
+            "custom_new_heading" to "Lass ein Feld auffallen",
+            "custom_new_note" to "Öffne ein Feld, dann Stil. Felder mit eigenem Stil haben " +
+                "dieses Zeichen.",
             "custom_style" to "Eigener Stil",
             "delete" to "Löschen",
             "delete_field" to "Feld löschen",
@@ -159,6 +169,11 @@ object StringsDe : Strings {
             "done_heading" to "Ab auf die Datenseite",
             "doppio" to "Doppio",
             "drain" to "Verbrauch",
+            "drawer_new_body" to "Climber- und Runden-Fenster zeigen jetzt auch deine Felder, " +
+                "sogar ein Trio.",
+            "drawer_new_heading" to "Fensterplätze frei",
+            "drawer_new_white" to "Im Karoo-Editor weiß",
+            "drawer_new_white_help" to "Unterwegs nimmt das Feld die Farbe des Fensters an.",
             "elevation" to "Höhe",
             "empty" to "Leer",
             "empty_cup" to "Leere Tasse",
@@ -411,6 +426,13 @@ object StringsDe : Strings {
                 "Haus-Blends. Alle Updates ansehen",
             "release_1_0_0_tag" to "• Foundation",
             "release_1_0_0_tagline" to "Foundation",
+            "release_1_1_0_card_item_2" to "Neu: Herzfrequenz, Leistung, Trio",
+            "release_1_1_0_card_label" to "Version {0}. Felder, die von selbst wechseln. Neu: " +
+                "Herzfrequenz, Leistung, Trio. Alle Updates ansehen",
+            "release_1_1_0_card_label_new" to "Version {0}, neu. Felder, die von selbst " +
+                "wechseln. Neu: Herzfrequenz, Leistung, Trio. Alle Updates ansehen",
+            "release_1_1_0_tag" to "• Mechanic notes",
+            "release_1_1_0_tagline" to "Mechanic notes",
             "ride_time" to "Fahrzeit",
             "row_house_blend" to "Haus-Blend",
             "row_house_trio" to "Haus-Blend",
@@ -515,6 +537,10 @@ object StringsDe : Strings {
             "special_zone_values" to "Schnitt, Zonen",
             "specials_intro" to "Alle fünf gehören dir. Such für jede ein Feld aus und mach es " +
                 "zu deinem.",
+            "specials_new_body" to "Fünf Extrafelder, die mehr können als ein Blend. Und jetzt " +
+                "ist Platz für fünfzehn Blends, nicht nur für zehn.",
+            "specials_new_heading" to "Heute auf der Karte",
+            "specials_new_note" to "Du findest sie hier: Start\u00A0›\u00A0Specialty-Felder.",
             "specialty_cup" to "Specialty-Tasse",
             "specialty_fields" to "Specialty-Felder",
             "specialty_n" to "Specialty {0}",
@@ -560,6 +586,11 @@ object StringsDe : Strings {
             "style_zone_tint_help" to "Trag deine Farbe, oder schwimm mit dem zweiten Wert mit.",
             "sunrise" to "Sonnenaufgang",
             "sunset" to "Sonnenuntergang",
+            "switch_new_body" to "Anstieg oder Abfahrt, Sonnenuntergang oder Sonnenaufgang: Das " +
+                "Feld zeigt, was gerade zählt.",
+            "switch_new_heading" to "Es wechselt von selbst",
+            "switch_new_note" to "Einige Haus-Blends können das schon. Achte in den Listen auf " +
+                "dieses Zeichen:",
             "tap_beep" to "Signalton",
             "tap_beep_shot_help" to "Ein kurzer Ton sagt dir, dass alles gespeichert ist.",
             "tap_beep_video_help" to "Ein kurzer Ton beim Start und beim Speichern.",
@@ -579,6 +610,13 @@ object StringsDe : Strings {
             "tap_needs_ok" to "Braucht dein OK",
             "tap_needs_ok_help" to "Android hat gefragt, die Antwort war Abbrechen. Tippe hier, " +
                 "um es zu erlauben.",
+            "tap_new_body" to "Deine Datenseite als Bild oder Video: Jetzt genügt ein Tippen " +
+                "aufs Feld.",
+            "tap_new_heading" to "Halt den Moment fest",
+            "tap_new_note" to "Öffne ein Feld, dann Beim Antippen. Einmal pro Fahrt braucht es " +
+                "dein OK.",
+            "tap_new_shot" to "In Pictures/Doppio",
+            "tap_new_video" to "Bis zu 60\u00A0s, in Movies/Doppio",
             "tap_none" to "Keine",
             "tap_open_blend" to "Dieses Feld öffnen",
             "tap_open_fields" to "Alle Felder öffnen",
@@ -647,6 +685,14 @@ object StringsDe : Strings {
             "ukrainian" to "Ukrainisch",
             "update_action" to "Ansehen",
             "update_header" to "Update verfügbar",
+            "update_heading" to "Willkommen zum Update",
+            "update_item_fixes" to "Fehler behoben, Tresen gewischt",
+            "update_item_settings" to "Neuer Look für Zonen, dunkle App, neue Art zu reden, zwei " +
+                "neue Sprachen",
+            "update_item_specials" to "Neue Specialty-Felder: Herzfrequenz, Leistung und Trio",
+            "update_item_switch" to "Felder, die von selbst wechseln",
+            "update_item_tap" to "Neue Klingel, dazu Screenshots und Videos per Antippen",
+            "update_notes" to "{0} • Mechanic notes",
             "update_notices" to "Update-Hinweise",
             "update_text" to "Version {0} ist installiert. Tipp auf „Ansehen“ für die neue.",
             "use_shared_style" to "Standardstil verwenden",
@@ -659,6 +705,7 @@ object StringsDe : Strings {
             "voice_later" to "Später ändern: Einstellungen\u00A0› Bedienungshilfen.",
             "voice_mechanic" to "Mechaniker",
             "voice_new" to "Neu in {0}",
+            "voice_new_desc" to "Beide lesen sich besser als 1.0.0",
             "voice_row" to "So redet Doppio",
             "w_kg" to "W/kg",
             "welcome_body" to "Von Karoo-Fans gebaut, damit deiner noch mehr kann. " +
@@ -681,6 +728,10 @@ object StringsDe : Strings {
             "zone_number_colour" to "Farbe der Nummern",
             "zone_tint" to "Zonentönung",
             "zones" to "Zonen",
+            "zones_new_body" to "Die Zonen unter deiner sind voll. Je mehr du gibst, desto " +
+                "voller wird deine.",
+            "zones_new_heading" to "Wie voll ist deine Zone?",
+            "zones_new_note" to "Du kannst alles später ändern: Start\u00A0›\u00A0Stil.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

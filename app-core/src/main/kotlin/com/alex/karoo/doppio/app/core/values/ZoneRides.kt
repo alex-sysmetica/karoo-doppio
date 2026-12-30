@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.core.values
 
+import com.alex.karoo.doppio.app.core.field.BarShot
 import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.Second
@@ -49,12 +50,18 @@ object ZoneRides {
     /** [field], an example of such a field, as it is at [step] of its ride. */
     fun at(field: FieldContent.Values, step: RideStep): FieldContent.Values {
         val bar = requireNotNull(field.bar) { "ZoneRides: a field without a zone bar" }
-        val tenth = (step.through * 10).toInt().coerceAtMost(9)
         return field.copy(
             main = MainText.Text(step.number.toString(), live = true),
-            bar = bar.copy(now = ZoneSpot(step.n, tenth), through = step.through),
+            bar = bar.copy(now = spotOf(step), through = step.through),
         )
     }
+
+    /** [bar], a zone bar alone, as it is at [step] of its ride (KE-214). */
+    fun at(bar: BarShot, step: RideStep): BarShot =
+        bar.copy(now = spotOf(step), through = step.through)
+
+    private fun spotOf(step: RideStep) =
+        ZoneSpot(step.n, (step.through * 10).toInt().coerceAtMost(9))
 
     /**
      * [field], an example with a zone as its second value or with a bar of its zones, as it is in

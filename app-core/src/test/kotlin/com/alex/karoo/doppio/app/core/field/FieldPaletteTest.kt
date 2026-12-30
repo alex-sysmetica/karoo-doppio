@@ -151,7 +151,7 @@ class FieldPaletteTest {
     /**
      * Dark in both themes: by day a field has the colours of the night there. The grey alone has the
      * hue of the drawer. It reads there nearly as well as the night's on black, 9.7:1, and is still
-     * a grey beside the white value.
+     * a grey beside the white value. What is behind the field is the drawer's ground (KE-214).
      */
     @Test
     fun inADrawerAFieldHasTheColoursOfTheDarkTheme() {
@@ -165,7 +165,11 @@ class FieldPaletteTest {
                 val expected = dark.mapValues { (role, hex) ->
                     val isGrey = role == ColourRole.UnsetInk ||
                         role == ColourRole.Secondary && highlight == Highlight.MAIN
-                    if (isGrey) grey else hex
+                    when {
+                        isGrey -> grey
+                        role == ColourRole.Cell -> drawer.ground
+                        else -> hex
+                    }
                 }
                 assertEquals("$theme $ground", expected, plainHex(drawn))
                 assertEquals(9.1, contrast(argb(grey), argb(drawer.ground)), 0.3)

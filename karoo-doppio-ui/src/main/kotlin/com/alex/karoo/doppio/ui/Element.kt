@@ -460,6 +460,16 @@ data class OptionGroup(
     override fun at(rect: RectPx): Element = copy(rect = rect)
 }
 
+/** A line across the page between two parts of it, as high as its rect. Not a stop (KE-197). */
+data class Divider(
+    override val id: ElementId,
+    override val rect: RectPx,
+    override val fixed: Boolean = false,
+    override val spoken: Spoken? = null,
+) : Element {
+    override fun at(rect: RectPx): Element = copy(rect = rect)
+}
+
 /** The band behind the category chips of a picker. Not a stop. */
 data class ChipBand(
     override val id: ElementId,
@@ -596,6 +606,37 @@ data class Step(
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)
 }
+
+/**
+ * A mark of the kit with a text after it, or alone (KE-214): a line of a list, the arrows between
+ * two things, or a [Tag] on its own. [lines]: split in [TextStyle.BODY]; a tag has one, in
+ * [Tag.STYLE], and an arrow none. [colour]: a tag's own, `null` for the accent colour.
+ */
+data class MarkText(
+    override val id: ElementId,
+    override val rect: RectPx,
+    override val fixed: Boolean = false,
+    val mark: MarkId,
+    val look: MarkLook,
+    val lines: List<String> = emptyList(),
+    val colour: ColourRef? = null,
+    override val spoken: Spoken? = null,
+) : Element {
+    override fun at(rect: RectPx): Element = copy(rect = rect)
+
+    companion object {
+        /** The disc in front of a line of a list, and where the line's text starts. */
+        const val DISC = 28.0
+        const val TEXT_X = DISC + 14
+    }
+}
+
+/**
+ * How a [MarkText] looks, its mark in the accent colour: [LIST] on a disc before the first of the
+ * lines, [ALONE] in the middle of its rect, [TAG] in the outline of a tag, which can have a colour
+ * of its own.
+ */
+enum class MarkLook { LIST, ALONE, TAG }
 
 /**
  * A card on a home page: the hint card or the news card. A stop. [title]: a hint card's title

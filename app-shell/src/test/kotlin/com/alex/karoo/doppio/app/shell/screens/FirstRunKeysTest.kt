@@ -11,6 +11,7 @@ import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.FieldProbe
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.UpdatePages
 import com.alex.karoo.doppio.app.shell.UiState
 import com.alex.karoo.doppio.app.shell.blocks.NEXT
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
@@ -91,10 +92,24 @@ class FirstRunKeysTest {
             assertTrue(run.editor.ui.state.introDone)
             assertTrue(run.editor.ui.state.kitSeen)
             assertTrue("the voice is asked once", run.editor.ui.state.voiceAsked)
-            assertTrue("the night is asked once", run.editor.ui.state.nightAsked)
+            assertEquals(UpdatePages.VERSION, run.editor.ui.state.updateSeen)
             assertEquals("Automatic stays", NightMode.AUTO, run.editor.ui.app.nightMode)
             assertFalse("Barista stays", run.editor.ui.app.mechanicTexts)
         }
+    }
+
+    /** The pages after an update, by ● alone: all, then Home as the whole stack (KE-214). */
+    @Test
+    fun selectAloneGoesThroughThePagesAfterAnUpdateAndChangesNoChoice() {
+        val run = run(BASELINE, ScreenId.UPDATE_NEW)
+        val app = run.editor.ui.app
+        assertEquals(UpdatePages.ALL + ScreenId.HOME, run.selectTo(ScreenId.HOME))
+        assertEquals("Home is the whole stack", listOf(ScreenId.HOME), run.stack)
+        assertEquals("every choice stays the rider's", BASELINE, run.editor.ui.style)
+        assertEquals(app, run.editor.ui.app)
+        assertEquals(StateJson.FRESH.specials, run.editor.ui.specials)
+        assertEquals(UpdatePages.VERSION, run.editor.ui.state.updateSeen)
+        assertTrue("the voice is not asked again", run.editor.ui.state.voiceAsked)
     }
 
     /** The language in effect is stored as the picked one, as Next does by a tap. */

@@ -169,8 +169,9 @@ object Migrations {
      * Baseline too, where there was no room for its bars. All Blends take the look most fields with
      * a zone have, and every other field with one keeps its look as its own. With as many of each
      * it is the bar, then Tenths ([LOOKS]). A specialty field counts as one, and has the look of
-     * its first card with a zone for all its cards. A rider without any zone gets Text, as a zone
-     * picked before the step started. The old keys go in the same write, and are never reused.
+     * its first card with a zone for all its cards. So a rider without any zone gets the bar, as a
+     * new install does (KE-214): no field of theirs changes by it. The old keys go in the same
+     * write, and are never reused.
      *
      * An empty file is a new install: it stays empty, and Zone look starts at its default. In any
      * other the style gets the look also where it is the default, as it says that the step has run:
@@ -193,7 +194,7 @@ object Migrations {
             SettingsCodec.specialSlots.map { SettingsCodec.specialKey(it) }
         val records = places.mapNotNull { key -> record(key)?.let { key to it } }
         val looks = records.mapNotNull { (_, old) -> lookOf(old) }
-        val most = if (looks.isEmpty()) TEXT else LOOKS.maxBy { look -> looks.count { it == look } }
+        val most = LOOKS.maxBy { look -> looks.count { it == look } }
 
         val moved = LinkedHashMap<String, String>()
         for ((key, old) in records) {

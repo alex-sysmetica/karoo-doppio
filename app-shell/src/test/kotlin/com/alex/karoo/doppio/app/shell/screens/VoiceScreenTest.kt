@@ -50,7 +50,7 @@ class VoiceScreenTest {
         val voices = checkNotNull(StringTables.voices(EN))
         for (mechanic in listOf(false, true)) {
             for (screen in PAGES) {
-                val (frame, _) = page(screen, mechanic)
+                val (frame, _) = page(screen, mechanic = mechanic)
                 for ((id, table) in listOf("cafe" to voices.cafe, "mechanic" to voices.mechanic)) {
                     val quoted = VoiceScreen.EXAMPLES.map { "“${table[it]}”" }
                     assertEquals(quoted, frame.card(id).examples.map { it.joinToString(" ") })
@@ -66,7 +66,7 @@ class VoiceScreenTest {
     fun theVoiceInUseIsTickedAndTheFocusStartsOnIt() {
         for (mechanic in listOf(false, true)) {
             for (screen in PAGES) {
-                val (frame, _) = page(screen, mechanic)
+                val (frame, _) = page(screen, mechanic = mechanic)
                 val on = if (mechanic) "mechanic" else "cafe"
                 val off = if (mechanic) "cafe" else "mechanic"
                 assertTrue(frame.card(on).selected)
@@ -109,10 +109,13 @@ class VoiceScreenTest {
         assertTrue(ctx.stored.state.voiceAsked)
     }
 
-    /** No dots, no Skip, no back pill: an eyebrow with the version, and Home. */
+    /**
+     * Alone, for a rider whose language got both voices later: an eyebrow with the version, no
+     * Skip, no back pill, and Home.
+     */
     @Test
-    fun thePageAfterAnUpdateStandsAloneAndGoesHome() {
-        val (frame, ctx) = page(ScreenId.VOICE_NEW)
+    fun aRiderWhoWentThroughTheUpdateGoesHomeFromIt() {
+        val (frame, ctx) = page(ScreenId.VOICE_NEW, "updated")
         assertEquals(listOf("New in ${ctx.env.versionName}"), (frame.element("step") as Text).lines)
         assertTrue(frame.elements.none { it is Dots || it is VersionLabel })
         assertTrue(frame.elements.none { it.id.id in setOf("skip", "back") })
@@ -124,15 +127,47 @@ class VoiceScreenTest {
         assertTrue(ctx.stored.state.voiceAsked)
     }
 
-    /** After Light or dark app? the page has that one under it, so it has a back pill (KE-176). */
+    /**
+     * The examples take as many lines in one card as in the other, on the recorded widths of every
+     * language and in both voices (KE-214).
+     */
     @Test
-    fun afterTheNightPageItGoesBackToIt() {
-        val editor = FakeEditor(ScreenFixtures.line(EN, "voiceNew__fresh").ui)
+    fun theCardsAreInBalanceInEveryLanguage() {
+        for (lang in ScreenFixtures.langs) {
+            for (screen in PAGES) for (state in listOf("fresh", "mechanic")) {
+                val line = ScreenFixtures.line(lang, "${screen.id}__$state")
+                val frame = VoiceScreen.build(line.ctx())
+                val cards = listOf("cafe", "mechanic").map { id ->
+                    frame.card(id).examples.map { it.size }
+                }
+                assertEquals(line.where, cards[0], cards[1])
+            }
+        }
+    }
+
+    /** A rider who knows 1.0.0 reads that both got better; a new one, and Settings, do not. */
+    @Test
+    fun onlyThePageAfterTheUpdateComparesWithTheFirstVersion() {
+        fun desc(screen: ScreenId, state: String = "fresh") =
+            (page(screen, state).first.element("desc") as Text).lines.joinToString(" ")
+        assertEquals("Both read better than version 1.0.0", desc(ScreenId.VOICE_NEW))
+        val same = "Same app, two ways of saying it."
+        assertEquals(same, desc(ScreenId.VOICE))
+        assertEquals(same, desc(ScreenId.VOICE_SET))
+        assertEquals("alone, with a later version", same, desc(ScreenId.VOICE_NEW, "updated"))
+    }
+
+    /** Among the pages after the update it goes on to the languages, and back a page. */
+    @Test
+    fun amongThePagesAfterTheUpdateItGoesOn() {
         val line = ScreenFixtures.line(EN, "voiceNew__fresh")
+        val editor = FakeEditor(line.ui)
         val ctx = HomeFieldChecks.measuredByLength(line.ctx(editor, root = false), PX)
         val frame = VoiceScreen.build(ctx)
         assertEquals(MarkIds.BACK, (frame.element("back") as Pill).icon)
-        assertEquals(Outcome(reset = Route(ScreenId.HOME)), frame.stop("next").press(ctx))
+        assertEquals(PillTone.ACTION, (frame.element("next") as Pill).tone)
+        assertEquals(Outcome(go = Route(ScreenId.LANG_NEW)), frame.stop("next").press(ctx))
+        assertTrue(ctx.stored.state.voiceAsked)
     }
 
     /**
@@ -191,7 +226,7 @@ class VoiceScreenTest {
     @Test
     fun theRowIsFirstOnAccessibilityInALanguageWithBothVoicesOnly() {
         for ((mechanic, name) in listOf(false to "Barista", true to "Mechanic")) {
-            val ctx = ctx(ScreenId.ACCESSIBILITY, mechanic)
+            val ctx = ctx(ScreenId.ACCESSIBILITY, mechanic = mechanic)
             val frame = AccessibilityScreen.build(ctx)
             assertEquals("rVoice", frame.stops.first().id.id)
             val row = frame.element("rVoice") as Row
@@ -215,15 +250,18 @@ class VoiceScreenTest {
 
     private fun page(
         screen: ScreenId,
+        state: String = "fresh",
         mechanic: Boolean = false,
     ): Pair<ScreenFrame<BuildCtx>, BuildCtx> {
-        val ctx = ctx(screen, mechanic)
+        val ctx = ctx(screen, state, mechanic)
         return VoiceScreen.build(ctx) to ctx
     }
 
-    /** A fresh install's context on [screen] in English, widths by length. */
-    private fun ctx(screen: ScreenId, mechanic: Boolean = false): BuildCtx {
-        val line = ScreenFixtures.line(EN, "${screen.id}__fresh")
+    /** The context of [state] on [screen] in English, widths by length. */
+    private fun ctx(
+        screen: ScreenId, state: String = "fresh", mechanic: Boolean = false,
+    ): BuildCtx {
+        val line = ScreenFixtures.line(EN, "${screen.id}__$state")
         val editor = FakeEditor(line.ui.copy(app = line.ui.app.copy(mechanicTexts = mechanic)))
         return HomeFieldChecks.measuredByLength(line.ctx(editor), PX)
     }

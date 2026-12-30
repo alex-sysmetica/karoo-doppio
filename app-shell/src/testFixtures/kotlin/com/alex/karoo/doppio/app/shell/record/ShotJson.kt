@@ -5,6 +5,7 @@ import com.alex.karoo.doppio.app.core.field.FieldExtra
 import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.FieldStyle
+import com.alex.karoo.doppio.app.core.field.Ground
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.NameProbe
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
@@ -12,7 +13,7 @@ import com.alex.karoo.doppio.app.core.field.RowSign
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.SecondaryRules
 import com.alex.karoo.doppio.app.core.field.TapIcon
-import com.alex.karoo.doppio.app.core.field.TapIconColour
+import com.alex.karoo.doppio.app.core.field.TapSign
 import com.alex.karoo.doppio.app.core.field.ZoneBar
 import com.alex.karoo.doppio.app.core.field.ZoneSpot
 import com.alex.karoo.doppio.app.core.model.ColourId
@@ -47,6 +48,7 @@ object ShotJson {
         shot.tapIcon?.let {
             put("tapIcon", it.id.value)
             put("tapIconColour", it.colour.written)
+            if (it.sign != TapSign.NONE) put("tapSign", it.sign.written)
         }
         shot.card?.let { put("card", it) }
     }
@@ -60,7 +62,10 @@ object ShotJson {
             extra = orNull("extra")?.let(::extra),
             emptyWords = textOrNull("emptyWords"),
             tapIcon = textOrNull("tapIcon")
-                ?.let { TapIcon(IconId(it), enumOf<TapIconColour>(text("tapIconColour"))) },
+                ?.let {
+                    val sign = textOrNull("tapSign")?.let { s -> enumOf<TapSign>(s) }
+                    TapIcon(IconId(it), enumOf(text("tapIconColour")), sign ?: TapSign.NONE)
+                },
             card = orNull("card")?.jsonPrimitive?.int,
         )
     }
@@ -296,6 +301,7 @@ object ShotJson {
         put("zoneTint", p.zoneTint.written)
         put("mainTone", p.mainTone.written)
         if (!p.lastZones) put("lastZones", false)
+        if (p.ground != Ground.PAGE) put("ground", p.ground.written)
     }
 
     private fun palette(o: JsonObject) = PaletteSpec(
@@ -306,6 +312,7 @@ object ShotJson {
         zoneTint = enumOf(o.text("zoneTint")),
         mainTone = enumOf(o.text("mainTone")),
         lastZones = "lastZones" !in o,
+        ground = o.textOrNull("ground")?.let { enumOf<Ground>(it) } ?: Ground.PAGE,
     )
 
     private fun extra(e: FieldExtra) = buildJsonObject {

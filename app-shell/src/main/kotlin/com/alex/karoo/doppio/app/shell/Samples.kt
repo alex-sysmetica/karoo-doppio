@@ -183,6 +183,16 @@ object Samples {
     )
 
     /**
+     * A Blend's field of [config] with its samples, whatever the rider's fields are (KE-214): in
+     * the style the page is about, or with a style of its [own] over it.
+     */
+    fun ofPair(ctx: BuildCtx, config: FieldConfig, own: StylePatch? = null): FieldShot {
+        val style = ctx.style.withOwn(own)
+        val content = FieldAssembler.sample(Slot(1), config, assemble(ctx), style.zoneLook)
+        return shot(ctx, content, style)
+    }
+
+    /**
      * One example field of the design. [patch] forces style values; everything it does not name
      * follows the style the page is about ([BuildCtx.style]), the look of a zone too.
      */
@@ -215,8 +225,12 @@ object Samples {
     fun bar(ctx: BuildCtx, kind: ZoneKind, now: Int, of: Int, w: Int, h: Int): BarShot = BarShot(
         kind, ZoneSpot(now, ON_THE_WAY), of, w, h,
         FieldAssembler.style(ctx.style, ctx.ui.app),
-        palette(ctx),
+        palette(ctx, ctx.style.copy(zoneLook = ZoneLook.BAR)),
     )
+
+    /** The zone bar [still] on a ride through its zones; `null` where nothing moves ([ride]). */
+    fun rideOf(ctx: BuildCtx, still: BarShot): BarLoop? =
+        if (ctx.env.animate) BarLoop(still, ZoneRides.of(still.kind), RIDE_FRAME_MS) else null
 
     /**
      * The empty cup in [style]: the page's palette, the words Empty cup, or for a place of the

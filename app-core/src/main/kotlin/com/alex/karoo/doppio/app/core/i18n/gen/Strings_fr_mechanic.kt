@@ -58,6 +58,10 @@ object StringsFrMechanic : Strings {
             "baseline_second_in_colour" to "Baseline, 2e valeur en couleur",
             "battery" to "Batterie",
             "battery_left" to "Autonomie",
+            "bell_new_body" to "Trois notes montantes remplacent les deux bips courts de la 1.0.0.",
+            "bell_new_heading" to "Une meilleure sonnette",
+            "bell_new_line" to "Huit niveaux de volume au choix",
+            "bell_new_note" to "Ouvre un champ, puis Au toucher.",
             "below_name" to "Sous le nom",
             "blend_n" to "Blend {0}",
             "blends_card_label" to "{0} avec {1}. {2}",
@@ -112,6 +116,11 @@ object StringsFrMechanic : Strings {
                 "vu, ou ce que tu aimerais.",
             "contrib_step_2" to "Un correctif\u00A0? Envoie une pull request vers main.",
             "control_center" to "Control Center",
+            "custom_new_body" to "Tous tes champs ont le même style. Maintenant, chacun peut " +
+                "avoir le sien.",
+            "custom_new_heading" to "Un style pour un champ",
+            "custom_new_note" to "Ouvre un champ, puis Style. La pastille signale les champs au " +
+                "style perso.",
             "custom_style" to "Style perso",
             "delete" to "Supprimer",
             "delete_field" to "Supprimer le champ",
@@ -167,6 +176,11 @@ object StringsFrMechanic : Strings {
             "done_heading" to "Ajoute Doppio à une page",
             "doppio" to "Doppio",
             "drain" to "Conso batterie",
+            "drawer_new_body" to "Champs et Trio s’affichent maintenant dans les volets montée " +
+                "et tour.",
+            "drawer_new_heading" to "Champs dans les volets",
+            "drawer_new_white" to "Fond blanc dans l’éditeur",
+            "drawer_new_white_help" to "Pendant la sortie, il prend la couleur du volet.",
             "elevation" to "Altitude",
             "empty" to "Vide",
             "empty_cup" to "Vide",
@@ -426,6 +440,13 @@ object StringsFrMechanic : Strings {
                 "configurables. Duos tout prêts. Voir toutes les versions",
             "release_1_0_0_tag" to "• Foundation",
             "release_1_0_0_tagline" to "Foundation",
+            "release_1_1_0_card_item_2" to "Nouveau\u00A0: FC, puissance et Trio",
+            "release_1_1_0_card_label" to "Version {0}. Des champs qui basculent seuls. " +
+                "Nouveau\u00A0: FC, puissance et Trio. Voir toutes les versions",
+            "release_1_1_0_card_label_new" to "Nouvelle version {0}. Des champs qui basculent " +
+                "seuls. Nouveau\u00A0: FC, puissance et Trio. Voir toutes les versions",
+            "release_1_1_0_tag" to "• Mechanic notes",
+            "release_1_1_0_tagline" to "Mechanic notes",
             "ride_time" to "Durée de la sortie",
             "row_house_blend" to "Duo tout prêt",
             "row_house_trio" to "Duos tout prêts",
@@ -528,6 +549,10 @@ object StringsFrMechanic : Strings {
             "special_zone_sub" to "Avec sa moyenne et tes zones",
             "special_zone_values" to "Moyenne, zones",
             "specials_intro" to "Les cinq sont à toi. Le Karoo les appelle Specialty 1 à 5.",
+            "specials_new_body" to "Cinq nouveaux champs, plus complets qu’un Blend. Et il y a " +
+                "maintenant quinze champs Blend au lieu de dix.",
+            "specials_new_heading" to "Champs spéciaux",
+            "specials_new_note" to "À configurer dans Accueil\u00A0›\u00A0Champs\u00A0spéciaux.",
             "specialty_cup" to "Vide",
             "specialty_fields" to "Champs spéciaux",
             "specialty_n" to "Specialty {0}",
@@ -577,6 +602,11 @@ object StringsFrMechanic : Strings {
             "style_zone_tint_help" to "Zones dans ta couleur, ou dans celle de la deuxième valeur.",
             "sunrise" to "Lever du soleil",
             "sunset" to "Coucher du soleil",
+            "switch_new_body" to "Montée ou descente, coucher ou lever du soleil\u00A0: le champ " +
+                "affiche ce qui compte à cet instant.",
+            "switch_new_heading" to "Des champs qui basculent",
+            "switch_new_note" to "Certains duos tout prêts le font déjà. Dans les listes, repère " +
+                "cette pastille\u00A0:",
             "tap_beep" to "Bip",
             "tap_beep_shot_help" to "Un petit bip te dit que c’est enregistré.",
             "tap_beep_video_help" to "Un petit bip au début et à la sauvegarde.",
@@ -596,6 +626,13 @@ object StringsFrMechanic : Strings {
             "tap_needs_ok" to "Il faut ton OK",
             "tap_needs_ok_help" to "Android a demandé ton OK, la réponse était " +
                 "«\u00A0Annuler\u00A0». Touche pour autoriser.",
+            "tap_new_body" to "Au toucher, un champ peut maintenant capturer ou filmer ta page " +
+                "de données.",
+            "tap_new_heading" to "Deux actions au toucher",
+            "tap_new_note" to "Ouvre un champ, puis Au toucher. Il faut ton OK au 1er toucher de " +
+                "la sortie.",
+            "tap_new_shot" to "Dans Pictures/Doppio",
+            "tap_new_video" to "60\u00A0s max, dans Movies/Doppio",
             "tap_none" to "Rien",
             "tap_open_blend" to "Ouvrir ce champ",
             "tap_open_fields" to "Ouvrir tous les champs",
@@ -666,6 +703,14 @@ object StringsFrMechanic : Strings {
             "ukrainian" to "Ukrainien",
             "update_action" to "Voir",
             "update_header" to "Nouvelle version",
+            "update_heading" to "La mise à jour est là",
+            "update_item_fixes" to "Bugs corrigés, boulons resserrés",
+            "update_item_settings" to "Un nouveau look des zones, une appli sombre, un nouveau " +
+                "ton et deux nouvelles langues",
+            "update_item_specials" to "Nouveaux champs spéciaux\u00A0: FC, puissance et Trio",
+            "update_item_switch" to "Des champs qui basculent seuls",
+            "update_item_tap" to "Nouvelle sonnette, captures d’écran et vidéos au toucher",
+            "update_notes" to "{0} • Mechanic notes",
             "update_notices" to "Avis de mise à jour",
             "update_text" to "La version {0} est installée. Touche «\u00A0Voir\u00A0» pour la " +
                 "nouvelle.",
@@ -678,7 +723,8 @@ object StringsFrMechanic : Strings {
             "voice_heading" to "Quel ton pour Doppio\u00A0?",
             "voice_later" to "Tu pourras en changer dans Réglages\u00A0›\u00A0Accessibilité.",
             "voice_mechanic" to "Mécano",
-            "voice_new" to "Nouveau dans la {0}",
+            "voice_new" to "Nouveautés {0}",
+            "voice_new_desc" to "La même appli, deux façons de parler.",
             "voice_row" to "Le ton de Doppio",
             "w_kg" to "W/kg",
             "welcome_body" to "Fait par des cyclistes qui roulent avec un Karoo, pour t’aider à " +
@@ -701,6 +747,11 @@ object StringsFrMechanic : Strings {
             "zone_number_colour" to "Couleur des chiffres",
             "zone_tint" to "Teinte des zones",
             "zones" to "Zones",
+            "zones_new_body" to "Les zones précédentes sont pleines. La tienne se remplit " +
+                "jusqu’à la suivante.",
+            "zones_new_heading" to "Nouvelle jauge des zones",
+            "zones_new_note" to "Tu pourras tout modifier plus tard dans " +
+                "Accueil\u00A0›\u00A0Style.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

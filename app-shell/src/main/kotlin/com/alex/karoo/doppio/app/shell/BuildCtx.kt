@@ -81,27 +81,22 @@ class BuildCtx(
 /**
  * The setup ends, done or skipped: the language in effect is kept ([keepLanguage]) and the intro
  * is done. What the setup set stays, Bold main value and Bold second value too: they are stored
- * in the style. The setup has a page that asks for a light or a dark app (KE-176), so a rider who
- * skipped it is not asked again. In a language with both [BuildCtx.voices] the setup has a page
- * that asks for one, so a rider who skipped it is not asked again; in another they are, once it has
- * them.
+ * in the style. The setup asks for what the pages after an update ask for, so a new rider never
+ * gets those ([UpdatePages], KE-214), skipped or not. In a language with both [BuildCtx.voices] the
+ * setup has a page that asks for one, so a rider who skipped it is not asked again; in another they
+ * are, once it has them.
  */
 fun BuildCtx.endSetup() {
     keepLanguage()
     val asked = voices != null
     editor.state {
-        it.copy(introDone = true, nightAsked = true, voiceAsked = it.voiceAsked || asked)
+        it.copy(
+            introDone = true,
+            voiceAsked = it.voiceAsked || asked,
+            updateSeen = UpdatePages.VERSION,
+        )
     }
 }
-
-/** Light or dark app? is still to be asked: the rider was set up before it came (KE-176). */
-val BuildCtx.asksNight: Boolean get() = !ui.state.nightAsked
-
-/**
- * How should Doppio talk? is still to be asked: the app language has both [BuildCtx.voices], and
- * the rider has not been asked (KE-189).
- */
-val BuildCtx.asksVoice: Boolean get() = voices != null && !ui.state.voiceAsked
 
 /**
  * While no language is picked, the language in effect becomes the picked one, and so does Field

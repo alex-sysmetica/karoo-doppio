@@ -95,8 +95,8 @@ internal class Reduction<C : UiCtx>(
      * still start on it, also after ◀ (rule 9, KE-158). On any other page ● shows the ring.
      */
     private fun press(page: Page<C>, key: Key) {
-        if (key == Key.BACK) { // rules 28, 10
-            if (!comesOut(page)) back(page)
+        if (key == Key.BACK) { // rules 28, 30, 10
+            if (!comesOut(page) && !letsGo(page)) back(page)
             return
         }
         if (page.order.isEmpty()) { // rule 11
@@ -136,7 +136,11 @@ internal class Reduction<C : UiCtx>(
                     top = top.copy(focus = next.id)
                     keepWhole(page, next) // rules 13, 14
                 } else if (focus.within == null) { // rule 28: no scroll inside a switch
-                    scrollBy(page, key, EngineDims.STEP_STOPS) // rule 12
+                    if (key == Key.UP && top.scroll == 0 && page.staticNext != null) {
+                        hideRing() // rule 30
+                    } else {
+                        scrollBy(page, key, EngineDims.STEP_STOPS) // rule 12
+                    }
                 }
             }
         }
@@ -247,6 +251,27 @@ internal class Reduction<C : UiCtx>(
         keep(page)
         top = top.copy(focus = whole.id)
         keepWhole(page, whole)
+        return true
+    }
+
+    /**
+     * ◀ on a page with a static Next, while the ring is on a whole switch, only hides the ring
+     * (rule 30, KE-214). ● goes into a switch and a pick comes back out to it, so without this the
+     * way on is ▼ through every stop down to Next. With the ring hidden ● is Next again (rule 9).
+     * The page and the focus stay, so ▲ ▼ go on from there, and the next ◀ leaves the page. A
+     * switch that the rider does not see all of, since a finger dragged the page, is as one
+     * without the ring ([lands]). Whether it did. It runs no press, so the frame that follows
+     * shows [page].
+     *
+     * ▲ past the first stop does the same beside a static Next, on a page at its top: there is
+     * nothing above to go to ([press]).
+     */
+    private fun letsGo(page: Page<C>): Boolean {
+        if (!ring || page.staticNext == null) return false
+        val whole = resolve(page) ?: return false
+        if (page.order.none { it.within == whole.id } || lands(page, whole)) return false
+        keep(page)
+        hideRing()
         return true
     }
 

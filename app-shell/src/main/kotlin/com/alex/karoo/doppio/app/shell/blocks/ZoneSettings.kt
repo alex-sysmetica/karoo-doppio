@@ -43,16 +43,20 @@ import kotlin.math.max
  * Colour of numbers is there while a zone has its number, on a bar or on a chip, and Bar colour for
  * a bar whose zones have colours of their own. What comes and goes with a pick is under it, so that
  * the cards a finger is on stay where they are.
+ *
+ * The page about zones after an update has the section of all Blends too, [onGrey] `false`: on
+ * white, and without its title, as the page has one (KE-214).
  */
 internal fun zoneSettings(
     col: Column<BuildCtx>,
     ctx: BuildCtx,
     reach: StyleReach?,
+    onGrey: Boolean = true,
 ) {
     val style = ctx.style
     val bar = style.zoneLook == ZoneLook.BAR
     if (reach == null || !reach.bar) {
-        sectionHeading(col, ctx, "zones", StringIds.ZONES)
+        if (onGrey) sectionHeading(col, ctx, "zones", StringIds.ZONES)
         zoneLook(col, ctx, style)
     }
     if (reach == null || bar) zoneNumber(col, ctx, style)
@@ -74,7 +78,7 @@ internal fun zoneSettings(
         on = { it.zones.isNotEmpty() },
     ) { s, v -> s.copy(zoneColours = v) }
     if (!bar || style.zoneNumber) {
-        numberColour(col, ctx, reach?.zones, style)
+        numberColour(col, ctx, reach?.zones, style, onGrey)
     } else {
         zones(col, ctx, reach?.zones, bar, AFTER_ZONES)
     }
@@ -125,13 +129,14 @@ private fun numberColour(
     ctx: BuildCtx,
     only: Set<ZoneKind>?,
     style: StyleSettings,
+    onGrey: Boolean,
 ) {
     val name = ctx.t[StringIds.ZONE_NUMBER_COLOUR]
     val words = listOf(StringIds.NUMBERS_BLACK_WHITE, StringIds.NUMBERS_BLACK).map { ctx.t[it] }
     val current = if (style.lastZones) 0 else 1
     nameAndHelp(col, ctx, "lz", name, ctx.t[StringIds.STYLE_ZONE_NUMBER_COLOUR_HELP])
     zones(col, ctx, only, style.zoneLook == ZoneLook.BAR, BEFORE_STRIP)
-    greyStrip(col, ctx, "lz", name, words, current, AFTER_STRIP) { c, k ->
+    greyStrip(col, ctx, "lz", name, words, current, AFTER_STRIP, onGrey) { c, k ->
         c.restyle { it.copy(lastZones = k == 0) }
     }
 }
@@ -196,6 +201,35 @@ private fun zoneField(ctx: BuildCtx): (StylePatch) -> FieldShot =
     { Samples.zoneField(ctx, it) }
 
 /**
+ * The bar of the seven power zones as large as the page is wide, on a ride through them all while
+ * examples may move, under its label: the page about zones after an update starts with it (KE-214).
+ */
+internal fun largeZoneBar(col: Column<BuildCtx>, ctx: BuildCtx, gapAfter: Int) {
+    val (kind, of) = ZONE_ROWS.last()
+    val bar = Samples.bar(ctx, kind, SHARED_BARS.last(), of, Dims.COL_W, LARGE_BAR_H)
+    val row = barRow(ctx, zoneLabel(ctx, kind, of), kind, emptyList(), of)
+        .copy(bars = listOf(bar), loop = Samples.rideOf(ctx, bar))
+    col.add(
+        ZoneRows(
+            id = ElementId("bar"),
+            rect = Column.rect(ZoneRows.BAR_DOWN + LARGE_BAR_H),
+            rows = listOf(row),
+            sizePx = ZONE_PX,
+            spoken = Speak.image(ctx.t.format(StringIds.STYLE_ZONE_EXAMPLES_LABEL, row.label)),
+        ),
+        gapAfter,
+    )
+}
+
+/** The label of a row: the kind in the field-names language, the count in the app language. */
+private fun zoneLabel(ctx: BuildCtx, kind: ZoneKind, of: Int): String {
+    val name = if (kind == ZoneKind.HR) StringIds.HEART_RATE else StringIds.POWER
+    return ctx.t.format(
+        StringIds.JOIN_DOT, ctx.valueNames[name], ctx.t.plural(PluralIds.N_ZONES, of),
+    )
+}
+
+/**
  * The zone examples `zx`: heart-rate zones 1 to 5 and power zones 1 to 7, or those of [only], in
  * the colours just picked. Each zone has a chip, with the number alone, or as a [bar] one over the
  * page's width with the rider in that zone, under each other (KE-206). Where both kinds have bars,
@@ -213,10 +247,7 @@ private fun zones(
     val kinds = ZONE_ROWS.filter { only == null || it.first in only }
     val rows = (if (bar) kinds.take(1) else kinds).map { (kind, of) ->
         val shown = if (kinds.size > 1) SHARED_BARS else (1..of).toList()
-        val name = if (kind == ZoneKind.HR) StringIds.HEART_RATE else StringIds.POWER
-        val label = ctx.t.format(
-            StringIds.JOIN_DOT, ctx.valueNames[name], ctx.t.plural(PluralIds.N_ZONES, of),
-        )
+        val label = zoneLabel(ctx, kind, of)
         if (bar) barRow(ctx, label, kind, shown, of) else chipRow(ctx, label, kind, of)
     }
     val chipH = ZONE_PX * FieldTokensGen.type.number.digitHeight
@@ -290,6 +321,7 @@ private val SHARED_BARS = listOf(1, 3, 5)
  * apart, each row's under its label ([ZoneRows.CHIPS_DOWN]); 24 px after the element.
  */
 private const val ZONE_PX = 25
+private const val LARGE_BAR_H = 60
 private const val CHIP_GAP = 8.0
 private const val AFTER_ZONES = 24
 

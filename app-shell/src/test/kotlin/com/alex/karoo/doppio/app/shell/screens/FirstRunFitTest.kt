@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.shell.screens
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.UpdatePages
 import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ScreenLine
 import com.alex.karoo.doppio.app.shell.harness.ctx
@@ -77,12 +78,12 @@ class FirstRunFitTest {
             ScreenId.DONE,
         )
 
-        val ALL = FIRST_RUN + ScreenId.LANG_NEW + ScreenId.NIGHT_NEW + ScreenId.VOICE_NEW
+        val ALL = FIRST_RUN + UpdatePages.ALL
 
         /**
          * The pages that scroll in English: the language step, since it lists seven languages
-         * (KE-205).
+         * (KE-205), and the page about zones after an update, with every setting of them (KE-214).
          */
-        val SCROLLING = setOf(ScreenId.LANG)
+        val SCROLLING = setOf(ScreenId.LANG, ScreenId.ZONES_NEW)
     }
 }

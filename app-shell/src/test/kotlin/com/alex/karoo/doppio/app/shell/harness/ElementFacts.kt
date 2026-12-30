@@ -21,10 +21,12 @@ import com.alex.karoo.doppio.ui.Card
 import com.alex.karoo.doppio.ui.CardKind
 import com.alex.karoo.doppio.ui.Chip
 import com.alex.karoo.doppio.ui.ChipBand
+import com.alex.karoo.doppio.ui.Divider
 import com.alex.karoo.doppio.ui.Dots
 import com.alex.karoo.doppio.ui.Element
 import com.alex.karoo.doppio.ui.KeyTabs
 import com.alex.karoo.doppio.ui.Link
+import com.alex.karoo.doppio.ui.MarkText
 import com.alex.karoo.doppio.ui.Option
 import com.alex.karoo.doppio.ui.OptionGroup
 import com.alex.karoo.doppio.ui.Panel
@@ -120,6 +122,7 @@ internal fun Element.facts(): Map<String, Any?> = when (this) {
     is Step -> facts(
         "step", listOf(n.toString()) + lines, "picture" to picture?.line(animated = false),
     )
+    is MarkText -> facts("mark.${look.name.lowercase()}", lines)
     is Card -> facts(
         if (kind == CardKind.HINT) "hint" else "news",
         listOfNotNull(version) + title + listOfNotNull(badge) + lines.flatten() +
@@ -136,6 +139,7 @@ internal fun Element.facts(): Map<String, Any?> = when (this) {
     )
     is OptionGroup -> facts("group", emptyList())
     is ChipBand -> facts("chips", emptyList())
+    is Divider -> facts("divider", emptyList())
     is Chip -> facts(
         if (isClear) "chip.x" else "chip", emptyList(), "selected" to picked, "stripX" to stripX,
     )

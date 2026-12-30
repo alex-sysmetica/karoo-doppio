@@ -44,6 +44,10 @@ object StringIds {
     val BASELINE_SECOND_IN_COLOUR = StringId("baseline_second_in_colour")
     val BATTERY = StringId("battery")
     val BATTERY_LEFT = StringId("battery_left")
+    val BELL_NEW_BODY = StringId("bell_new_body")
+    val BELL_NEW_HEADING = StringId("bell_new_heading")
+    val BELL_NEW_LINE = StringId("bell_new_line")
+    val BELL_NEW_NOTE = StringId("bell_new_note")
     val BELOW_NAME = StringId("below_name")
     val BLEND_N = StringId("blend_n")
     val BLENDS_CARD_LABEL = StringId("blends_card_label")
@@ -93,6 +97,9 @@ object StringIds {
     val CONTRIB_STEP_1 = StringId("contrib_step_1")
     val CONTRIB_STEP_2 = StringId("contrib_step_2")
     val CONTROL_CENTER = StringId("control_center")
+    val CUSTOM_NEW_BODY = StringId("custom_new_body")
+    val CUSTOM_NEW_HEADING = StringId("custom_new_heading")
+    val CUSTOM_NEW_NOTE = StringId("custom_new_note")
     val CUSTOM_STYLE = StringId("custom_style")
     val DELETE = StringId("delete")
     val DELETE_FIELD = StringId("delete_field")
@@ -146,6 +153,10 @@ object StringIds {
     val DONE_HEADING = StringId("done_heading")
     val DOPPIO = StringId("doppio")
     val DRAIN = StringId("drain")
+    val DRAWER_NEW_BODY = StringId("drawer_new_body")
+    val DRAWER_NEW_HEADING = StringId("drawer_new_heading")
+    val DRAWER_NEW_WHITE = StringId("drawer_new_white")
+    val DRAWER_NEW_WHITE_HELP = StringId("drawer_new_white_help")
     val ELEVATION = StringId("elevation")
     val EMPTY = StringId("empty")
     val EMPTY_CUP = StringId("empty_cup")
@@ -380,6 +391,11 @@ object StringIds {
     val RELEASE_1_0_0_CARD_LABEL_NEW = StringId("release_1_0_0_card_label_new")
     val RELEASE_1_0_0_TAG = StringId("release_1_0_0_tag")
     val RELEASE_1_0_0_TAGLINE = StringId("release_1_0_0_tagline")
+    val RELEASE_1_1_0_CARD_ITEM_2 = StringId("release_1_1_0_card_item_2")
+    val RELEASE_1_1_0_CARD_LABEL = StringId("release_1_1_0_card_label")
+    val RELEASE_1_1_0_CARD_LABEL_NEW = StringId("release_1_1_0_card_label_new")
+    val RELEASE_1_1_0_TAG = StringId("release_1_1_0_tag")
+    val RELEASE_1_1_0_TAGLINE = StringId("release_1_1_0_tagline")
     val RIDE_TIME = StringId("ride_time")
     val ROW_HOUSE_BLEND = StringId("row_house_blend")
     val ROW_HOUSE_TRIO = StringId("row_house_trio")
@@ -462,6 +478,9 @@ object StringIds {
     val SKIP_INTRO_LABEL = StringId("skip_intro_label")
     val SKIP_SETUP = StringId("skip_setup")
     val SKIP_SETUP_LABEL = StringId("skip_setup_label")
+    val SPECIALS_NEW_BODY = StringId("specials_new_body")
+    val SPECIALS_NEW_HEADING = StringId("specials_new_heading")
+    val SPECIALS_NEW_NOTE = StringId("specials_new_note")
     val SPECIAL_NAME_N = StringId("special_name_n")
     val SPECIAL_PICK_INTRO = StringId("special_pick_intro")
     val SPECIAL_POWER_HELP = StringId("special_power_help")
@@ -511,6 +530,9 @@ object StringIds {
     val STYLE_ZONE_TINT_HELP = StringId("style_zone_tint_help")
     val SUNRISE = StringId("sunrise")
     val SUNSET = StringId("sunset")
+    val SWITCH_NEW_BODY = StringId("switch_new_body")
+    val SWITCH_NEW_HEADING = StringId("switch_new_heading")
+    val SWITCH_NEW_NOTE = StringId("switch_new_note")
     val TAP_BEEP = StringId("tap_beep")
     val TAP_BEEP_SHOT_HELP = StringId("tap_beep_shot_help")
     val TAP_BEEP_VIDEO_HELP = StringId("tap_beep_video_help")
@@ -528,6 +550,11 @@ object StringIds {
     val TAP_CAPTURE_CONSENT = StringId("tap_capture_consent")
     val TAP_NEEDS_OK = StringId("tap_needs_ok")
     val TAP_NEEDS_OK_HELP = StringId("tap_needs_ok_help")
+    val TAP_NEW_BODY = StringId("tap_new_body")
+    val TAP_NEW_HEADING = StringId("tap_new_heading")
+    val TAP_NEW_NOTE = StringId("tap_new_note")
+    val TAP_NEW_SHOT = StringId("tap_new_shot")
+    val TAP_NEW_VIDEO = StringId("tap_new_video")
     val TAP_NONE = StringId("tap_none")
     val TAP_OPEN_BLEND = StringId("tap_open_blend")
     val TAP_OPEN_FIELDS = StringId("tap_open_fields")
@@ -593,6 +620,13 @@ object StringIds {
     val UKRAINIAN = StringId("ukrainian")
     val UPDATE_ACTION = StringId("update_action")
     val UPDATE_HEADER = StringId("update_header")
+    val UPDATE_HEADING = StringId("update_heading")
+    val UPDATE_ITEM_FIXES = StringId("update_item_fixes")
+    val UPDATE_ITEM_SETTINGS = StringId("update_item_settings")
+    val UPDATE_ITEM_SPECIALS = StringId("update_item_specials")
+    val UPDATE_ITEM_SWITCH = StringId("update_item_switch")
+    val UPDATE_ITEM_TAP = StringId("update_item_tap")
+    val UPDATE_NOTES = StringId("update_notes")
     val UPDATE_NOTICES = StringId("update_notices")
     val UPDATE_TEXT = StringId("update_text")
     val USE_SHARED_STYLE = StringId("use_shared_style")
@@ -605,6 +639,7 @@ object StringIds {
     val VOICE_LATER = StringId("voice_later")
     val VOICE_MECHANIC = StringId("voice_mechanic")
     val VOICE_NEW = StringId("voice_new")
+    val VOICE_NEW_DESC = StringId("voice_new_desc")
     val VOICE_ROW = StringId("voice_row")
     val W_KG = StringId("w_kg")
     val WELCOME_BODY = StringId("welcome_body")
@@ -626,6 +661,9 @@ object StringIds {
     val ZONE_NUMBER_COLOUR = StringId("zone_number_colour")
     val ZONE_TINT = StringId("zone_tint")
     val ZONES = StringId("zones")
+    val ZONES_NEW_BODY = StringId("zones_new_body")
+    val ZONES_NEW_HEADING = StringId("zones_new_heading")
+    val ZONES_NEW_NOTE = StringId("zones_new_note")
 
     val SHIPS: List<StringId> = listOf(
         ABOUT,
@@ -669,6 +707,10 @@ object StringIds {
         BASELINE_SECOND_IN_COLOUR,
         BATTERY,
         BATTERY_LEFT,
+        BELL_NEW_BODY,
+        BELL_NEW_HEADING,
+        BELL_NEW_LINE,
+        BELL_NEW_NOTE,
         BELOW_NAME,
         BLEND_N,
         BLENDS_INTRO,
@@ -715,6 +757,9 @@ object StringIds {
         CONTRIB_STEP_1,
         CONTRIB_STEP_2,
         CONTROL_CENTER,
+        CUSTOM_NEW_BODY,
+        CUSTOM_NEW_HEADING,
+        CUSTOM_NEW_NOTE,
         CUSTOM_STYLE,
         DELETE,
         DELETE_FIELD,
@@ -768,6 +813,10 @@ object StringIds {
         DONE_HEADING,
         DOPPIO,
         DRAIN,
+        DRAWER_NEW_BODY,
+        DRAWER_NEW_HEADING,
+        DRAWER_NEW_WHITE,
+        DRAWER_NEW_WHITE_HELP,
         ELEVATION,
         EMPTY,
         EMPTY_CUP,
@@ -967,6 +1016,9 @@ object StringIds {
         RELEASE_1_0_0_CARD_ITEM_2,
         RELEASE_1_0_0_TAG,
         RELEASE_1_0_0_TAGLINE,
+        RELEASE_1_1_0_CARD_ITEM_2,
+        RELEASE_1_1_0_TAG,
+        RELEASE_1_1_0_TAGLINE,
         RIDE_TIME,
         ROW_HOUSE_BLEND,
         ROW_HOUSE_TRIO,
@@ -1028,6 +1080,9 @@ object StringIds {
         SIZE_DEFAULT,
         SKIP,
         SKIP_SETUP,
+        SPECIALS_NEW_BODY,
+        SPECIALS_NEW_HEADING,
+        SPECIALS_NEW_NOTE,
         SPECIAL_NAME_N,
         SPECIAL_PICK_INTRO,
         SPECIAL_POWER_HELP,
@@ -1062,6 +1117,9 @@ object StringIds {
         STYLE_ZONE_TINT_HELP,
         SUNRISE,
         SUNSET,
+        SWITCH_NEW_BODY,
+        SWITCH_NEW_HEADING,
+        SWITCH_NEW_NOTE,
         TAP_BEEP,
         TAP_BEEP_SHOT_HELP,
         TAP_BEEP_VIDEO_HELP,
@@ -1079,6 +1137,11 @@ object StringIds {
         TAP_CAPTURE_CONSENT,
         TAP_NEEDS_OK,
         TAP_NEEDS_OK_HELP,
+        TAP_NEW_BODY,
+        TAP_NEW_HEADING,
+        TAP_NEW_NOTE,
+        TAP_NEW_SHOT,
+        TAP_NEW_VIDEO,
         TAP_NONE,
         TAP_OPEN_BLEND,
         TAP_OPEN_FIELDS,
@@ -1142,6 +1205,13 @@ object StringIds {
         UKRAINIAN,
         UPDATE_ACTION,
         UPDATE_HEADER,
+        UPDATE_HEADING,
+        UPDATE_ITEM_FIXES,
+        UPDATE_ITEM_SETTINGS,
+        UPDATE_ITEM_SPECIALS,
+        UPDATE_ITEM_SWITCH,
+        UPDATE_ITEM_TAP,
+        UPDATE_NOTES,
         UPDATE_NOTICES,
         UPDATE_TEXT,
         USE_SHARED_STYLE,
@@ -1154,6 +1224,7 @@ object StringIds {
         VOICE_LATER,
         VOICE_MECHANIC,
         VOICE_NEW,
+        VOICE_NEW_DESC,
         VOICE_ROW,
         W_KG,
         WELCOME_BODY,
@@ -1175,6 +1246,9 @@ object StringIds {
         ZONE_NUMBER_COLOUR,
         ZONE_TINT,
         ZONES,
+        ZONES_NEW_BODY,
+        ZONES_NEW_HEADING,
+        ZONES_NEW_NOTE,
     )
 
     val SPOKEN: List<StringId> = listOf(
@@ -1216,6 +1290,8 @@ object StringIds {
         POSITION_OPTION_IN,
         RELEASE_1_0_0_CARD_LABEL,
         RELEASE_1_0_0_CARD_LABEL_NEW,
+        RELEASE_1_1_0_CARD_LABEL,
+        RELEASE_1_1_0_CARD_LABEL_NEW,
         SAID_CLEARED,
         SAID_COLLAPSED,
         SAID_EXPANDED,

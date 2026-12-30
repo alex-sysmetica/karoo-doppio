@@ -48,6 +48,16 @@ internal class EdgeBlur(
     enum class Edge(val wash: Float, val washed: Float) {
         TOP(wash = 0.85f, washed = 0.5f),
         BOTTOM(wash = 0.7f, washed = 0.75f),
+        ;
+
+        /**
+         * Whether the edge is over what is from [top] to [bottom] on a page scrolled by [scroll].
+         * A page at rest has no head ([onDraw]).
+         */
+        fun isOver(top: Float, bottom: Float, scroll: Int): Boolean = when (this) {
+            TOP -> scroll > 0 && top - scroll < Dims.HEAD_H && bottom > scroll
+            BOTTOM -> bottom - scroll > Dims.FOOT_Y && top - scroll < Dims.SCREEN_H
+        }
     }
 
     /** What the page lies on, opaque. */
@@ -73,6 +83,12 @@ internal class EdgeBlur(
     /** The page's part from [partTop], [partHeight] high, once per [STEPS], sharpest first. */
     private var blurred: List<Bitmap> = emptyList()
     private var stale = true
+
+    /** Since when a view that rides has changed under the blur, `null` while none has ([rode]). */
+    private var ridden: Long? = null
+
+    /** The view that changed last while the edge was over it. */
+    private var riding: View? = null
     private var bakedAt = 0L
 
     /** The rising ground, one px wide: a picture, so drawing it needs no program of its own. */
@@ -82,6 +98,21 @@ internal class EdgeBlur(
         setWillNotDraw(false)
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
     }
+
+    /**
+     * [view] has its next frame, and ten more in the next second (KE-214): the blur is made again
+     * only where it is over that view, and then once in [RIDDEN_EVERY_MS], as nobody can read a
+     * frame in it: never while the view only passes under it. Elsewhere an older frame is as good,
+     * and the head that is made ahead stays ready.
+     */
+    fun rode(view: View) {
+        if (!isOver(view)) return
+        riding = view
+        if (ridden == null) ridden = SystemClock.uptimeMillis()
+        invalidate()
+    }
+
+    private fun isOver(view: View) = edge.isOver(view.y, view.y + view.height, page.scrollY)
 
     /** The page's views changed, more than their scroll: the blur is made again when drawn. */
     fun pageChanged() {
@@ -96,21 +127,38 @@ internal class EdgeBlur(
         if (stale && visibility == VISIBLE && width > 0 && page.scrollY == 0) bake()
     }
 
+    /** A page without blurred edges has no use for the pictures: they are as long as a page. */
+    override fun onVisibilityChanged(changedView: View, visibility: Int) {
+        super.onVisibilityChanged(changedView, visibility)
+        if (this.visibility != GONE) return
+        blurred = emptyList()
+        stale = true
+        riding = null
+        ridden = null
+        removeCallbacks(ahead)
+    }
+
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
         removeCallbacks(ahead)
     }
 
     override fun onDraw(canvas: Canvas) {
+        // It only passed under the edge: nothing is left to follow.
+        if (riding?.let(::isOver) == false) {
+            riding = null
+            ridden = null
+        }
         // A page at rest has nothing over its heading: the head comes in with the scroll.
         val here = when (edge) {
             Edge.TOP -> (page.scrollY / COMES_IN).coerceIn(0f, 1f)
             Edge.BOTTOM -> 1f
         }
         if (here == 0f) return
-        if (stale) {
-            // A picture that moves on the page has the blur follow it at a few frames a second.
-            val wait = bakedAt + BAKE_EVERY_MS - SystemClock.uptimeMillis()
+        // A picture that moves on the page has the blur follow it at a few frames a second.
+        val due = if (stale) bakedAt + BAKE_EVERY_MS else ridden?.plus(RIDDEN_EVERY_MS)
+        if (due != null) {
+            val wait = due - SystemClock.uptimeMillis()
             if (blurred.isEmpty() || wait <= 0) bake() else postInvalidateDelayed(wait)
         }
         // The page's top in this view, and that of the blurred part of it.
@@ -177,6 +225,8 @@ internal class EdgeBlur(
         // On the graphics chip before the frame that shows them, not in it.
         blurred.forEach(Bitmap::prepareToDraw)
         stale = false
+        ridden = null
+        riding = null
         bakedAt = SystemClock.uptimeMillis()
     }
 
@@ -229,6 +279,9 @@ internal class EdgeBlur(
         const val COMES_IN = 24f
 
         const val BAKE_EVERY_MS = 250L
+
+        /** The same while only a view on a ride has changed under it. */
+        const val RIDDEN_EVERY_MS = 1000L
 
         /** How long after a page's last change its head is made: a page comes in within 320 ms. */
         const val AHEAD_MS = 400L

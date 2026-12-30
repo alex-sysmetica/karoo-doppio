@@ -9,6 +9,7 @@ import com.alex.karoo.doppio.ui.Card
 import com.alex.karoo.doppio.ui.Element
 import com.alex.karoo.doppio.ui.KeyTabs
 import com.alex.karoo.doppio.ui.Link
+import com.alex.karoo.doppio.ui.MarkText
 import com.alex.karoo.doppio.ui.Option
 import com.alex.karoo.doppio.ui.Pill
 import com.alex.karoo.doppio.ui.Row
@@ -128,6 +129,7 @@ object ViewDump {
         is Tape -> e.text
         is Callout -> (listOf(e.title) + e.sub).joinToString("\n")
         is Step -> (listOf(e.n.toString()) + e.lines).joinToString("\n")
+        is MarkText -> e.lines.joinToString("\n").ifEmpty { null }
         is Card -> (e.title + listOfNotNull(e.version, e.badge) + e.lines.flatten() +
             listOfNotNull(e.more)).joinToString("\n")
         is Link -> e.text

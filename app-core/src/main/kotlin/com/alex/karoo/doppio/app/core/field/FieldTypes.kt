@@ -535,7 +535,8 @@ data class ChipShot(
 
 /**
  * One zone bar of [of] zones alone, [w] × [h] px, with the rider at [now]: an example of the zone
- * colours (KE-206). [style] says whether it has the zone's number and one colour.
+ * colours (KE-206). [style] says whether it has the zone's number and one colour. [through]: how
+ * far it is through that zone while it rides through them all, as [ZoneBar.through].
  */
 data class BarShot(
     val kind: ZoneKind,
@@ -545,6 +546,7 @@ data class BarShot(
     val h: Int,
     val style: FieldStyle,
     val palette: PaletteSpec,
+    val through: Double? = null,
 ) : Shot
 
 /** The cell every in-app preview uses. */

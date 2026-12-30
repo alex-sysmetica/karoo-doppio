@@ -368,7 +368,9 @@ enum class CardColour { BLUE, PURPLE }
  * opened its page once (KE-113). Kept for the records that hold it: nothing reads or sets it
  * since the cards always carry the line saying what a tap does. [voiceAsked]: the rider has been
  * asked how Doppio talks, in the setup or after an update, and is not asked again (KE-189).
- * [nightAsked]: the same for Light or dark app? (KE-176).
+ * [nightAsked]: kept for the records that hold it, as nothing reads or sets it since the pages
+ * after an update come as one row. [updateSeen]: the version whose pages after the update the
+ * rider has gone through, or does not need after a fresh setup (KE-214).
  */
 data class AppState(
     val introDone: Boolean = false,
@@ -378,6 +380,7 @@ data class AppState(
     val cardHelpSeen: Boolean = false,
     val voiceAsked: Boolean = false,
     val nightAsked: Boolean = false,
+    val updateSeen: String? = null,
 )
 
 /** Which value of a field a picker fills. */

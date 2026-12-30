@@ -113,7 +113,7 @@ class FixtureWalkTest {
                     // With the ring hidden ● presses the static Next, if the page has one.
                     Key.SELECT ->
                         pressed(if (ring) here else page.stops.firstOrNull { it.isNext }?.id)
-                    Key.BACK -> back(page, ctx)
+                    Key.BACK -> if (stays(page, here)) null else back(page, ctx)
                 }
                 ShellEvent.TapBack -> back(page, ctx)
                 ShellEvent.TapPill -> pressed(here)
@@ -124,6 +124,17 @@ class FixtureWalkTest {
             } ?: return null
             apply(outcome)
             return outcome.say as Said?
+        }
+
+        /**
+         * ◀ with the ring inside a switch comes out to the whole of it (rule 28), and on the whole
+         * beside a static Next it lets go of the ring (rule 30): the page stays.
+         */
+        private fun stays(page: ScreenFrame<BuildCtx>, here: StopId?): Boolean {
+            if (!ring) return false
+            val inside = page.stops.any { it.id == here && it.within != null }
+            val whole = page.stops.any { it.within == here }
+            return inside || whole && page.stops.any { it.isNext }
         }
 
         private fun back(page: ScreenFrame<BuildCtx>, ctx: BuildCtx): Outcome =

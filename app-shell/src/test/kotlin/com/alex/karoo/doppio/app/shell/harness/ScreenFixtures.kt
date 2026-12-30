@@ -37,7 +37,7 @@ object ScreenFixtures {
         }
     }
 
-    /** The lines of all five runs, English first. */
+    /** The lines of all runs, English first. */
     fun lines(): List<ScreenLine> = langs.flatMap(::lines)
 
     /** The line [id], as `pickValue-1-main__filled`. */

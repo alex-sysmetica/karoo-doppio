@@ -6,6 +6,10 @@ import com.alex.karoo.doppio.app.core.i18n.gen.StringsDe
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsDeMechanic
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsEn
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsEnMechanic
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsFr
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsFrMechanic
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsIt
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsItMechanic
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsJa
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsJaMechanic
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsPl
@@ -24,14 +28,15 @@ import org.junit.Test
 import java.util.Locale
 
 /**
- * The string tables: every shipped and spoken id has a value in five languages, the placeholder
- * sets of a template are equal in all five, the plural forms are complete, and the English-only
- * ids are listed on every run and fail with `doppio.strictStrings=true`.
+ * The string tables: every shipped and spoken id has a value in every language, the
+ * placeholder sets of a template are equal in all, the plural forms are complete, and the
+ * English-only ids are listed on every run and fail with `doppio.strictStrings=true`.
  */
 class StringTablesTest {
-    private val rows: Map<Lang, StringRows> =
-        listOf(StringsEn.rows, StringsDe.rows, StringsPl.rows, StringsUk.rows, StringsJa.rows)
-            .associateBy { it.lang }
+    private val rows: Map<Lang, StringRows> = listOf(
+        StringsEn.rows, StringsDe.rows, StringsFr.rows, StringsIt.rows, StringsPl.rows,
+        StringsUk.rows, StringsJa.rows,
+    ).associateBy { it.lang }
 
     /** The mechanic's tables, in the languages that have one (KE-189). */
     private val mechanics: Map<Lang, Strings> = StringTables.langs
@@ -42,15 +47,16 @@ class StringTablesTest {
      * only in the rows: [Strings.plural] takes the form "other" in its place.
      */
     private val tables: Map<String, StringRows> = rows.mapKeys { it.key.value } + listOf(
-        StringsEnMechanic.rows, StringsDeMechanic.rows, StringsPlMechanic.rows,
-        StringsUkMechanic.rows, StringsJaMechanic.rows,
+        StringsEnMechanic.rows, StringsDeMechanic.rows, StringsFrMechanic.rows,
+        StringsItMechanic.rows, StringsPlMechanic.rows, StringsUkMechanic.rows,
+        StringsJaMechanic.rows,
     ).associateBy { "${it.lang.value} mechanic" }
 
     private fun placeholders(text: String): Set<String> =
         Regex("""\{\d\}""").findAll(text).map { it.value }.toSet()
 
     @Test
-    fun everyShippedAndSpokenIdHasAValueInFiveLanguages() {
+    fun everyShippedAndSpokenIdHasAValueInEveryLanguage() {
         val missing = mutableListOf<String>()
         for (lang in StringTables.langs) {
             val table = StringTables.strings(lang)
@@ -60,7 +66,7 @@ class StringTablesTest {
             }
         }
         assertTrue("no text: $missing", missing.isEmpty())
-        assertEquals(5, StringTables.langs.size)
+        assertEquals(7, StringTables.langs.size)
     }
 
     @Test
@@ -120,8 +126,8 @@ class StringTablesTest {
     fun theIntroductionCountsTheBlends() {
         assertEquals("the words below are for this count", 15, Blends.COUNT)
         val words = mapOf(
-            "en" to "fifteen", "de" to "fünfzehn", "pl" to "piętnaście", "uk" to "п’ятнадцять",
-            "ja" to "15",
+            "en" to "fifteen", "de" to "fünfzehn", "fr" to "quinze", "it" to "quindici",
+            "pl" to "piętnaście", "uk" to "п’ятнадцять", "ja" to "15",
         )
         val tables = StringTables.langs.map { it to StringTables.strings(it) } + mechanics.toList()
         for ((lang, table) in tables) {
@@ -164,7 +170,7 @@ class StringTablesTest {
     }
 
     @Test
-    fun theSettingsFooterHasZeroAndOneInAllFive() {
+    fun theSettingsFooterHasZeroAndOneInEveryLanguage() {
         for (lang in StringTables.langs) {
             val footer = StringTables.strings(lang)[StringIds.SETTINGS_FOOTER]
             assertEquals(lang.value, setOf("{0}", "{1}"), placeholders(footer))
@@ -179,7 +185,7 @@ class StringTablesTest {
 
     @Test
     fun pluralFormsAreComplete() {
-        assertEquals("every table is here", rows.size + mechanics.size, tables.size)
+        assertEquals("every table is here", 2 * StringTables.langs.size, tables.size)
         val lacking = mutableListOf<String>()
         for ((table, r) in tables) {
             val categories = (0..1000).map { Plural.category(r.lang, it) }.toSet()

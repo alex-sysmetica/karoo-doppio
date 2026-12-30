@@ -65,9 +65,9 @@ fun <C> textPage(ui: UiCtx, title: String, body: Column<C>.() -> Unit): ScreenFr
  * stack), so it draws the exit mark. No `onBack`: ◀ pops, or leaves on a one-entry stack.
  * [showsRing] `false`: the page never shows the focus ring ([ScreenFrame.showsRing]).
  *
- * The version stays between the bottom pills on a page that fits the screen. On a page that
- * scrolls it follows the content, [Dims.VER_UNDER] under it, in the tail: it never sits over the
- * content, and at the end of the scroll it rests where it stays on a page that fits.
+ * The dots stay at the top and the version between the bottom pills on every page. On a page that
+ * scrolls the content goes under a blur at both ends ([ScreenFrame.blursEdges]), so neither ever
+ * lies on sharp text (KE-205).
  */
 fun <C> introPage(
     ui: UiCtx,
@@ -87,6 +87,7 @@ fun <C> introPage(
             Dots(
                 id = ElementId("dots"),
                 rect = rect(Dims.DOTS_X, Dims.DOTS_Y, Dims.DOTS_W, Dims.DOTS_H),
+                fixed = true,
                 count = dots.count,
                 current = dots.current,
                 gone = dots.gone,
@@ -114,20 +115,12 @@ fun <C> introPage(
     }
     col.body()
     col.growBody()
-    val bottom = col.bottom
     if (version != null) {
-        val scrolls = col.scrolls(bottom)
-        val versionY = if (scrolls) bottom + Dims.VER_UNDER else Dims.VER_Y.toDouble()
         col.put(
             VersionLabel(
                 id = ElementId("appver"),
-                rect = RectPx(
-                    Dims.VER_X.toDouble(),
-                    versionY,
-                    Dims.VER_W.toDouble(),
-                    Dims.VER_H.toDouble(),
-                ),
-                fixed = !scrolls,
+                rect = rect(Dims.VER_X, Dims.VER_Y, Dims.VER_W, Dims.VER_H),
+                fixed = true,
                 text = version,
                 spoken = Speak.text(ui.texts.versionOf(version)),
             ),
@@ -158,7 +151,12 @@ fun <C> introPage(
             press = next.press,
         ),
     )
-    return col.frame(start = start ?: col.start, bottom = bottom, showsRing = showsRing)
+    return col.frame(
+        start = start ?: col.start,
+        showsRing = showsRing,
+        topInset = Dims.INTRO_TOP.takeIf { col.scrolls() },
+        blursEdges = col.scrolls(),
+    )
 }
 
 /**

@@ -28,14 +28,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * `fields` against the fixture in every recorded state and five languages, and what no fixture
+ * `fields` against the fixture in every recorded state and language, and what no fixture
  * line holds: the cards' chevron, and a Blend whose value this build does not know.
  */
 class FieldsScreenTest {
     private val en = Lang("en")
 
     /**
-     * Six states in five languages and `fields_en` in four (no English run): a state lost from
+     * Six states in every language and `fields_en` in all but English: a state lost from
      * every language fails here too.
      */
     @Test

@@ -23,6 +23,7 @@ import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
 import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ctx
+import com.alex.karoo.doppio.app.shell.record.RecordPlan
 import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.ui.Element
 import com.alex.karoo.doppio.ui.ElementId
@@ -59,7 +60,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * `field` against the fixture in every recorded state and five languages (the `filled` Blends 1
+ * `field` against the fixture in every recorded state and language (the `filled` Blends 1
  * to 4 among them), its walk over the real screen, and what no fixture line holds: the row icons,
  * the field's scale on the panel, the tape's angle, Clear and a Blend whose value this build does
  * not know.
@@ -68,8 +69,8 @@ class FieldScreenTest {
     private val en = Lang("en")
 
     /**
-     * Blend 1 in five states and five languages, `fields_en` in four, and the `filled` Blends 1
-     * to 4 in five: a state or a Blend lost from every language fails here too.
+     * Blend 1 in five states and every language, `fields_en` in all but English, and the `filled`
+     * Blends 1 to 4 in every language: a state or a Blend lost from all of them fails here too.
      */
     @Test
     fun everyLineOfFieldIsTheScreen() {
@@ -393,7 +394,7 @@ class FieldScreenTest {
     /** The walk `past_the_end` stays on One field: replayed over the real screen. */
     @Test
     fun theWalkPastTheEndPassesOverTheRealScreen() {
-        assertEquals(5, HomeFieldChecks.replay("past_the_end"))
+        assertEquals(RecordPlan.LANGS.size, HomeFieldChecks.replay("past_the_end"))
     }
 
     /** On tap is a live row: the choice stored as its line, and ● opens the picker (KE-38). */

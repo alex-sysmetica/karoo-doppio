@@ -23,7 +23,7 @@ import java.security.MessageDigest
 
 /**
  * DEBUG BUILDS ONLY: records the screen fixtures from the code on this device. `ScreenRecorder`
- * builds every screen of the record plan in five languages with the app's own text measure and
+ * builds every screen of the record plan in every language with the app's own text measure and
  * field probe (the device's fonts, the field engine on `AndroidFieldMetrics`), and the files go
  * into [DIR] under the app's `files/lab/`, with `DONE` (counts and time) or `FAILED` (the stack
  * trace). `scripts/record-fixtures.sh` starts it and pulls the files.

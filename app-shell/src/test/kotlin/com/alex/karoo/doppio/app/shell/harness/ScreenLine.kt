@@ -475,8 +475,9 @@ private fun readView(json: JsonElement, at: String): ViewState = json.fields(at)
         filter = textOrNull("filter"),
         folded = texts("folded").toSet(),
         stripScroll = int("stripScroll"),
-        // Written only where the rider changed the example.
+        // Written only where the rider changed the example, or picked something.
         example = if (has("example")) text("example") else null,
+        before = if (has("before")) text("before") else null,
     )
 }
 

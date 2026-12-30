@@ -55,7 +55,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * `settings`: the page equals its fixture lines in every recorded state and five languages, the
+ * `settings`: the page equals its fixture lines in every recorded state and language, the
  * switches walk passes over the real page, and what no fixture line holds: the row icons, the
  * bands, what each ● writes, the footer's template.
  */
@@ -559,7 +559,7 @@ internal object SettingsAndTextPages {
     )
 
     /**
-     * Replays the walks named [names], each in the five languages, through the engine over this
+     * Replays the walks named [names], each in every language, through the engine over this
      * package's real pages; a page of another package comes from the walk's fixture lines. After
      * every event the screen, focus, ring, scroll, strip scroll, pill word, tabs and what was said
      * must be the recorded ones. Returns how many walks were replayed. Skips without the fixtures.

@@ -108,7 +108,9 @@ object HowToScreen : Screen<BuildCtx> {
     private val DONE_EYEBROW = introRect(244.0, Heights.text(TextStyle.EYEBROW, 1), w = 280.0)
     private val DONE_HEADING = INTRO_HEADING.copy(y = DONE_EYEBROW.y + DONE_EYEBROW.h + 2)
     private val DONE_STEPS_Y = DONE_HEADING.y + DONE_HEADING.h + 12
-    private val DONE_FOOT = introRect(0.0, 60.0, w = 340.0)
+
+    /** Wide enough for two lines in every language, so the page fits the screen in all. */
+    private val DONE_FOOT = introRect(0.0, 60.0, w = 380.0)
 
     /** `howto`: the heading under the title bar, the steps, the footer. */
     private val HOWTO_HEADING = INTRO_HEADING.copy(y = 80.0)

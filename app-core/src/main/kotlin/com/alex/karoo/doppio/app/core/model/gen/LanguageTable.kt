@@ -23,6 +23,20 @@ object LanguageTableGen : LanguageTable {
             script = Script.LATIN,
         ),
         LanguageDef(
+            id = LangIds.FR,
+            nativeName = "Français",
+            name = StringId("french"),
+            flagSlot = IconSlot("flag_fr"),
+            script = Script.LATIN,
+        ),
+        LanguageDef(
+            id = LangIds.IT,
+            nativeName = "Italiano",
+            name = StringId("italian"),
+            flagSlot = IconSlot("flag_it"),
+            script = Script.LATIN,
+        ),
+        LanguageDef(
             id = LangIds.PL,
             nativeName = "Polski",
             name = StringId("polish"),

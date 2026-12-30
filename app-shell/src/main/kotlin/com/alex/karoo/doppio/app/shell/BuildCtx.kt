@@ -94,6 +94,9 @@ fun BuildCtx.endSetup() {
     }
 }
 
+/** Light or dark app? is still to be asked: the rider was set up before it came (KE-176). */
+val BuildCtx.asksNight: Boolean get() = !ui.state.nightAsked
+
 /**
  * How should Doppio talk? is still to be asked: the app language has both [BuildCtx.voices], and
  * the rider has not been asked (KE-189).

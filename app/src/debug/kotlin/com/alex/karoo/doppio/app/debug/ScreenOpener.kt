@@ -86,7 +86,7 @@ import timber.log.Timber
  * ```
  *
  * The per-screen check, in this process on a thread of its own ([ScreenCheck]). For each
- * line of `screens-<lang>.jsonl` (all five languages without `lang`; `screen` and `state` filter
+ * line of `screens-<lang>.jsonl` (every language without `lang`; `screen` and `state` filter
  * the lines) it opens the line as `open` does, waits for a stable dump of `MainActivity` that
  * shows the line's route, and compares its `ViewDump` with the line ([ScreenCompare]):
  *

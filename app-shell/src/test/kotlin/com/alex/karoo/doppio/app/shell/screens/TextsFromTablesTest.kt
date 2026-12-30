@@ -42,8 +42,8 @@ import org.junit.Test
  * [M]. A letter left in the frame did not come from a table. Let through: the names in
  * [NAMES], which are the same in every language, and the Debug page, which no release build shows.
  *
- * A failure gives the page and the text: give the text an id in `StringIds`, with a row in all
- * five tables, and in `EXTRA_EN` while it has no translation.
+ * A failure gives the page and the text: give the text an id in `StringIds`, with a row in
+ * every table, and in `EXTRA_EN` while it has no translation.
  */
 class TextsFromTablesTest {
     @Test

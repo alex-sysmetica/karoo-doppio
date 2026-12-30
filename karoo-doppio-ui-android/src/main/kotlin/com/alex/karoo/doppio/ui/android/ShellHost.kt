@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Rect
+import android.view.Gravity
 import android.view.MotionEvent
 import android.view.VelocityTracker
 import android.view.View
@@ -33,6 +34,7 @@ import com.alex.karoo.doppio.ui.android.elements.UiDeps
 import com.alex.karoo.doppio.ui.android.elements.bindAny
 import com.alex.karoo.doppio.ui.android.elements.speak
 import com.alex.karoo.doppio.ui.engine.EngineDims
+import com.alex.karoo.doppio.ui.hidesAt
 import com.alex.karoo.doppio.ui.kit.Dims
 import com.alex.karoo.doppio.ui.motion.PageTurn
 import com.alex.karoo.doppio.ui.motion.PillBar
@@ -64,6 +66,9 @@ class ShellHost(
 ) : FrameLayout(context) {
     internal val page = ElementLayer(context, factory, events)
     internal val chrome = ChromeLayer(context, factory, events)
+
+    /** The blurred head and foot of a page that scrolls; gone on any other page (KE-205). */
+    internal val edges = EdgeBlur.Edge.entries.map { EdgeBlur(context, page, it) }
 
     /** The pills, over everything else, the picture of a page that leaves included (KE-102). */
     internal val pills = PillLayer(context, factory, events)
@@ -107,6 +112,9 @@ class ShellHost(
         descendantFocusability = FOCUS_BLOCK_DESCENDANTS
         addView(motion.ghost, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         addView(page, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        val (head, foot) = edges
+        addView(head, LayoutParams(LayoutParams.MATCH_PARENT, Dims.HEAD_H, Gravity.TOP))
+        addView(foot, LayoutParams(LayoutParams.MATCH_PARENT, Dims.FOOT_H, Gravity.BOTTOM))
         addView(chrome, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         addView(pills, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
@@ -140,6 +148,11 @@ class ShellHost(
         val dressed = deps !== this.deps
         this.deps = deps
         if (!sameScreen || dressed) setBackgroundColor(ground)
+        for (edge in edges) {
+            edge.ground = ground
+            edge.pageHeight = frame.screen.contentHeight
+            edge.visibility = if (frame.screen.blursEdges) VISIBLE else GONE
+        }
         // A drag or ▲ ▼ may show the very screen on display again (KE-115): its presses stay.
         if (old?.screen !== frame.screen) presses = Presses(frame)
         if (!dragging && (!sameScreen || old.moved(frame))) touch.finger.letGo()
@@ -191,6 +204,17 @@ class ShellHost(
         move.start()
     }
 
+    /** The blurred edges follow the page: its scroll, and what a view on it draws anew. */
+    override fun onDescendantInvalidated(child: View, target: View) {
+        super.onDescendantInvalidated(child, target)
+        if (child !== page || frame?.screen?.blursEdges != true) return
+        val same = target === page || aiming
+        for (edge in edges) if (same) edge.invalidate() else edge.pageChanged()
+    }
+
+    /** The ring moves: what a view then draws anew is no change of the page. */
+    private var aiming = false
+
     /** Draws the screen as it is now, the page at its scroll and the chrome over it. */
     internal fun drawPages(canvas: Canvas) {
         canvas.drawColor(ground)
@@ -198,6 +222,7 @@ class ShellHost(
         canvas.translate(-page.scrollX.toFloat(), -page.scrollY.toFloat())
         page.draw(canvas)
         canvas.restore()
+        edges.forEach { it.drawInPlace(canvas) }
         chrome.draw(canvas)
     }
 
@@ -233,14 +258,16 @@ class ShellHost(
         val near = frame.screen.elements.filter {
             !it.fixed && it.rect.y < bottom && it.rect.y + it.rect.h > top
         }
-        page.show(near, deps, presses)
+        if (page.show(near, deps, presses)) edges.forEach(EdgeBlur::pageChanged)
         chrome.show(frame, deps, presses)
         pills.show(frame, deps, presses, turn, still)
 
         val stop = frame.screen.stops.firstOrNull { frame.ring && it.id == frame.focus }
         val part = stop?.let { frame.screen.partOf(it.id) } ?: 0
         val onPage = stop?.let { page.view(it.element) }
+        aiming = true
         page.ring.aim(onPage, part, deps.palette, still, followed = frame.anchored)
+        aiming = false
         chrome.ring.aim(stop?.let { chrome.view(it.element) }, part, deps.palette, still)
         pills.ring.aim(stop?.let { pills.view(it.element) }, part, deps.palette, still)
     }
@@ -261,14 +288,17 @@ class ShellHost(
 
     /**
      * What a tap at ([x], [y]) means. What stays in place is over the page, and the pills over
-     * that: a tap on one never reaches what is under it.
+     * that: a tap on one never reaches what is under it. Nor does one where the blurred edge of
+     * the page cannot be read (KE-205).
      */
     private fun pressAt(x: Int, y: Int): ShellEvent? {
-        // A pill's tap area past its look holds only while nothing has scrolled up beside it.
-        val reach = page.scrollY == 0
+        val screen = frame?.screen
+        // A pill's tap area past its look holds while nothing that can be pressed is beside it.
+        val reach = page.scrollY == 0 || screen?.blursEdges == true
         return when {
             pills.covers(x, y, reach) -> pills.pressAt(x, y, reach)
             chrome.covers(x, y) -> chrome.pressAt(x, y)
+            screen?.hidesAt(y, page.scrollY) == true -> null
             else -> page.pressAt(x, y + page.scrollY)
         }
     }
@@ -519,8 +549,12 @@ internal open class ElementLayer(
 
     fun view(id: ElementId): ElementView<*>? = byId[id]?.view
 
-    /** Shows exactly [elements]. A view is kept when its element's id and type stay. */
-    fun show(elements: List<Element>, deps: UiDeps, presses: Presses) {
+    /**
+     * Shows exactly [elements]. A view is kept when its element's id and type stay. Returns
+     * whether a view came or went; one that is bound anew draws itself anew.
+     */
+    fun show(elements: List<Element>, deps: UiDeps, presses: Presses): Boolean {
+        val before = byId.keys.toList()
         val old = HashMap(byId)
         byId.clear()
         for (e in elements) {
@@ -532,6 +566,7 @@ internal open class ElementLayer(
         }
         old.values.forEach { removeView(it.view) }
         byId.values.forEachIndexed(::put)
+        return old.isNotEmpty() || byId.keys.toList() != before
     }
 
     /** Puts a view at its rect, as child [index]. Moving a child never detaches its view. */
@@ -563,7 +598,7 @@ internal open class ElementLayer(
         var target: ShellEvent? = null
         for (shown in byId.values.toList().asReversed()) {
             shown.presses.filter { it.part != WHOLE }.forEach { press ->
-                if (shown.isAt(x, y, shown.view.partView(press.part), reach)) {
+                if (shown.isAt(x, y, shown.view.touchView(press.part), reach)) {
                     if (press.event !is ShellEvent.TapTarget) return press.event
                     target = target ?: press.event
                 }
@@ -612,6 +647,7 @@ internal open class ElementLayer(
     }
 
     override fun drawChild(canvas: Canvas, child: View, drawingTime: Long): Boolean {
+        if (ringless) return super.drawChild(canvas, child, drawingTime)
         ring.draw(canvas, child, over = false)
         val more = super.drawChild(canvas, child, drawingTime)
         ring.draw(canvas, child, over = true)
@@ -621,8 +657,20 @@ internal open class ElementLayer(
     /** A ring that is fading out goes over every view of the layer. */
     override fun dispatchDraw(canvas: Canvas) {
         super.dispatchDraw(canvas)
-        ring.drawFading(canvas)
+        if (!ringless) ring.drawFading(canvas)
     }
+
+    /** The views alone, for a picture that outlives the focus. */
+    fun drawWithoutRing(canvas: Canvas) {
+        ringless = true
+        try {
+            draw(canvas)
+        } finally {
+            ringless = false
+        }
+    }
+
+    private var ringless = false
 
     /** Explored by touch, a layer is no thing of its own: only the views on it are. */
     override fun onHoverEvent(event: MotionEvent): Boolean = false

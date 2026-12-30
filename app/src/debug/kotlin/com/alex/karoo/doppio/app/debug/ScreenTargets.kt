@@ -68,11 +68,11 @@ internal object ScreenTargets {
     /** The debug asset of one language's screen lines, read as plain text; line 1 is the head. */
     fun linesAsset(lang: Lang): String = "fixtures/screens/screens-${lang.value}.jsonl"
 
-    /** The language [value] names, `null` for none of the five. */
+    /** The language [value] names, `null` for none of the app's. */
     fun lang(value: String?): Lang? = LANGS.firstOrNull { it.value == value }
 
     /**
-     * The languages a comma-separated [value] names, all five for `null`; `null` when one of them
+     * The languages a comma-separated [value] names, all for `null`; `null` when one of them
      * is no language.
      */
     fun langs(value: String?): List<Lang>? {

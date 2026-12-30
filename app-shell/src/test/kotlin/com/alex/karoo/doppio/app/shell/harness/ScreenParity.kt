@@ -33,7 +33,7 @@ data class Mismatch(
 }
 
 /**
- * Compares screens with every fixture line of theirs: each recorded state in five languages. The
+ * Compares screens with every fixture line of theirs: each recorded state in every language. The
  * lines were recorded from the code, so a difference is a change since that recording: intended
  * (record again, once the change is judged on the Karoo) or not (fix the code).
  *

@@ -16,9 +16,9 @@ import com.alex.karoo.doppio.ui.motion.PillBar
 
 /**
  * The layer of what stays in place over the scrolling page: every `fixed` element of the frame
- * but its pills (the title bar, the chip band with its chips, the version), then the tabs, which
- * are in the frame and not in its screen. The pills, the contextual one among them, are on the
- * [PillLayer] over it (KE-102).
+ * but its pills (the title bar, the chip band with its chips, the page dots, the version), then
+ * the tabs, which are in the frame and not in its screen. The pills, the contextual one among
+ * them, are on the [PillLayer] over it (KE-102).
  *
  * It asks no setting and keeps no state of its own: whether the tabs show is in the frame.
  */

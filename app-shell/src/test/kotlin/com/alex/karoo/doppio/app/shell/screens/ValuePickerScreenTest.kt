@@ -69,7 +69,7 @@ import org.junit.Test
 
 /**
  * `pickValue`, for the main and the second value, against its fixture lines in every recorded
- * state and five languages, the walks that show it, and what no line holds. Skips without the
+ * state and language, the walks that show it, and what no line holds. Skips without the
  * fixtures.
  */
 class ValuePickerScreenTest {

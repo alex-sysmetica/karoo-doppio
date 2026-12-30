@@ -15,7 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * `contrib`: the page equals its fixture lines in every recorded state and five languages, the
+ * `contrib`: the page equals its fixture lines in every recorded state and language, the
  * walk of a page without stops passes over the real page, and what no fixture line holds: the QR
  * matrix.
  */

@@ -9,6 +9,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
 import android.view.animation.PathInterpolator
+import androidx.core.graphics.withTranslation
 import com.alex.karoo.doppio.ui.Dots
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.android.elements.DotsView
@@ -101,14 +102,16 @@ internal class PageMotion(context: Context, private val host: ShellHost) {
             else -> Plan(Kind.ZOOM, forward = !back)
         }
         if (plan.kind == Kind.PAGER) {
-            // The page alone: the chrome stays on screen, and the dots when both pages have them.
-            val dots = if (plan.leaving >= 0) to?.let { host.page.view(it.id) } else null
-            dots?.visibility = View.INVISIBLE
+            // The page alone: the chrome stays on screen. Dots that count other pages than the new
+            // page's are the exception, they leave with their page.
+            val dots = if (plan.leaving < 0) from?.let { host.chrome.view(it.id) } else null
             ghost.take(host.width, host.height) {
-                it.translate(-host.page.scrollX.toFloat(), -host.page.scrollY.toFloat())
-                host.page.draw(it)
+                it.withTranslation(-host.page.scrollX.toFloat(), -host.page.scrollY.toFloat()) {
+                    host.page.draw(it)
+                }
+                host.edges.forEach { edge -> edge.drawInPlace(it) }
+                dots?.run { it.withTranslation(left.toFloat(), top.toFloat()) { draw(it) } }
             }
-            dots?.visibility = View.VISIBLE
         } else {
             // The page and its chrome: the pills are over the ghost, live.
             ghost.take(host.width, host.height) { host.drawPages(it) }
@@ -148,23 +151,22 @@ internal class PageMotion(context: Context, private val host: ShellHost) {
         fresh: Set<ElementId>,
         next: ShellFrame<*>,
     ) {
-        val arriving = fresh.mapNotNull { host.chrome.view(it) }
         val w = host.width.toFloat()
         val sign = if (forward) 1f else -1f
         // Dots that both pages show hold still and stretch; new ones come in with their page.
-        val dots = if (leaving >= 0) next.dots()?.let { host.page.view(it.id) } else null
-        val stretch = dots as? DotsView
+        val dots = next.dots()?.let { host.chrome.view(it.id) }
+        val arriving = fresh.mapNotNull { host.chrome.view(it) }.filter { it !== dots }
+        val stretch = if (leaving >= 0) dots as? DotsView else null
+        val slides = listOf(host.page) + host.edges + listOfNotNull(dots.takeIf { leaving < 0 })
         stretch?.leaving = leaving
         ghost.show(above = false)
         val cleanUp = {
-            dots?.translationX = 0f
             stretch?.leaving = -1
             stretch?.move = 1f
         }
         animate(PAGER_MS, PAGER_EASE, cleanUp) { f ->
             val shift = sign * w * (1 - f)
-            host.page.translationX = shift
-            dots?.translationX = -shift
+            for (v in slides) v.translationX = shift
             ghost.translationX = shift - sign * w
             stretch?.move = f
             for (v in arriving) v.alpha = f
@@ -172,7 +174,7 @@ internal class PageMotion(context: Context, private val host: ShellHost) {
     }
 
     private fun zoomIn() {
-        val zoomed = host.chromeViews() + host.page
+        val zoomed = host.chromeViews() + host.page + host.edges
         ghost.show(above = false)
         animate(ZOOM_MS, ZOOM_EASE, cleanUp = {}) { f ->
             val scale = ZOOM_FROM + (1 - ZOOM_FROM) * f
@@ -203,6 +205,7 @@ internal class PageMotion(context: Context, private val host: ShellHost) {
                 step(1f)
                 cleanUp()
                 host.page.reset()
+                host.edges.forEach { it.reset() }
                 host.chromeViews().forEach { it.reset() }
                 ghost.hide()
                 if (running === animation) running = null

@@ -14,7 +14,7 @@ import org.junit.Test
 import kotlin.math.ceil
 
 /**
- * `licences`: the page equals its fixture lines in every recorded state and five languages, with
+ * `licences`: the page equals its fixture lines in every recorded state and language, with
  * the notices the recording read; and a notices file of many lines, as the app ships one.
  */
 class LicencesScreenTest {

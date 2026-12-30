@@ -7,7 +7,7 @@ import com.alex.karoo.doppio.app.core.model.PluralId
 import com.alex.karoo.doppio.app.core.model.StringId
 
 /**
- * The rows of one `Strings` table, by id, and the logic the five tables share: the
+ * The rows of one `Strings` table, by id, and the logic the tables share: the
  * text of an id, the placeholder fill and the plural choice.
  *
  * Every table holds a row for each shipped, spoken and English-only id; an English-only id holds

@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.field.view
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.SpecialCell
+import kotlin.math.roundToInt
 
 /**
  * The skeleton a field's card shows while its preview is still being planned: stand-in C of
@@ -17,7 +18,8 @@ import com.alex.karoo.doppio.app.core.field.SpecialCell
  *
  * A row of three cards (KE-201) has a skeleton of its own ([row]): the parts of Header for each,
  * and the lines between them, in the cell the app shows a specialty field in. One of its cards
- * alone, as the settings of a card show it, has that card's part ([rowCard]).
+ * alone, as the settings of a card show it, has that card's part ([rowCard]). The row in small of a
+ * list has them in small ([smallRow], KE-221).
  *
  * No motion: a still card costs no battery. The shapes are in the card's own pixels, before the
  * view's scale. Plain Kotlin, so a JVM test reaches it.
@@ -26,12 +28,16 @@ object FieldSkeleton {
     /** One grey shape: its box at [x], [y], [w] × [h] in the cell's px, its corner radius [r]. */
     data class Bone(val x: Float, val y: Float, val w: Float, val h: Float, val r: Float)
 
-    /** A field's card of [w] × [h] with its [bones], and the left edges of the [lines] in it. */
+    /**
+     * A field's card of [w] × [h] with its [bones], and the left edges of the [lines] in it.
+     * [round]: its corners' radius in shares of a field's.
+     */
     data class Card(
         val w: Int,
         val h: Int,
         val bones: List<Bone>,
         val lines: List<Int> = emptyList(),
+        val round: Float = 1f,
     )
 
     /** The card of a field in the preview cell, with its [bones]. */
@@ -39,14 +45,30 @@ object FieldSkeleton {
 
     /**
      * The card of a specialty field with a card in it for each of [seconds]: whether that one has
-     * a second value. Without [icons] (Data icons off) none has an icon.
+     * a second value, `null` for an empty card, which has no shapes. Without [icons] (Data icons
+     * off) none has an icon.
      */
-    fun row(seconds: List<Boolean>, icons: Boolean): Card {
+    fun row(seconds: List<Boolean?>, icons: Boolean): Card {
         val step = (SpecialCell.W - SpecialCell.CARD_W) / (seconds.size - 1)
         val bones = seconds.flatMapIndexed { i, second ->
+            if (second == null) return@flatMapIndexed emptyList()
             drawn(ROW_CARD, second, icons).map { it.copy(x = it.x + i * step) }
         }
         return Card(SpecialCell.W, SpecialCell.H, bones, List(seconds.size - 1) { (it + 1) * step })
+    }
+
+    /** [row] in small, as wide as the preview cell and as high as it then is. */
+    fun smallRow(seconds: List<Boolean?>, icons: Boolean): Card {
+        val scale = PreviewCell.W / SpecialCell.W.toFloat()
+        val row = row(seconds, icons)
+        return Card(
+            PreviewCell.W, (row.h * scale).roundToInt(),
+            row.bones.map {
+                Bone(it.x * scale, it.y * scale, it.w * scale, it.h * scale, it.r * scale)
+            },
+            row.lines.map { (it * scale).roundToInt() },
+            round = scale,
+        )
     }
 
     /** One card of a specialty field on its own, with or without a [second] value and [icons]. */

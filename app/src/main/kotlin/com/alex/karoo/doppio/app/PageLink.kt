@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app
 
+import com.alex.karoo.doppio.app.capture.CaptureRequest
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.CardPage
@@ -112,11 +113,20 @@ enum class PageLink(val suffix: String, val page: CardPage?, val screen: ScreenI
     }
 }
 
-/** What a tap on a ride field does: opens a page ([TapTarget]) or rings the bell ([RingBell]). */
+/**
+ * What a tap on a ride field does: opens a page ([TapTarget]), rings the bell ([RingBell]) or
+ * captures the screen ([CaptureTap]).
+ */
 sealed interface FieldTap
 
 /** Rings the Karoo's beeper (`ride.BellReceiver`, KE-167) at the field's [volume] (KE-196). */
 data class RingBell(val volume: Int) : FieldTap
+
+/**
+ * Captures the screen as [request] says (KE-216): at once while [direct], else through a page that
+ * asks the rider first (`capture.CaptureActivity`).
+ */
+data class CaptureTap(val request: CaptureRequest, val direct: Boolean) : FieldTap
 
 /**
  * What a tap on a ride field opens: [link] for the field in [slot] ([PageLink.route]), and for the
@@ -153,7 +163,7 @@ data class TapTarget(
  * The tap of a ride field (KE-38). None, and the profile editor's preview, have no target: such a
  * field takes no tap, so the Karoo's own long-press stays. An [unset] field, the placeholder of
  * an empty one, always opens its page, whatever its tap, until a value is picked (KE-119).
- * [cell]: the key of the cell the field has.
+ * [cell]: the key of the cell the field has. [direct]: whether a capture may start at once.
  */
 object TapTargets {
     fun of(
@@ -162,6 +172,7 @@ object TapTargets {
         preview: Boolean,
         unset: Boolean,
         cell: String,
+        direct: Boolean = false,
     ): FieldTap? {
         if (preview) return null
         val own = PageLink.of(slot)
@@ -171,6 +182,11 @@ object TapTargets {
             TapIds.OPEN_FIELDS -> PageLink.FIELDS
             TapIds.OPEN_STYLE -> PageLink.STYLE
             TapIds.RING_BELL -> return RingBell(config.bellVolume)
+            TapIds.SCREENSHOT ->
+                return CaptureTap(CaptureRequest.screenshot(config.captureBeep), direct)
+            TapIds.RECORD_VIDEO -> return CaptureTap(
+                CaptureRequest.video(config.videoLength, config.captureBeep), direct,
+            )
             else -> return null
         }
         return TapTarget(link, slot, cell.takeIf { link == own })

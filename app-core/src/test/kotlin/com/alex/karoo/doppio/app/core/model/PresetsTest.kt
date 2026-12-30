@@ -44,6 +44,7 @@ class PresetsTest {
         over1000 = true,
         lastZones = false,
         barOneColour = false,
+        zoneMain = true,
     )
 
     /** A spread of start styles: the defaults, the rider's, and each preset's own. */
@@ -87,6 +88,7 @@ class PresetsTest {
                 assertEquals(s.over1000, after.over1000)
                 assertEquals(s.lastZones, after.lastZones)
                 assertEquals(s.barOneColour, after.barOneColour)
+                assertEquals(s.zoneMain, after.zoneMain)
                 assertEquals(s.secondarySize, after.secondarySize)
             }
         }

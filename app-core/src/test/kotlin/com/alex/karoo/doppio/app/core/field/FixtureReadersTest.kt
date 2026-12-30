@@ -160,7 +160,7 @@ class FixtureReadersTest {
         """{"layout":"header","iconOrder":"secondary_first","secondarySize":-2,
             "line":"above","longNames":"wrap","mainSize":"same","zoneBar":true,
             "zoneNumber":false,"averageBar":false,"over1000":true,
-            "barOneColour":false,
+            "barOneColour":false,"zoneMain":true,
             "dataIcons":true$lapAvgBar,"secondaryFit":"compact_slash",
             "secondaryFont":"narrow","mainBold":3,"secondBold":1}"""
             .replace("\n", "")
@@ -204,7 +204,7 @@ class FixtureReadersTest {
                 lapAvgBar = true, secondaryFit = SecondaryFit.COMPACT_SLASH,
                 secondaryFont = SecondaryFont.NARROW, secondaryRules = SecondaryRules.CURRENT,
                 mainBold = 3, secondBold = 1, zoneNumber = false, averageBar = false,
-                over1000 = true, barOneColour = false,
+                over1000 = true, barOneColour = false, zoneMain = true,
             ),
             case.case.style,
         )
@@ -353,6 +353,7 @@ class FixtureReadersTest {
         DrawOp.Box(1.0, 2.0, 3.0, 4.0, 0.0, ColourRole.ZoneFill(7, 7, ZoneKind.POWER)),
         DrawOp.Box(1.0, 2.0, 9.5, 4.0, 3.0, ColourRole.ZoneFill(3, 7, ZoneKind.HR), upTo = 6.0),
         DrawOp.Box(1.0, 2.0, 9.5, 4.0, 3.0, ColourRole.ZoneRest(3, 7, ZoneKind.HR)),
+        DrawOp.Box(1.0, 2.0, 9.5, 4.0, 0.0, ColourRole.ZoneMain(6, 7, ZoneKind.POWER)),
         DrawOp.Box(1.0, 2.0, 9.5, 4.0, 3.0, ColourRole.ZoneOff),
         DrawOp.Box(1.0, 5.0, 9.0, 9.0, 2.0, ColourRole.ZoneAverage),
         DrawOp.Poly(listOf(0.0, 1.5, -2.0, 3.0), ColourRole.Secondary),
@@ -365,7 +366,8 @@ class FixtureReadersTest {
         DrawOp.Line("TRIO", 1.0, 2.0, 24.0, Face.CHIP, ColourRole.SignInk, turnDeg = -45.0),
         DrawOp.Poly(listOf(0.0, 1.0, 1.0, 0.0), ColourRole.Sign),
         DrawOp.Poly(listOf(0.0, 1.0, 1.0, 0.0), ColourRole.SignRim),
-        DrawOp.Poly(listOf(0.0, 1.0, 1.0, 0.0), ColourRole.SignHills),
+        DrawOp.Poly(listOf(0.0, 1.0, 1.0, 0.0), ColourRole.PiecePage),
+        DrawOp.Poly(listOf(0.0, 1.0, 1.0, 0.0), ColourRole.PieceField),
         DrawOp.Glyph('4', 3.0, 2.0, 40.0, ColourRole.Secondary, 0.8, Face.LABEL, stroke = 0.8),
     )
 

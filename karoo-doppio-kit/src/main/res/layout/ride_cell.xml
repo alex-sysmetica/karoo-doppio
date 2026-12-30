@@ -3,7 +3,8 @@
   One ride cell, filled by CellViews: the strip lies over the top edge at its picture's own
   height, and the body fills the whole cell with a top padding as tall as the strip. A cell that
   loses rows therefore takes them from the body alone. A strip as high as the picture gets lower
-  with the cell.
+  with the cell. The column, if there is one, lies over the left edge of the body: CellViews pads
+  it to its picture's own width, so in a lower cell its middle stays where it is.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
   android:layout_width="match_parent"
@@ -14,6 +15,14 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:scaleType="fitEnd" />
+
+  <ImageView
+    android:id="@+id/ride_cell_column"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:importantForAccessibility="no"
+    android:scaleType="fitCenter"
+    android:visibility="gone" />
 
   <ImageView
     android:id="@+id/ride_cell_strip"

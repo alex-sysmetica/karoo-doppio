@@ -11,7 +11,7 @@ import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
-import com.alex.karoo.doppio.app.core.model.pours
+import com.alex.karoo.doppio.app.core.model.isThere
 import com.alex.karoo.doppio.app.core.model.zoneKind
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Field
@@ -128,7 +128,7 @@ internal fun exampleLabel(ctx: BuildCtx, shot: FieldShot, config: FieldConfig): 
  */
 internal fun exampleLabel(ctx: BuildCtx, slot: SpecialSlot): String {
     val config = ctx.ui.specials[slot.n - 1]
-    if (!config.pours(ctx.catalogue)) return ctx.t[StringIds.FIELD_EXAMPLE_EMPTY_LABEL]
+    if (!config.isThere(ctx.catalogue)) return ctx.t[StringIds.FIELD_EXAMPLE_EMPTY_LABEL]
     if (config.zoneKind != null) {
         return exampleLabel(ctx, Samples.ofSpecial(ctx, slot), config.cards.first())
     }
@@ -153,7 +153,8 @@ internal fun ownExample(ctx: BuildCtx): OwnExample? {
 
 /**
  * What a second value shows, as the design says it: a zone as `Z` and its number, `Z2.9` where the
- * field shows [tenths].
+ * field shows [tenths]. That is the rider's setting: the example itself may have no room for the
+ * tenth beside a wide main value.
  */
 private fun sampleOf(second: Second?, tenths: Boolean): String = when (second) {
     is Second.Text -> second.text

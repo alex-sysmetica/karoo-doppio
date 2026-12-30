@@ -431,7 +431,7 @@ class StyleScreenTest {
     fun theKeysPassEachSettingInOneStep() {
         fun wholes(layout: Layout) = build(StyleSettings(layout = layout)).stops
             .filter { it.within == null }.map { it.id.id }
-        val last = listOf("bm", "bs", "zl", "zn", "ab", "zc", "lz", "bc", "zt", "lb")
+        val last = listOf("bm", "bs", "zl", "zn", "ab", "zm", "zc", "lz", "bc", "zt", "lb")
         assertEquals(
             listOf("rPre", "rCol", "hl", "sty", "io", "ln", "ms", "ss") + last,
             wholes(Layout.BASELINE),
@@ -450,7 +450,8 @@ class StyleScreenTest {
     @Test
     fun theCardsOfASettingAreInsideOneStop() {
         val frame = build(StyleSettings(zoneColours = ZoneColours.KAROO))
-        val keys = listOf("hl", "sty", "io", "ln", "ms", "zl", "zn", "ab", "bc", "zc", "lb")
+        val keys =
+            listOf("hl", "sty", "io", "ln", "ms", "zl", "zn", "ab", "zm", "bc", "zc", "lb")
         keys.forEach { key ->
             val cards = frame.stops.filter { it.within == StopId(key) }
             val rects = cards.map { frame.element(it.element.id).rect }
@@ -468,6 +469,7 @@ class StyleScreenTest {
         assertGoesInside(frame, "zl", 0, "Zone look. Zone bar", element = "box-zl")
         assertGoesInside(frame, "zn", 0, "Zone number. On", element = "box-zn")
         assertGoesInside(frame, "ab", 0, "Average bar. Off", element = "box-ab")
+        assertGoesInside(frame, "zm", 0, "Main value in zone colour. Off", element = "box-zm")
         assertGoesInside(frame, "lz", 0, "Colour of numbers. Black and white")
         // In the Karoo's colours, whose bar is in one until the rider picks another.
         assertGoesInside(frame, "bc", 1, "Bar colour. Your zone", element = "box-bc")
@@ -533,6 +535,7 @@ class StyleScreenTest {
             "zl-1" to { it.style.zoneBar },
             "zn-1" to { it.style.zoneNumber },
             "ab-1" to { it.style.averageBar },
+            "zm-1" to { it.style.zoneMain },
             "bc-1" to { it.style.barOneColour },
             "zc-2" to { it.palette.zoneColours },
             "zt-0" to { it.palette.zoneTint },
@@ -546,6 +549,7 @@ class StyleScreenTest {
             "zl-1" to false,
             "zn-1" to false,
             "ab-1" to true,
+            "zm-1" to true,
             "bc-1" to true,
             "zc-2" to ZoneColours.KAROO,
             "zt-0" to ZoneTint.FOLLOW_HIGHLIGHT,
@@ -614,6 +618,8 @@ class StyleScreenTest {
             "zn-1" to start.copy(zoneNumber = false),
             "ab-0" to start,
             "ab-1" to start.copy(averageBar = true),
+            "zm-0" to start,
+            "zm-1" to start.copy(zoneMain = true),
             "lz-0" to start,
             "lz-1" to start.copy(lastZones = false),
             "bc-0" to start,
@@ -879,7 +885,7 @@ class StyleScreenTest {
         val FONT = cards("ln") + cards("ms") + listOf("ss") + (0..6).map { "ss-$it" } +
             listOf("sf", "sf-0", "sf-1") +
             listOf("bm", "bs").flatMap { key -> listOf(key) + (0..3).map { "$key-$it" } }
-        val ZONES = cards("zl", 3) + cards("zn") + cards("ab") +
+        val ZONES = cards("zl", 3) + cards("zn") + cards("ab") + cards("zm") +
             cards("zc", 3) + cards("lz") + cards("bc") + cards("zt")
 
         /** The Icons section of both styles: Lap average bar alone (KE-145). */
@@ -901,8 +907,8 @@ class StyleScreenTest {
         val BASELINE_FONT = FONT - setOf("sf", "sf-0", "sf-1")
         val BASELINE_FONT_ELEMENTS = FONT_ELEMENTS - setOf("l-sf", "d-sf", "seg-sf")
         val ZONE_ELEMENTS = listOf(
-            "h-zones", "l-zl", "zl-0", "l-zn", "zn-0", "l-ab", "ab-0", "l-zc", "zc-0",
-            "l-lz", "d-lz", "zx", "seg-lz", "l-bc", "bc-0", "l-zt", "zt-0",
+            "h-zones", "l-zl", "zl-0", "l-zn", "zn-0", "l-ab", "ab-0", "l-zm", "zm-0",
+            "l-zc", "zc-0", "l-lz", "d-lz", "zx", "seg-lz", "l-bc", "bc-0", "l-zt", "zt-0",
         )
         val ICON_ELEMENTS = listOf("h-icons", "l-lb", "lb-0")
 

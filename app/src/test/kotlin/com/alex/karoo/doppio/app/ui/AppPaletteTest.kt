@@ -125,11 +125,15 @@ class AppPaletteTest {
         for (colour in offered()) assertRoles(colour, NIGHT_ROLES, night = true)
     }
 
-    /** The night is grey, red, green and blue the same, but in the rider's colour. */
+    /**
+     * The night is grey, red, green and blue the same, but in the rider's colour and in a warning,
+     * which is as yellow as by day (KE-216).
+     */
     @Test
-    fun theNightHasNoColourButTheRiders() {
+    fun theNightHasNoColourButTheRidersAndAWarnings() {
         val palette = AppPalette.of(ColourIds.DOPPIO, night = true)
-        for ((role, _) in NIGHT_ROLES) {
+        assertEquals(AppPalette.of(ColourIds.DOPPIO).warning, palette.warning)
+        for ((role, _) in NIGHT_ROLES.filter { it.first != "warning" }) {
             val (r, g, b) = channels(valueOf(palette, role))
             assertTrue("$role is ${hex(valueOf(palette, role))}", r == g && g == b)
         }
@@ -289,6 +293,8 @@ class AppPaletteTest {
             "version" to "#FF6A6A6A",
             "dot" to "#FF8F8F8F",
             "dotOn" to "#FF555555",
+            "warning" to "#FFFFC83D",
+            "onWarning" to "#FF000000",
             "calloutArrow" to "#FF555555",
             "chip" to "#FFDCDCDC",
             "chipPicked" to "#FF000000",
@@ -363,6 +369,8 @@ class AppPaletteTest {
             "version" to "#FFBCBCBC",
             "dot" to "#FF7F7F7F",
             "dotOn" to "#FFFFFFFF",
+            "warning" to "#FFFFC83D",
+            "onWarning" to "#FF000000",
             "calloutArrow" to "#FFBCBCBC",
             "chip" to "#FF636363",
             "chipPicked" to "#FFFFFFFF",

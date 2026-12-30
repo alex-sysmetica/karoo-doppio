@@ -18,6 +18,8 @@ import com.alex.karoo.doppio.ui.Stop
 import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.UiCtx
 import com.alex.karoo.doppio.ui.motion.PillBar
+import kotlin.math.max
+import kotlin.math.roundToInt
 
 /**
  * One `reduce`: a working copy of the state, changed by one event, then turned into a [Reduced].
@@ -44,6 +46,9 @@ internal class Reduction<C : UiCtx>(
 
     /** The page the frame that follows may show as it is ([keep]). */
     private var kept: Kept<C>? = null
+
+    /** How far [anchor] moved the scroll of the page the frame shows. */
+    private var anchored = 0
 
     init {
         require(stack.isNotEmpty()) { "The stack holds no entry" }
@@ -188,8 +193,40 @@ internal class Reduction<C : UiCtx>(
      */
     private fun select(page: Page<C>, stop: Stop<C>) {
         ring = !(stop.isNext || PillBar.isPill(page.element(stop)))
-        stop.press(page.ctx)?.let(::apply)
+        run(page, stop)
+    }
+
+    /**
+     * Presses [stop] of [page] and does what it asks. A press that asks for no place on the page
+     * leaves the stop where the rider pressed it ([anchor]).
+     */
+    private fun run(page: Page<C>, stop: Stop<C>) {
+        val outcome = stop.press(page.ctx)
+        if (outcome == null || outcome.staysPut) anchor(page, stop)
+        outcome?.let(::apply)
         picked(stop)
+    }
+
+    /** Whether an outcome says nothing about the page, the place on it or the stack. */
+    private val Outcome.staysPut: Boolean get() = copy(say = null) == Outcome()
+
+    /**
+     * Rule 29 (KE-223): a press may put something on the page over the [stop] it was made on, or
+     * take it away, as the first setting of a field's own style does. The page then scrolls by as
+     * much, so the stop stays under the finger and under the ring. It may stand past its end for
+     * that, as after a fold (KE-163), but never over its top. A stop that scrolls with nothing, a
+     * pill or a chip, needs none of it, and one that went has no place.
+     *
+     * The page built here is the one the frame that follows shows ([keep]).
+     */
+    private fun anchor(page: Page<C>, stop: Stop<C>) {
+        if (page.element(stop).fixed) return
+        val now = build().also(::keep)
+        val same = now.order.firstOrNull { it.id == stop.id } ?: return
+        val by = (now.rectOf(same).y - page.rectOf(stop).y).roundToInt()
+        val scroll = max(0, top.scroll + by)
+        anchored = scroll - top.scroll
+        top = top.copy(scroll = scroll)
     }
 
     /** The pick of an option inside a switch comes back out to the whole switch (rule 28). */
@@ -218,8 +255,7 @@ internal class Reduction<C : UiCtx>(
         val stop = page.order.firstOrNull { it.id == id } ?: return
         hideRing()
         top = top.copy(focus = stop.id, dragged = false)
-        stop.press(page.ctx)?.let(::apply)
-        picked(stop)
+        run(page, stop)
     }
 
     /** A tap on the back pill: hide the ring, then ◀ (rules 7, 10, 28). */
@@ -286,7 +322,9 @@ internal class Reduction<C : UiCtx>(
      * reset, leave, then say. The ring and the `moved` of an entry that stays are not touched
      * (rule 6). A focus it sets is kept whole (rule 13), within a page the press made shorter
      * too; a scroll it sets is clamped, and so is the scroll of an entry a pop comes back to: what
-     * was done above it may have made its page shorter (KE-176).
+     * was done above it may have made its page shorter (KE-176). It may have moved the focus there
+     * as well, as a colour of a field's own does: while the ring shows, the focus is kept whole on
+     * the way back too (KE-223).
      *
      * The press has run, so the page built here to place them, or by [go], is the one the frame
      * that follows shows, unless the rest of the outcome changes what it is built from ([keep]).
@@ -321,6 +359,7 @@ internal class Reduction<C : UiCtx>(
         if (left == null && stack.size < before.stack.size && outcome.pop > 0) {
             val page = build().also(::keep)
             top = top.copy(scroll = page.clampPage(top.scroll))
+            if (ring && page.frame.showsRing) resolve(page)?.let { keepWhole(page, it) }
         }
         check(left != null || stack.isNotEmpty()) { "An outcome emptied the stack" }
 
@@ -430,6 +469,7 @@ internal class Reduction<C : UiCtx>(
                 null
             },
             pill = pill?.let { pillOf(it, context) }, // rule 21
+            anchored = anchored, // rule 29
         )
         val effects = listOfNotNull(said?.let(Effect::Say), Effect.Leave.takeIf { left != null })
         return Reduced(ShellState(stack.toList(), ring), frame, effects)

@@ -170,7 +170,8 @@ class ShellHost(
         easing = null
         goal = frame.scroll
         val height = frame.screen.contentHeight
-        val from = glideStart(page.scrollY, goal, height, old?.screen?.contentHeight ?: height)
+        val before = old?.screen?.contentHeight ?: height
+        val from = glideStart(page.scrollY, goal, height, before, frame.anchored)
         // The system's animator scale 0 means no motion.
         if (!eased || from == goal || !ValueAnimator.areAnimatorsEnabled()) {
             page.scrollTo(0, goal)
@@ -238,7 +239,8 @@ class ShellHost(
 
         val stop = frame.screen.stops.firstOrNull { frame.ring && it.id == frame.focus }
         val part = stop?.let { frame.screen.partOf(it.id) } ?: 0
-        page.ring.aim(stop?.let { page.view(it.element) }, part, deps.palette, still)
+        val onPage = stop?.let { page.view(it.element) }
+        page.ring.aim(onPage, part, deps.palette, still, followed = frame.anchored)
         chrome.ring.aim(stop?.let { chrome.view(it.element) }, part, deps.palette, still)
         pills.ring.aim(stop?.let { pills.view(it.element) }, part, deps.palette, still)
     }

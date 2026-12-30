@@ -91,7 +91,7 @@ object Marks {
         MarkIds.TAB_UP, MarkIds.TAB_DOWN, MarkIds.TAB_LEFT, MarkIds.TAB_RIGHT,
         MarkIds.TAB_IDLE,
         -> MarkSlot.TAB
-        MarkIds.AUTO_SWITCH, MarkIds.PAINT -> MarkSlot.TAG
+        MarkIds.AUTO_SWITCH, MarkIds.PAINT, MarkIds.WARNING -> MarkSlot.TAG
         else -> MarkSlot.PILL
     }
 
@@ -197,6 +197,11 @@ object Marks {
         ),
         MarkIds.SWITCH_ON to lines(SWITCH, ring(16f, 12f, 1.5f)),
         MarkIds.SWITCH_OFF to lines(SWITCH, ring(8f, 12f, 1.5f)),
+        MarkIds.CLEAR to lines(
+            listOf(22f to 2f, 15f to 9f),
+            loop(12.5f to 6.5f, 17.5f to 11.5f, 11.5f to 22f, 2f to 12.5f),
+            listOf(8.5f to 9f, 15f to 15.5f),
+        ),
         MarkIds.BIN to lines(
             listOf(3f to 6.5f, 21f to 6.5f),
             listOf(9f to 6.5f, 9f to 2.5f, 15f to 2.5f, 15f to 6.5f),
@@ -238,6 +243,11 @@ object Marks {
         MarkIds.PAINT to lines(
             listOf(2.05f to 2.05f, 12.6f to 2.05f, 12.6f to 6.6f, 2.05f to 6.6f, 2.05f to 2.05f),
             listOf(12.6f to 4.3f, 16f to 4.3f, 16f to 9.3f, 7.3f to 9.3f, 7.3f to 16.4f),
+        ),
+        MarkIds.WARNING to lines(
+            loop(9f to 2.2f, 16.6f to 15.8f, 1.4f to 15.8f),
+            listOf(9f to 6.8f, 9f to 11f),
+            listOf(9f to 12.2f, 9f to 14.2f),
         ),
         MarkIds.FOLD_OPEN to shape(DOWN),
         MarkIds.FOLD_CLOSED to shape(LEFT),

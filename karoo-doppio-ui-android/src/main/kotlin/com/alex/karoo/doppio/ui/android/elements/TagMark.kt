@@ -8,8 +8,10 @@ import com.alex.karoo.doppio.ui.android.TextPen
 import kotlin.math.floor
 
 /**
- * Draws a [Tag]: its outline, mark and word in the accent colour. It has no fill, so a selected
- * card and a focused row show through it. One per view, so a draw allocates nothing.
+ * Draws a [Tag]: its outline, mark and word in its own colour, else the accent colour. It has no
+ * fill, so a selected card and a focused row show through it. A tag that warns is filled in the
+ * warning colour instead, and needs no outline. One per view, so a draw allocates
+ * nothing.
  */
 class TagMark {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -20,11 +22,16 @@ class TagMark {
     private val box = RectF()
     private var tag: Tag? = null
     private var deps: UiDeps? = null
+    private var ink = 0
 
     fun bind(tag: Tag?, deps: UiDeps) {
         this.tag = tag
         this.deps = deps
-        pen.set(deps.fonts, Tag.STYLE, deps.palette.accent)
+        ink = when {
+            tag?.warns == true -> deps.palette.onWarning
+            else -> tag?.colour?.let(deps.palette::swatch) ?: deps.palette.accent
+        }
+        pen.set(deps.fonts, Tag.STYLE, ink)
     }
 
     /**
@@ -34,19 +41,23 @@ class TagMark {
     fun draw(canvas: Canvas, left: Float, around: Float) {
         val tag = tag ?: return
         val deps = deps ?: return
-        val palette = deps.palette
         val w = Tag.width(pen.width(tag.text).toDouble()).toFloat()
         val half = LINE / 2
         val top = floor(around - H / 2)
         val middle = top + H / 2
         box.set(left + half, top + half, left + w - half, top + H - half)
+        if (tag.warns) {
+            box.set(left, top, left + w, top + H)
+            paint.style = Paint.Style.FILL
+            paint.color = deps.palette.warning
+        } else {
+            paint.style = Paint.Style.STROKE
+            paint.color = ink
+        }
         val radius = box.height() / 2
-        paint.color = palette.accent
         canvas.drawRoundRect(box, radius, radius, paint)
         val markX = left + PAD_START + MARK / 2
-        Marks.draw(
-            canvas, deps.icons, tag.mark, MarkSlot.TAG, markX, middle, palette.accent,
-        )
+        Marks.draw(canvas, deps.icons, tag.mark, MarkSlot.TAG, markX, middle, ink)
         pen.draw(canvas, tag.text, left + PAD_START + MARK + MARK_GAP, top, 0f, H)
     }
 

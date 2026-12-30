@@ -61,8 +61,9 @@ interface SecondaryRules {
      * Header: whether one value in one cell looks alike in every Header preset. The second value
      * takes the larger step down of both lines and the main, at that step, the smaller size; the
      * field's own line is fitted at both, so below the name the second value sits evenly between
-     * the name and that main, as the name does above it. Where a line keeps a text with a "/"
-     * only under [leastStep], each line fits alone, as with the rule off.
+     * the name and that main, as the name does above it. Where a line keeps a text with a "/",
+     * or the average of a field with a bar of its own, only under [leastStep], each line fits
+     * alone, as with the rule off.
      */
     val linesAlike: Boolean
 
@@ -82,7 +83,8 @@ interface SecondaryRules {
     /**
      * Header: the smallest step a second value without room comes down to before it is dropped. A
      * rider's own step under it is the only one tried. A text that reaches under its line, one
-     * with a "/", goes on down to [SMALLEST] (KE-207).
+     * with a "/", goes on down to [SMALLEST] (KE-207), and so does the average of a field with a
+     * bar of its own, which the bar would go with (KE-223).
      */
     val leastStep: Int
 
@@ -140,6 +142,9 @@ interface SecondaryRules {
     ) : SecondaryRules by rules {
         override val leastStep: Int = SMALLEST
         override val linesTogether: Boolean = true
+
+        // Delegated, it would be [rules] alone, and a bar would leave the line of its icon.
+        override val ofOneDigit: SecondaryRules get() = copy(rules = rules.ofOneDigit)
     }
 
     private data class Smaller(

@@ -2,6 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:tools="http://schemas.android.com/tools">
 
+  <!-- A capture of the screen by a tap on a field (KE-216): Android gives it only to an app with a
+       foreground service of this type. The rider is asked by Android's own dialog, not for these
+       two. -->
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+
   <application
     android:name=".DoppioApp"
     android:allowBackup="false"
@@ -51,6 +57,23 @@
     <receiver
       android:name=".ride.BellReceiver"
       android:exported="false" />
+
+    <!-- A tap on a ride field that captures the screen (KE-216), closed to other apps as well: the
+         receiver starts the capture, the activity lets Android ask the rider first and draws
+         nothing, the service lets Doppio read the screen until the ride ends. -->
+    <receiver
+      android:name=".capture.CaptureReceiver"
+      android:exported="false" />
+    <activity
+      android:name=".capture.CaptureActivity"
+      android:excludeFromRecents="true"
+      android:exported="false"
+      android:taskAffinity=""
+      android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+    <service
+      android:name=".capture.CaptureService"
+      android:exported="false"
+      android:foregroundServiceType="mediaProjection" />
 
     <!-- The update card's button starts it. It draws nothing and ends in onCreate. -->
     <activity

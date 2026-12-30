@@ -12,6 +12,7 @@ import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import java.lang.reflect.Modifier
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -143,6 +144,29 @@ class FieldPaletteTest {
         }
     }
 
+    /** The dot of a recording (KE-216): red in every colour of the rider, and seen on its cell. */
+    @Test
+    fun theDotOfARecordingIsRedUnderEverySetting() {
+        for ((theme, red) in listOf(Theme.LIGHT to "#E0202B", Theme.DARK to "#FF5A55")) {
+            for (highlight in Highlight.entries) {
+                val palette = palette(theme, highlight = highlight)
+                assertEquals(red, palette.hex(ColourRole.RecordDot))
+                val clear = contrast(argb(red), argb(palette.hex(ColourRole.Cell)))
+                assertTrue("$theme $clear", clear >= 4.5)
+            }
+        }
+    }
+
+    /** The warning triangle (KE-216): yellow with a black line, by day and at night. */
+    @Test
+    fun aWarningIsYellowAndBlackUnderEverySetting() {
+        for (theme in Theme.entries) for (highlight in Highlight.entries) {
+            val palette = palette(theme, highlight = highlight)
+            val hexes = listOf(ColourRole.Warning, ColourRole.WarningInk).map { palette.hex(it) }
+            assertEquals(listOf("#FFC83D", "#000000"), hexes)
+        }
+    }
+
     /** The main icons take the text colour, never the grey. A single keeps the colour. */
     @Test
     fun highlightSecondaryPutsTheColourOnTheSecondValue() {
@@ -212,18 +236,22 @@ class FieldPaletteTest {
         }
     }
 
-    /** The hills beside a sign are its colour, paler: the sign is seen first, they are seen. */
+    /** The page and the fields round a row in small are greys, not the row's ground (KE-221). */
     @Test
-    fun theHillsStayBehindTheSign() {
-        for (def in ColourTableGen.rows) for (theme in Theme.entries) {
-            val palette = palette(theme, def.id)
-            val (sign, hills, cell) =
-                listOf(ColourRole.Sign, ColourRole.SignHills, ColourRole.Cell)
-                    .map { argb(palette.hex(it)) }
-            val at = "${def.id.value} $theme"
-            assertEquals(at, mix(sign, cell, 0.6), hills)
-            assertTrue(at, contrast(hills, cell) < contrast(sign, cell))
-            assertTrue("$at ${contrast(hills, cell)}", contrast(hills, cell) >= 1.15)
+    fun thePageRoundARowInSmallIsGreyInEveryColour() {
+        for (theme in Theme.entries) {
+            val roles = listOf(ColourRole.PiecePage, ColourRole.PieceField, ColourRole.Cell)
+            val seen = ColourTableGen.rows.map { def ->
+                roles.map { palette(theme, def.id).hex(it) }
+            }.distinct().single()
+            val (page, field, cell) = seen.map(::argb)
+            for (grey in listOf(page, field)) {
+                val parts = (0..2).map { grey shr 8 * it and 0xFF }
+                assertEquals("$theme $seen", 1, parts.distinct().size)
+            }
+            assertEquals("$theme $seen", 3, seen.distinct().size)
+            // The row stands out most, then the fields: the page is the ground of both.
+            assertTrue("$theme $seen", contrast(page, cell) > contrast(field, cell))
         }
     }
 
@@ -623,6 +651,27 @@ class FieldPaletteTest {
     }
 
     // The arithmetic.
+
+    /**
+     * A palette keeps the last shades it searched for: what it was asked before never shows in the
+     * next answer, for any zone of any number of zones (KE-224).
+     */
+    @Test
+    fun aPaletteThatWasUsedAnswersAsANewOne() {
+        val zones = (1..12).flatMap { of -> (1..of).map { it to of } }
+        fun roles(n: Int, of: Int) = listOf(
+            ColourRole.ZoneRest(n, of, ZoneKind.HR), ColourRole.ZoneFill(n, of, ZoneKind.HR),
+        )
+        for (theme in Theme.entries) for (mode in ZoneColours.entries) {
+            for (last in listOf(true, false)) for (colour in listOf("karoo", "cobalt", "noir")) {
+                fun new() = palette(theme, ColourId(colour), zones = mode, lastZones = last)
+                val used = new()
+                for ((n, of) in zones + zones.shuffled(Random(7))) for (role in roles(n, of)) {
+                    repeat(2) { assertEquals("$theme $role", new().hex(role), used.hex(role)) }
+                }
+            }
+        }
+    }
 
     @Test
     fun coloursAreMixedChannelByChannel() {

@@ -158,7 +158,8 @@ enum class PillWord(val mark: MarkId) {
     SHOW_ALL(MarkIds.FILTER_OFF),
     COLLAPSE(MarkIds.COLLAPSE),
     EXPAND(MarkIds.EXPAND),
-    CLEAR(MarkIds.BIN),
+    CLEAR(MarkIds.CLEAR),
+    DELETE(MarkIds.BIN),
     SETUP(MarkIds.SETUP),
     HOME(MarkIds.HOME),
     CHANGE(MarkIds.CHANGE),
@@ -194,6 +195,9 @@ sealed interface Effect {
  * arrows is off ([UiCtx.topButtonArrows]). [pill] `null`: no contextual pill. The static Next
  * pill and the back pill are elements of [screen] and depend on neither; while [pill] is set on
  * a page with a static Next pill, the host draws the contextual pill in its place.
+ *
+ * [anchored]: by how much of [scroll] the page followed a stop that its own press moved. The page
+ * goes there at once, with its new content: eased, the stop would be seen to slide away and back.
  */
 data class ShellFrame<C>(
     val screen: ScreenFrame<C>,
@@ -203,6 +207,7 @@ data class ShellFrame<C>(
     val stripScroll: Int,
     val tabs: Tabs?,
     val pill: PillSpec?,
+    val anchored: Int = 0,
 )
 
 /** What the two top buttons do now: the mark by ▲ and the mark by ▼. */

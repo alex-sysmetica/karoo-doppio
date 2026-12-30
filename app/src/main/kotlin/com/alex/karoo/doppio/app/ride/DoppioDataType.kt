@@ -86,6 +86,7 @@ class DoppioDataType(
         strings = graph::strings,
         fieldNames = graph::fieldNames,
         standInMetrics = { AndroidFieldMetrics(graph.fonts, graph.icons) },
+        capture = graph.capture.state,
     )
 
     /** [source]'s answer for [dataTypeId], whatever id the session passes. */

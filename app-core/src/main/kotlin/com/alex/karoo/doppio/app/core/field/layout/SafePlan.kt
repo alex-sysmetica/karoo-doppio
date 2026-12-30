@@ -65,7 +65,7 @@ internal object SafePlan : FieldLayout {
             anchor = Anchor.RIGHT,
             x = cell.baselineMainRight(spec.style, size),
             baseline = cell.baseline.toDouble(),
-            role = ColourRole.Text,
+            role = BarPlace.mainRole(values, spec.style),
             le = le,
             bold = RunBold.main(spec.style, size),
         )

@@ -27,6 +27,7 @@ import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.ui.Element
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.Entry
+import com.alex.karoo.doppio.ui.Key
 import com.alex.karoo.doppio.ui.Link
 import com.alex.karoo.doppio.ui.LinkButton
 import com.alex.karoo.doppio.ui.LinkLook
@@ -291,6 +292,31 @@ class FieldScreenTest {
     }
 
     /**
+     * Clear is at the end of a page that scrolls, and the page without it hardly does: it starts
+     * at its top again, where the empty cup is, and House blend, with the focus, shows whole
+     * (KE-223).
+     */
+    @Test
+    fun afterClearThePageStartsAtItsTop() {
+        for (event in listOf(ShellEvent.Press(Key.SELECT), ShellEvent.Tap(StopId("clear")))) {
+            val line = ScreenFixtures.line(en, "field-1__filled")
+            val editor = FakeEditor(line.ui)
+            val engine = ShellEngine<BuildCtx> { FieldScreen }
+            val route = Route(ScreenId.FIELD, slot = Slot(1))
+            val entry = Entry(route, focus = StopId("clear"), scroll = 255, moved = true)
+            val after = engine.reduce(
+                ShellState(listOf(Entry(Route(ScreenId.FIELDS)), entry), ring = true), event,
+                { at, _ -> line.ctx(editor, at.route as Route) },
+            ).frame
+            assertEquals(FieldConfig(), editor.ui.fields.first())
+            assertEquals(0, after.scroll)
+            assertEquals(StopId("rBlend"), after.focus)
+            val row = after.screen.at("rBlend").rect
+            assertTrue("$row", row.y >= Dims.BAR_H && row.y + row.h <= Dims.BOTTOM)
+        }
+    }
+
+    /**
      * A Blend that holds a value this build does not know is an empty cup here too: the panel
      * shows the empty cup and both value rows say Empty. Clear stays while a main is stored, so
      * the rider can empty it; the record stays until then.
@@ -415,7 +441,7 @@ class FieldScreenTest {
         val ctx = HomeFieldChecks.measuredByLength(line.ctx(editor))
         val clear = FieldScreen.build(ctx).at("clear") as Link
         assertEquals(LinkLook.BUTTON, clear.look)
-        assertEquals(MarkIds.BIN, clear.mark)
+        assertEquals(MarkIds.CLEAR, clear.mark)
         assertTrue(clear.outline)
         assertEquals("Clear this field", clear.text)
         val textW = ctx.measure.width(clear.text, TextStyle.SUB)

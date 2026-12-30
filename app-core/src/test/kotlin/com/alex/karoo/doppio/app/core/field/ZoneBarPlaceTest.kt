@@ -280,6 +280,314 @@ class ZoneBarPlaceTest {
         }
     }
 
+    /**
+     * Beside a wider main a chip gives up its tenth before its place: wherever the plain chip has
+     * room there is one, with its tenth or as the plain one, at one size and in one place through
+     * all tenths (KE-223).
+     */
+    @Test
+    fun aChipGivesUpItsTenthBeforeItsPlace() {
+        var gaveUp = 0
+        everywhere { at, key, style, off, kind ->
+            if (kind != ZoneKind.HR || !style.averageBar) return@everywhere
+            val chips = style.copy(zoneBar = false)
+            for (main in WIDE_MAINS) for (word in listOf("ZONE", "STREFA")) {
+                fun of(tenth: Int?) = plan(
+                    key, values(kind, text(main), zone(kind, tenth = tenth, word = word)), chips,
+                    off,
+                )
+                val (plain, tenths) = of(null) to listOf(0, 6, 9).map(::of)
+                val how = "$at $main $word"
+                for ((plan, tenth) in tenths.zip(listOf(0, 6, 9))) {
+                    val texts = plan.ops.filterIsInstance<DrawOp.Line>().map { it.text }
+                    if (plain.fit.secondText == null) {
+                        assertNull(how, plan.fit.secondText)
+                    } else if (plan.fit.secondText == "$word 2") {
+                        assertEquals(how, plain.ops, plan.ops)
+                        gaveUp++
+                    } else {
+                        assertEquals(how, "$word 2.$tenth", plan.fit.secondText)
+                        assertTrue(how, "$word 2.$tenth" in texts)
+                    }
+                }
+                assertEquals(how, 1, tenths.map { it.fit.main to it.fit.second }.distinct().size)
+            }
+        }
+        assertTrue("no chip gave up its tenth", gaveUp > 0)
+    }
+
+    /**
+     * Words in the main's place keep the plain chip where the number has it, and leave a chip
+     * wherever the plain one has room beside them: the tenth goes first there too (KE-223).
+     */
+    @Test
+    fun besideWordsAChipGivesUpItsTenthToo() {
+        var (asTheNumber, besideWordsAlone) = 0 to 0
+        for (key in KEYS) for (main in WIDE_MAINS + "142") for (bold in listOf(0, 3)) {
+            for (size in MainSize.entries) for (words in listOf("No", "No Lap", "No Sensor")) {
+                val style = baselineStyle.copy(
+                    zoneBar = false, mainSize = size, mainBold = bold, secondBold = bold,
+                )
+                val probe = NameProbe(main, "2.6")
+                fun of(shown: MainText, tenth: Int?) = plan(
+                    key,
+                    values(ZoneKind.HR, shown, zone(ZoneKind.HR, tenth = tenth))
+                        .copy(nameProbe = probe),
+                    style,
+                )
+                val number = of(text(main), tenth = 6).fit.secondText
+                val (chip, plain) = listOf(6, null).map { of(MainText.Words(words), it) }
+                val at = "$key $main $bold $size $words"
+                if (number == "ZONE 2") {
+                    assertEquals(at, plain.ops, chip.ops)
+                    if (plain.fit.secondText != null) asTheNumber++
+                }
+                assertEquals(at, plain.fit.secondText == null, chip.fit.secondText == null)
+                if (number == "ZONE 2.6" && chip.fit.secondText == "ZONE 2") besideWordsAlone++
+                val texts = chip.ops.filterIsInstance<DrawOp.Line>().map { it.text }
+                assertTrue("$at $texts", chip.fit.secondText.let { it == null || it in texts })
+            }
+        }
+        assertTrue("$asTheNumber, $besideWordsAlone", asTheNumber > 0 && besideWordsAlone > 0)
+    }
+
+    // Names with a tail (KE-223).
+
+    /** The label face with letters that reach under their line, as a Q and an Ę do. */
+    private object Tails : FieldMetrics by NarrowOne {
+        override val id: String = "fake/tails"
+
+        override fun text(face: Face, sizePx: Double, text: String): TextBox {
+            val box = NarrowOne.text(face, sizePx, text)
+            val tail = face == Face.LABEL && text.any { it in "QĘ" }
+            return if (tail) box.copy(descent = 0.22 * sizePx) else box
+        }
+    }
+
+    private val tails = FieldFixtures.engine(BoxRowsMetrics(Tails))
+
+    private fun heart(name: String, main: String, average: String = "136") =
+        valueBar(ZoneKind.HR, text(main), average(ZoneKind.HR, average))
+            .copy(name = FieldName(name, emptyList()))
+
+    private fun headers(): List<FieldStyle> = Line.entries.flatMap { line ->
+        SecondaryFont.entries.flatMap { font ->
+            (-3..3).flatMap { size ->
+                (0..3).flatMap { main ->
+                    listOf(0, 3).map { second ->
+                        baselineStyle.copy(
+                            layout = Layout.HEADER, line = line, zoneBar = true,
+                            secondaryFont = font, secondarySize = size, mainBold = main,
+                            secondBold = second,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * The tail of a name takes room from the main over it, and under a second value that is too
+     * much for the rider's size: the average gets smaller, and neither it nor the bar is lost.
+     */
+    @Test
+    fun aNameWithATailCostsNoAverageAndNoBar() {
+        var smaller = 0
+        for (key in KEYS) for (style in headers()) for (name in listOf("TĘTNO", "HERZFREQUENZ")) {
+            val spec = FieldSpec(tails.cell(key), heart(name, "142"), style, FieldEnv(false))
+            val plan = tails.plan(spec)
+            val at = "$key $name $style"
+            assertEquals(at, "136", plan.fit.secondText)
+            assertNotNull(at, ZoneBars.box(plan))
+            if (plan.fit.stepDown > 0) smaller++
+        }
+        assertTrue("no average got smaller", smaller > 0)
+    }
+
+    /** The bar stands still while the pulse passes 10 and 100, whatever the name and the font. */
+    @Test
+    fun aNameWithATailMovesNoBar() {
+        for (key in KEYS) for (style in headers()) {
+            for (name in listOf("HR", "TĘTNO", "HERZFREQUENZ")) {
+                val boxes = listOf("0", "8", "58", "111", "142", "188").map { main ->
+                    val content = heart(name, main)
+                    ZoneBars.box(
+                        tails.plan(FieldSpec(tails.cell(key), content, style, FieldEnv(false))),
+                    )
+                }
+                assertEquals("$key $name $style: $boxes", 1, boxes.distinct().size)
+            }
+        }
+    }
+
+    /** The ink of the name, line by line: the first lines of a plan. */
+    private fun nameInk(plan: FieldPlan): List<Ink> {
+        val lines = plan.fit.name.count { it == '\n' } + 1
+        return plan.ops.filterIsInstance<DrawOp.Line>().take(lines).map { op ->
+            val box = Tails.text(op.face, op.size, op.text)
+            Ink(
+                op.x - box.inkLeft, op.baseline - box.ascent, op.x + box.inkRight,
+                op.baseline + box.descent,
+            )
+        }
+    }
+
+    private fun Ink.isUnder(bar: List<Double>): Boolean =
+        l < bar[2] && r > bar[0] && t < bar[3] && b > bar[1]
+
+    /**
+     * A letter that reaches down ends over the bar under it: in Heart rate, in a Blend and in a
+     * card of a Trio, where the bar is as high as the second value of the cards beside it (KE-224).
+     */
+    @Test
+    fun noBarCoversTheTailOfAName() {
+        var lower = 0
+        for (key in KEYS) for (style in headers()) for (name in listOf("TĘTNO", "HERZFREQUENZ")) {
+            val zone = values(ZoneKind.HR, text("142"), zone(ZoneKind.HR))
+                .copy(name = FieldName(name, emptyList()))
+            val contents = listOf(heart(name, "142"), zone) + if (key in HALF) emptyList() else {
+                listOf(FieldContent.Cards(listOf(zone, zone, zone)))
+            }
+            for (content in contents) {
+                val spec = FieldSpec(tails.cell(key), content, style, FieldEnv(false))
+                val plan = tails.plan(spec).let { it.cards.firstOrNull()?.plan ?: it }
+                // Without room for it the zone of a Blend is dropped, as a chip is.
+                val bar = ZoneBars.box(plan) ?: continue
+                val at = "$key $name $style $content"
+                // A bar as low as its number allows has nothing to give.
+                val high = bar[3] - bar[1]
+                assertTrue("$at: $high", high == 14.0 || nameInk(plan).none { it.isUnder(bar) })
+                assertTrue("$at: $high", high >= 14)
+                val plain = engine.plan(spec.copy(cell = engine.cell(key)))
+                    .let { it.cards.firstOrNull()?.plan ?: it }
+                val whole = checkNotNull(ZoneBars.box(plain))
+                if (high < whole[3] - whole[1]) lower++
+            }
+        }
+        assertTrue("no bar gave way", lower > 0)
+    }
+
+    /**
+     * Baseline with Wrap: the second line of a long name is over the bar too. The bar gives way,
+     * stays there and has its number wherever that of a short name has (KE-224).
+     */
+    @Test
+    fun noBarCoversTheSecondLineOfAName() {
+        var moved = 0
+        for (key in HALF) for (size in -3..3) for (bold in listOf(0, 3)) {
+            for (same in MainSize.entries) for (average in listOf(true, false)) {
+                val style = baselineStyle.copy(
+                    longNames = LongNames.WRAP, zoneBar = true, secondarySize = size,
+                    mainSize = same, mainBold = bold, secondBold = bold, averageBar = average,
+                )
+                for (bell in listOf(null, TapIcon(TapMark.BELL, TapIconColour.TEXT))) {
+                    fun plan(name: String, main: String = "142") = tails.plan(
+                        FieldSpec(
+                            tails.cell(key), heart(name, main), style, FieldEnv(false),
+                            tapIcon = bell,
+                        ),
+                    )
+                    val short = plan("HR")
+                    val long = plan("FREQUENZA CARDIACA")
+                    val at = "$key $style $bell"
+                    assertEquals(at, 1, long.fit.name.count { it == '\n' })
+                    val (bar, usual) = listOf(long, short).map { ZoneBars.box(it) }
+                    if (usual == null) {
+                        assertNull(at, bar)
+                        continue
+                    }
+                    assertNotNull(at, bar)
+                    val high = bar!![3] - bar[1]
+                    val least = minOf(14.0, usual[3] - usual[1])
+                    assertTrue(at, high >= least)
+                    assertTrue(at, high == least || nameInk(long).none { it.isUnder(bar) })
+                    assertEquals(at, ZoneBars.number(short) != null, ZoneBars.number(long) != null)
+                    for (main in listOf("88", "0")) {
+                        val other = plan("FREQUENZA CARDIACA", main)
+                        assertEquals(at, bar, ZoneBars.box(other))
+                    }
+                    if (bar != usual) moved++
+                }
+            }
+        }
+        assertTrue("no bar gave way", moved > 0)
+    }
+
+    private fun power(name: String, main: String) =
+        valueBar(ZoneKind.POWER, text(main), average(ZoneKind.POWER, "198"))
+            .copy(name = FieldName(name, emptyList()))
+
+    private val wrapped = baselineStyle.copy(longNames = LongNames.WRAP, zoneBar = true)
+
+    /**
+     * A short second line stands at the right edge, beside the bar: that starts right under the end
+     * of the line and keeps the most of its height. One that is over the bar has 3 px of air. Over
+     * 1000 watts the bar only gets shorter, whatever line was over its end before.
+     */
+    @Test
+    fun aSecondLineBesideTheBarTakesLittleOfIt() {
+        var (beside, over) = 0 to 0
+        for (key in HALF) for (size in -3..3) for (same in MainSize.entries) for (n in 5..13) {
+            val style = wrapped.copy(secondarySize = size, mainSize = same)
+            val name = "10S " + "POWERPOWERPOWER".take(n)
+            fun of(name: String, main: String) = plan(key, power(name, main), style)
+            fun box(plan: FieldPlan) = checkNotNull(ZoneBars.box(plan))
+            val plan = of(name, "245")
+            if ('\n' !in plan.fit.name) continue
+            val at = "$key $size $same $name"
+            val (l, t, r, b) = box(plan)
+            val (left, top, right, bottom) = box(of(name, "1084"))
+            assertEquals(at, listOf(l, t, b), listOf(left, top, bottom))
+            assertTrue(at, right <= r)
+            if (t <= box(of("HR", "245"))[1] || b - t <= 14) continue
+            val line = plan.ops.filterIsInstance<DrawOp.Line>()[1]
+            val ink = NarrowOne.text(line.face, line.size, line.text)
+            val end = JsMath.ceil(line.baseline + ink.descent).toDouble()
+            val gap = line.x - ink.inkLeft - r
+            if (gap < 0) {
+                over++
+                assertTrue("$at: $t under $end", t <= end + 3)
+            } else if (gap > 1) {
+                beside++
+                assertEquals(at, end, t, 0.0)
+            }
+        }
+        assertTrue("$beside beside, $over over", beside > 0 && over > 0)
+    }
+
+    /** The bell takes room from the name, which wraps then: on one engine the bar follows it. */
+    @Test
+    fun theBarFollowsANameThatTheBellWraps() {
+        var wraps = 0
+        for (key in HALF) for (size in -3..3) {
+            val content = power("3S POWER", "245")
+            val style = wrapped.copy(secondarySize = size)
+            val bell = TapIcon(TapMark.BELL, TapIconColour.TEXT)
+            fun spec(of: FieldEngine, tapIcon: TapIcon?) =
+                FieldSpec(of.cell(key), content, style, FieldEnv(false), tapIcon = tapIcon)
+            val without = engine.plan(spec(engine, null))
+            val with = engine.plan(spec(engine, bell))
+            val new = FieldFixtures.engine(BoxRowsMetrics(NarrowOne))
+            assertEquals("$key $size", new.plan(spec(new, bell)), with)
+            assertEquals("$key $size", without, engine.plan(spec(engine, null)))
+            if (ZoneBars.box(without) != ZoneBars.box(with)) wraps++
+        }
+        assertTrue("no bar moved for the bell", wraps > 0)
+    }
+
+    /** A Blend of the same two values has no bar to lose: its fit is its own, on one engine too. */
+    @Test
+    fun aPairWithoutABarIsFittedAsBefore() {
+        for (key in KEYS) for (style in headers()) {
+            val field = heart("TĘTNO", "142")
+            fun plan(engine: FieldEngine, content: FieldContent) =
+                engine.plan(FieldSpec(engine.cell(key), content, style, FieldEnv(false)))
+            val alone = plan(FieldFixtures.engine(BoxRowsMetrics(Tails)), field.copy(bar = null))
+            plan(tails, field)
+            assertEquals("$key $style", alone, plan(tails, field.copy(bar = null)))
+        }
+    }
+
     /** At half width words have a chip or "--" beside them, as without the bar, or nothing. */
     @Test
     fun wordsAtHalfWidthHaveNoBarOfASecondSize() {
@@ -592,6 +900,9 @@ class ZoneBarPlaceTest {
             ZoneKind.HR to listOf("0", "58", "111", "142", "188"),
             ZoneKind.POWER to listOf("0", "88", "111", "245", "1084", "1111", "2000"),
         )
+
+        /** A lap time, a distance, a steep descent, a sprint. */
+        val WIDE_MAINS = listOf("10:00", "100.0", "-10.0", "1084", "1:02:33")
         val WORDS = listOf("No Sensor", "Searching...")
         val WORD_IDS = listOf(
             StringIds.FIELD_NO_SENSOR, StringIds.FIELD_SEARCHING, StringIds.FIELD_NO_ROUTE,

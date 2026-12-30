@@ -190,7 +190,7 @@ class VoiceScreenTest {
     /** The first row of Accessibility names the voice in use and opens the page. */
     @Test
     fun theRowIsFirstOnAccessibilityInALanguageWithBothVoicesOnly() {
-        for ((mechanic, name) in listOf(false to "Italian café", true to "Mechanic")) {
+        for ((mechanic, name) in listOf(false to "Barista", true to "Mechanic")) {
             val ctx = ctx(ScreenId.ACCESSIBILITY, mechanic)
             val frame = AccessibilityScreen.build(ctx)
             assertEquals("rVoice", frame.stops.first().id.id)

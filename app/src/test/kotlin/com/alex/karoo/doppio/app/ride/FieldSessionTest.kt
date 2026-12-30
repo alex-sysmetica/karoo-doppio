@@ -1,8 +1,11 @@
 package com.alex.karoo.doppio.app.ride
 
+import com.alex.karoo.doppio.app.CaptureTap
 import com.alex.karoo.doppio.app.PageLink
 import com.alex.karoo.doppio.app.RingBell
 import com.alex.karoo.doppio.app.TapTarget
+import com.alex.karoo.doppio.app.capture.CaptureRequest
+import com.alex.karoo.doppio.app.capture.CaptureState
 import com.alex.karoo.doppio.app.core.catalogue.SourceDef
 import com.alex.karoo.doppio.app.core.catalogue.TableCatalogue
 import com.alex.karoo.doppio.app.core.catalogue.gen.GroupTableGen
@@ -10,6 +13,7 @@ import com.alex.karoo.doppio.app.core.catalogue.gen.HouseBlendTableGen
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
 import com.alex.karoo.doppio.app.core.field.Align
+import com.alex.karoo.doppio.app.core.field.CaptureSigns
 import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.DrawOp
 import com.alex.karoo.doppio.app.core.field.FakeMetrics
@@ -26,6 +30,7 @@ import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.TapIconColour
 import com.alex.karoo.doppio.app.core.field.TapMark
+import com.alex.karoo.doppio.app.core.field.TapSign
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ViewInfo
 import com.alex.karoo.doppio.app.core.field.WaitingPlan
@@ -80,6 +85,7 @@ import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -89,6 +95,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -581,6 +588,64 @@ class FieldSessionTest(private val measured: Measured) {
             rig.store.edit { field(Slot(1)) { it.copy(tap = TapIds.OPEN_STYLE) } }
             advance(2_000)
             assertFalse(shown())
+        }
+    }
+
+    /**
+     * A capture shows on every field whose tap captures the same (KE-216): the red dot blinks by
+     * frames of its own though no value moves, and the tick takes the icon's place.
+     */
+    @Test
+    fun aRecordingBlinksOnTheFieldThoughNoValueMoves() = runTest {
+        val rig = rig(HR_PAIR.copy(tap = TapIds.RECORD_VIDEO, tapIcon = true))
+        fun icons() = rig.sink.last.plan.ops.filterIsInstance<DrawOp.Icon>().map { it.id }
+        rig.start()
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        advance(2_000)
+        assertTrue(TapMark.VIDEO in icons())
+        assertFalse(TapMark.DOT in icons())
+        val sent = rig.sink.frames.size
+        for (second in 0 until 6) {
+            val sign = if (second % 2 == 0) TapSign.DOT else TapSign.NONE
+            rig.capture.value = CaptureState(true, CaptureSigns(video = sign))
+            advance(1_000)
+            assertEquals("second $second", sign == TapSign.DOT, TapMark.DOT in icons())
+        }
+        assertEquals("one frame a second", sent + 6, rig.sink.frames.size)
+        rig.capture.value = CaptureState(true, CaptureSigns(video = TapSign.DONE))
+        advance(1_000)
+        assertTrue(TapMark.DONE in icons())
+        assertFalse(TapMark.VIDEO in icons())
+        rig.assertHappy()
+    }
+
+    /** The tap asks the rider until a capture may start at once, and goes out by itself (KE-216). */
+    @Test
+    fun aCapturesTapFollowsTheRidersConsent() = runTest {
+        val rig = rig(HR_PAIR.copy(tap = TapIds.SCREENSHOT))
+        rig.start()
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        advance(2_000)
+        val request = CaptureRequest.screenshot(beep = true)
+        assertEquals(CaptureTap(request, direct = false), rig.sink.last.tap)
+        rig.capture.value = CaptureState(direct = true)
+        advance(1_000)
+        assertEquals(CaptureTap(request, direct = true), rig.sink.last.tap)
+        rig.assertHappy()
+    }
+
+    /** A capture is nothing to a field whose tap does something else: no frame of its own. */
+    @Test
+    fun aCaptureSendsNoFrameToAnotherField() = runTest {
+        for (tap in TapIds.OFFERED - TapIds.CAPTURES) {
+            val rig = rig(HR_PAIR.copy(tap = tap, tapIcon = true))
+            rig.start()
+            rig.send(ValueIds.HEART_RATE, 142.0)
+            advance(1_000)
+            val sent = rig.sink.frames.size
+            rig.capture.value = CaptureState(true, CaptureSigns(TapSign.DONE, TapSign.DOT))
+            advance(1_000)
+            assertEquals(tap.value, sent, rig.sink.frames.size)
         }
     }
 
@@ -1436,6 +1501,24 @@ class FieldSessionTest(private val measured: Measured) {
         assertTrue(rig.said().last().contains(" tap=STYLE "))
     }
 
+    /** The colours are worked out for a look, not for a number: a tick keeps them (KE-224). */
+    @Test
+    fun aTickKeepsThePalette() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.start()
+        val palette = rig.sink.last.palette
+        val frames = rig.sink.frames.size
+        for (hr in 143..147) {
+            rig.send(ValueIds.HEART_RATE, hr.toDouble())
+            advance(1_000)
+        }
+        assertTrue(rig.sink.frames.size >= frames + 5)
+        assertSame(palette, rig.sink.last.palette)
+        rig.theme.theme.value = Theme.DARK
+        advance(1_000)
+        assertNotSame(palette, rig.sink.last.palette)
+    }
+
     /** A Karoo that turns dark by itself does so at sunset: the moment says where the ride is. */
     @Test
     fun aKarooThatTurnsDarkLeavesNoLine() = runTest {
@@ -2085,7 +2168,12 @@ class FieldSessionTest(private val measured: Measured) {
 
     @Test
     fun anEmptyPlaceSaysItsNameAndATapOpensItsPage() = runTest {
-        for (config in listOf(SpecialConfig(), TRIO.copy(kind = SpecialId("dial")))) {
+        val none = listOf(
+            SpecialConfig(), TRIO.copy(kind = SpecialId("dial")),
+            // A Trio nobody has put a value in yet (KE-221).
+            SpecialConfig(SpecialIds.TRIO),
+        )
+        for (config in none) {
             val rig = special(config)
             rig.start()
             assertTrue(rig.cards()[0], rig.cards()[0].startsWith("SPECIALTY 2, "))
@@ -2093,6 +2181,41 @@ class FieldSessionTest(private val measured: Measured) {
             assertEquals(PLACE, (rig.sink.last.tap as TapTarget).slot)
             rig.assertHappy()
         }
+    }
+
+    /**
+     * An empty card stays blank beside the others and says nothing (KE-221). A second value without
+     * a main one is not read: it would hold back the first frame, and nobody would see it.
+     */
+    @Test
+    fun anEmptyCardStaysBlankBesideTheOthers() = runTest {
+        val lone = FieldConfig(second = ValueIds.AVERAGE_POWER)
+        val rig = special(TRIO.withCard(1) { lone }, policies = RidePolicies())
+        rig.start()
+        advance(60)
+        rig.send(ValueIds.SPEED, 10.0)
+        rig.send(ValueIds.AVERAGE_SPEED, 5.0)
+        rig.send(ValueIds.CADENCE, 88.0)
+        assertEquals("not for a value nobody sees", listOf(60L), rig.sink.times)
+        assertEquals(listOf("SPEED, 36.0, 18.0", "CAD, 88"), rig.cards())
+        val cards = rig.sink.last.plan.cards
+        assertEquals(listOf(false, true, false), cards.map { it.plan.ops.isEmpty() })
+        assertEquals(2, rig.sink.last.plan.ops.size)
+        rig.assertHappy()
+    }
+
+    /** With the left card empty, the next one with a value stands alone, and is the one read. */
+    @Test
+    fun aNarrowCellShowsTheFirstCardWithAValue() = runTest {
+        val config = TRIO.withCard(0) { FieldConfig(tap = TapIds.RING_BELL, bellVolume = 3) }
+        val rig = special(config, view = VIEW, policies = RidePolicies())
+        rig.start()
+        advance(60)
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        assertEquals("not for the cadence", listOf(60L), rig.sink.times)
+        assertEquals(listOf("TRIO", "HR, 142"), rig.cards())
+        assertEquals("the empty card keeps the tap", RingBell(3), rig.sink.last.tap)
+        rig.assertHappy()
     }
 
     /** On tap is the field's: kept in the first card, and no card shows an icon of it. */
@@ -2115,6 +2238,30 @@ class FieldSessionTest(private val measured: Measured) {
         advance(1_000)
         assertNull("a tap in another card is none", rig.sink.last.tap)
         rig.assertHappy()
+    }
+
+    /** A field of one value tells of a recording as a Blend does, a Trio has no room (KE-216). */
+    @Test
+    fun aRecordingShowsOnAFieldOfOneValueAndNotOnATrio() = runTest {
+        for ((config, shows) in listOf(HEART_RATE to true, TRIO to false)) {
+            val rig = special(
+                config.withCard(0) { it.copy(tap = TapIds.RECORD_VIDEO, tapIcon = true) },
+            )
+            rig.start()
+            advance(2_000)
+            val dot = CaptureState(true, CaptureSigns(video = TapSign.DOT))
+            for (state in listOf(CaptureState(true), dot)) {
+                rig.capture.value = state
+                advance(2_000)
+                val plan = rig.sink.last.plan
+                val icons = (plan.ops + plan.cards.flatMap { it.plan.ops })
+                    .filterIsInstance<DrawOp.Icon>().map { it.id }
+                assertEquals("${config.kind}", shows, TapMark.VIDEO in icons)
+                assertEquals("${config.kind}", shows && state == dot, TapMark.DOT in icons)
+                assertTrue("${config.kind}", (rig.sink.last.tap as CaptureTap).direct)
+            }
+            rig.assertHappy()
+        }
     }
 
     /**
@@ -2193,7 +2340,8 @@ class FieldSessionTest(private val measured: Measured) {
 
     /**
      * The Karoo's page editor and its list of fields say which field a Trio is where the row has
-     * no room: a stripe over its first card there, the whole row in small here.
+     * no room: a stripe over its first card there, the whole row in small here, as a piece of a
+     * page (KE-221).
      */
     @Test
     fun aPreviewWithoutRoomForTheRowSaysWhichFieldItIs() = runTest {
@@ -2208,11 +2356,12 @@ class FieldSessionTest(private val measured: Measured) {
 
         val list = special(view = VIEW.copy(w = 240, h = 128, gridH = 12, preview = true))
         list.start()
-        assertEquals(listOf("TRIO"), list.sink.last.plan.signs())
+        assertEquals(emptyList<String>(), list.sink.last.plan.signs())
+        val roles = list.sink.last.plan.ops.filterIsInstance<DrawOp.Poly>().map { it.role }
+        assertEquals(setOf(ColourRole.PiecePage, ColourRole.PieceField), roles.toSet())
         assertEquals(3, list.sink.last.plan.cards.size)
         assertEquals(240 to 128, list.sink.last.plan.let { it.w to it.h })
-        assertEquals("TRIO", list.cards()[0])
-        assertEquals(4, list.cards().size)
+        assertEquals(3, list.cards().size)
         assertNull(list.sink.last.tap)
         list.assertHappy()
     }
@@ -2745,6 +2894,7 @@ class FieldSessionTest(private val measured: Measured) {
         val lane = BusyLane(StandardTestDispatcher(scope.testScheduler))
         val locale = FakeLocale()
         val theme = FakeTheme()
+        val capture = MutableStateFlow(CaptureState())
         val metrics = FailingMetrics(measured.metrics())
         val catalogue = FailingCatalogue(CATALOGUE)
         val store = ConfigStore(MemoryKeyValue(), newestRelease = "1.0.0").apply {
@@ -2780,6 +2930,7 @@ class FieldSessionTest(private val measured: Measured) {
                 strings = StringTables::strings,
                 fieldNames = StringTables::fieldNames,
                 standInMetrics = { FakeMetrics },
+                capture = capture,
             ),
             now = { scope.testScheduler.currentTime },
             onClose = { closes++ },

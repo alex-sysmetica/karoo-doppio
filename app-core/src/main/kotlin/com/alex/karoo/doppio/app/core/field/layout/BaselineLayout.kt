@@ -48,9 +48,16 @@ internal class PairRoom(
 /**
  * What the Baseline fit decided: the sizes of the two values in px and the [step] that gave them.
  * [second] is 0 where no second value is drawn. [same] is the one main size of the cell that
- * capped the fit, `null` where each field has its own.
+ * capped the fit, `null` where each field has its own. [whole]: a zone chip is drawn without its
+ * tenth, as it had no room with it (KE-223).
  */
-internal data class BaselineFit(val main: Int, val second: Int, val step: Int, val same: Int?) {
+internal data class BaselineFit(
+    val main: Int,
+    val second: Int,
+    val step: Int,
+    val same: Int?,
+    val whole: Boolean = false,
+) {
     /** The second value's [text] as this fit draws it: with its decimals or without them. */
     fun shown(text: String): String = if (step == TOGETHER) text else ValueRun.shorten(text)
 
@@ -162,26 +169,38 @@ internal object BaselineLayout : FieldLayout {
         words: DrawOp.Line,
         le: LayoutEnv,
     ): FieldPlan {
-        val number = MainText.Text(values.nameProbe?.main ?: NO_NUMBER, live = true)
-        val numbers = values.copy(main = number)
+        val numbers = values.copy(
+            main = MainText.Text(values.nameProbe?.main ?: NO_NUMBER, live = true),
+        )
         val pair = planValues(
             this, spec.copy(content = numbers), numbers, ColourRole.MainIcon, le,
         ).plan
         val fit = pair.fit
         val dashes = values.second is Second.Missing || values.second is Second.Held
-        val second =
-            SecondNumber.of(fitSecond(values), spec.style.zoneBar)?.takeIf { fit.second > 0 }
+        // As beside the number, and a chip that has no room here with its tenth without it.
+        val fitted = fitted(this, spec, numbers, fitText(numbers), le)
+        val tries = listOf(fitted.fit.whole, true)
+            .mapNotNull { SecondNumber.of(fitSecond(values), spec.style.zoneBar, it) }
+            .distinctBy { it.text }.takeIf { fit.second > 0 }.orEmpty()
         val right = words.x - spec.style.secondaryRules.baselineGap(fit.main, le.tokens)
-        val placed = second?.let {
-            val at = BaselineFit(fit.main, fit.second, fit.step, fit.sameSize)
-            val clear = words.x - BarPlace.WORDS_CLEAR
-            zoneBar(at, spec, numbers, le)?.takeIf { bar -> bar.right <= clear }
-                ?: placeInRoom(it, dashes, at, WORDS_FLOOR, right, words.baseline, spec, le)
+        val at = BaselineFit(fit.main, fit.second, fit.step, fit.sameSize)
+        val clear = words.x - BarPlace.WORDS_CLEAR
+        val bar = tries.firstOrNull()
+            ?.let { zoneBar(at, spec, numbers, le) }?.takeIf { it.right <= clear }
+        val (number, placed) = tries.firstNotNullOfOrNull { second ->
+            val there = bar
+                ?: placeInRoom(second, dashes, at, WORDS_FLOOR, right, words.baseline, spec, le)
+            there?.let { second to it }
+        } ?: (null to null)
+        val shown = when {
+            number == null -> null
+            dashes -> NO_NUMBER
+            number.zone != null -> number.text
+            else -> fit.secondText
         }
-        val shown = if (placed == null) null else if (dashes) NO_NUMBER else fit.secondText
         return pair.copy(
             ops = EmptyLayout.headerOps(pair.ops) + words + placed?.ops.orEmpty() +
-                valueBar(spec, numbers, le),
+                valueBar(spec, numbers, fitted.name, le),
             fit = fit.copy(
                 main = 0,
                 second = placed?.size ?: 0,
@@ -215,7 +234,8 @@ internal object BaselineLayout : FieldLayout {
         val mainText = fitText(values)
         val fitted = fitted(layout, spec, values, mainText, le)
         val fit = fitted.fit
-        val second = SecondNumber.of(fitSecond(values), style.zoneBar)?.takeIf { fit.second > 0 }
+        val second = SecondNumber.of(fitSecond(values), style.zoneBar, fit.whole)
+            ?.takeIf { fit.second > 0 }
         val dashes = values.second is Second.Missing || values.second is Second.Held
         val rules = style.secondaryRules
         val dx = NameLines.inkDx(cell, rules, le)
@@ -254,8 +274,9 @@ internal object BaselineLayout : FieldLayout {
             own ?: place(it, dashes, fit, right, baseline, style, le)
         }
 
-        val ops = headerOps + mainRun.ops(ColourRole.Text) + placed?.ops.orEmpty() +
-            valueBar(spec, values, le)
+        val mainRole = BarPlace.mainRole(values, spec.style)
+        val ops = headerOps + mainRun.ops(mainRole) + placed?.ops.orEmpty() +
+            valueBar(spec, values, fitted.name, le)
         return PairRoom(
             plan = FieldPlan(
                 w = cell.m.w,
@@ -300,10 +321,12 @@ internal object BaselineLayout : FieldLayout {
     private fun valueBar(
         spec: FieldSpec,
         values: FieldContent.Values,
+        name: NameLayout,
         le: LayoutEnv,
     ): List<DrawOp> {
         val bar = values.bar?.takeIf { values.second != null } ?: return emptyList()
-        val box = BarPlace.underIcons(spec, values, fitText(values), le) ?: return emptyList()
+        val box = BarPlace.underIcons(spec, values, fitText(values), name, le)
+            ?: return emptyList()
         return BarDrawing.ops(box, bar, spec.style, le)
     }
 
@@ -464,11 +487,18 @@ internal object BaselineLayout : FieldLayout {
         val zone: Second.Zone?,
     ) {
         companion object {
-            /** `null` without a number: [fitSecond] gives a missing or held one its stand-in. */
-            fun of(second: Second?, bar: Boolean = false): SecondNumber? = when (second) {
+            /**
+             * `null` without a number: [fitSecond] gives a missing or held one its stand-in.
+             * [whole]: a chip without its tenth ([BaselineFit.whole]).
+             */
+            fun of(
+                second: Second?,
+                bar: Boolean = false,
+                whole: Boolean = false,
+            ): SecondNumber? = when (second) {
                 is Second.Text -> SecondNumber(second.text, second.live, second.icon, zone = null)
                 is Second.Zone -> {
-                    val zone = if (bar) second.copy(tenth = null) else second
+                    val zone = if (bar || whole) second.copy(tenth = null) else second
                     SecondNumber(ChipGeometry.text(zone), zone.live, zone.icon, zone)
                 }
                 is Second.Missing, is Second.Held, null -> null
@@ -600,7 +630,11 @@ internal object BaselineLayout : FieldLayout {
         return if (narrow) type.number.digitHeight / type.label.capsRatio else 1.0
     }
 
-    /** The fit at most at [same]; without it, at most at the cell's native size. */
+    /**
+     * The fit at most at [same]; without it, at most at the cell's native size. A zone chip that
+     * has no room with its tenth is tried without it before it is dropped, as a number gives up
+     * its decimals (KE-223).
+     */
     private fun fitUnder(
         same: Int?,
         cell: Cell,
@@ -616,7 +650,11 @@ internal object BaselineLayout : FieldLayout {
             ?: return BaselineFit(alone, second = 0, BaselineFit.ALONE, same)
         val ratio = share(cell, style, number, le)
         val scale = faceScale(style, number, le)
-        return Fitter(cell, main, number, style, env, le, same, ratio, scale).fit()
+        fun fitOf(number: SecondNumber) =
+            Fitter(cell, main, number, style, env, le, same, ratio, scale).fit()
+        return fitOf(number)
+            ?: SecondNumber.of(second, whole = true)?.takeIf { it.text != number.text }
+                ?.let(::fitOf)?.copy(whole = true)
             ?: BaselineFit(alone, second = 0, BaselineFit.DROPPED, same)
     }
 

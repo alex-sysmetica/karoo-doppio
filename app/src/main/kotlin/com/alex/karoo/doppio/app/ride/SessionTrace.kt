@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.ride
 
+import com.alex.karoo.doppio.app.CaptureTap
 import com.alex.karoo.doppio.app.FieldTap
 import com.alex.karoo.doppio.app.RingBell
 import com.alex.karoo.doppio.app.TapTarget
@@ -24,6 +25,7 @@ import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.FieldPlace
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.values.Reading
+import com.alex.karoo.doppio.app.log.word
 import java.util.concurrent.atomic.AtomicInteger
 
 /** Why a [FieldSession] ended, for the debug log. */
@@ -272,7 +274,7 @@ class SessionTrace(
                 if (named != null) append(" name=\"$named\"")
                 if (next.safe) append(" safe=true")
                 append(" tap=${word(next.tap)}")
-                if (next.tapIcon != null) append(" bell=${next.tapIcon.colour}")
+                next.tapIcon?.let { append(" ${it.word}=${it.colour}") }
                 append(" lane=$waitMs plan=$planMs paint=$paintMs send=$sendMs")
             }
         }
@@ -441,7 +443,9 @@ class SessionTrace(
                 is FieldContent.Unset -> content
                 is FieldContent.Values -> hidden(cards.first(), content, hides)
                 is FieldContent.Cards -> content.copy(
-                    cards = cards.zip(content.cards) { cfg, c -> hidden(cfg, c, hides) },
+                    cards = cards.zip(content.cards) { cfg, card ->
+                        card?.let { hidden(cfg, it, hides) }
+                    },
                 )
             }
         }
@@ -523,10 +527,11 @@ class SessionTrace(
             else -> " raw=${reading.value} of ${reading.extra}"
         }
 
-        /** What a tap on the field does, in one word: the page it opens, the bell, or nothing. */
+        /** What a tap on the field does, in one word: the page it opens, the bell, a capture, or nothing. */
         private fun word(tap: FieldTap?): String = when (tap) {
             is TapTarget -> tap.link.name
             is RingBell -> "BELL volume=${tap.volume}"
+            is CaptureTap -> tap.request.run { "$kind seconds=$seconds beep=$beep" }
             null -> "-"
         }
 
@@ -539,7 +544,7 @@ class SessionTrace(
                 "palette".takeIf { next.palette != last.palette },
                 "safe".takeIf { next.safe != last.safe },
                 "tap".takeIf { next.tap != last.tap },
-                "bell".takeIf { next.tapIcon != last.tapIcon },
+                (next.tapIcon ?: last.tapIcon)?.word.takeIf { next.tapIcon != last.tapIcon },
             ).joinToString("+")
         }
 
@@ -550,7 +555,8 @@ class SessionTrace(
                 val second = content.second?.let { " second=${text(it)}" }.orEmpty()
                 "main=${text(content.main)}$second"
             }
-            is FieldContent.Cards -> content.cards.joinToString(" | ", transform = ::texts)
+            is FieldContent.Cards ->
+                content.cards.joinToString(" | ") { card -> card?.let(::texts) ?: "empty" }
         }
 
         private fun text(main: MainText): String = when (main) {

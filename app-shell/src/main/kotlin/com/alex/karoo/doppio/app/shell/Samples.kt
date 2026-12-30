@@ -8,11 +8,13 @@ import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
 import com.alex.karoo.doppio.app.core.field.PreviewCell
+import com.alex.karoo.doppio.app.core.field.RowSign
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.SpecialCell
 import com.alex.karoo.doppio.app.core.field.TapMark
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneKind
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.field.ZoneSpot
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
@@ -24,8 +26,7 @@ import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.asSpecial
-import com.alex.karoo.doppio.app.core.model.isEmpty
-import com.alex.karoo.doppio.app.core.model.known
+import com.alex.karoo.doppio.app.core.model.isThere
 import com.alex.karoo.doppio.app.core.model.pours
 import com.alex.karoo.doppio.app.core.model.withOwn
 import com.alex.karoo.doppio.app.core.model.zoneKind
@@ -59,14 +60,15 @@ object Samples {
         style: StyleSettings = ctx.styleOf(slot),
     ): FieldShot {
         val config = ctx.ui.fields[slot.n - 1]
-        if (config.isEmpty || !config.known(ctx.catalogue)) return emptyCup(ctx, style)
+        if (!config.pours(ctx.catalogue)) return emptyCup(ctx, style)
         val content = FieldAssembler.sample(slot, config, assemble(ctx), style.zoneLook)
         return shot(ctx, content, style).copy(tapIcon = TapMark.of(config))
     }
 
     /**
      * The specialty field of [slot], or the empty cup of a place without one ([special]). It is in
-     * the field's own style (KE-209), or in [style]: on a card what a pick would give it.
+     * the field's own style (KE-209), or in [style]: on a card what a pick would give it. An empty
+     * card of a Trio says so in its place (KE-221).
      */
     fun ofSpecial(
         ctx: BuildCtx,
@@ -75,8 +77,21 @@ object Samples {
         style: StyleSettings = ctx.styleOf(slot),
     ): FieldShot {
         val config = ctx.ui.specials[slot.n - 1]
-        if (!config.pours(ctx.catalogue)) return emptyCup(ctx, words = StringIds.SPECIALTY_CUP)
+        if (!config.isThere(ctx.catalogue)) return emptyCup(ctx, words = StringIds.SPECIALTY_CUP)
         return special(ctx, slot, config, focus, style)
+    }
+
+    /**
+     * The specialty field [config] of [slot] for the card of a list, in the cell of every preview:
+     * a Trio in small (KE-221), whose picture is then lower than that cell.
+     */
+    fun ofList(ctx: BuildCtx, slot: SpecialSlot, config: SpecialConfig): FieldShot {
+        val shot = special(ctx, slot, config)
+        if (config.zoneKind != null) return shot
+        return shot.copy(
+            content = contentOf(ctx, slot, config, focus = null, RowSign.Look.SMALL_ROW),
+            cellKey = PreviewCell.KEY,
+        )
     }
 
     /**
@@ -91,14 +106,29 @@ object Samples {
         focus: Int? = null,
         style: StyleSettings = ctx.ui.style.withOwn(config.style),
     ): FieldShot = FieldShot(
-        content = FieldAssembler.specialSample(
-            slot, config, assemble(ctx), focus, look = style.zoneLook,
-        ),
+        content = contentOf(ctx, slot, config, focus, RowSign.Look.STRIPE, style.zoneLook),
         style = FieldAssembler.specialStyle(style, ctx.ui.app, all = ctx.ui.style, config.kind),
         palette = palette(ctx, style.asSpecial(config.kind)),
         cellKey = if (config.zoneKind == null) SpecialCell.KEY else PreviewCell.KEY,
+        emptyWords = ctx.t[StringIds.EMPTY_CUP].takeIf {
+            config.zoneKind == null && config.cards.any { !it.pours(ctx.catalogue) }
+        },
         tapIcon = TapMark.of(config),
     )
+
+    /** What the field [config] shows with its samples, also a Trio whose cards are all empty. */
+    private fun contentOf(
+        ctx: BuildCtx,
+        slot: SpecialSlot,
+        config: SpecialConfig,
+        focus: Int?,
+        sign: RowSign.Look,
+        look: ZoneLook = ctx.ui.style.withOwn(config.style).zoneLook,
+    ): FieldContent = if (config.zoneKind == null && !config.pours(ctx.catalogue)) {
+        FieldAssembler.emptyTrio(assemble(ctx), focus, sign)
+    } else {
+        FieldAssembler.specialSample(slot, config, assemble(ctx), focus, sign, look)
+    }
 
     /**
      * Heart rate or Power of [slot] on a ride through all its zones, from the first one up and back
@@ -118,7 +148,7 @@ object Samples {
      * over it. It can show all of them, the average's bar too, but Over 1000 W, which is of Power.
      */
     fun zoneField(ctx: BuildCtx, patch: StylePatch? = null): FieldShot = special(
-        ctx, SpecialSlot(1), Specialty.fresh(ctx, SpecialIds.HEART_RATE),
+        ctx, SpecialSlot(1), Specialty.fresh(SpecialIds.HEART_RATE),
         style = ctx.style.withOwn(patch),
     )
 
@@ -129,7 +159,9 @@ object Samples {
     fun inALastZone(shot: FieldShot): FieldShot {
         val content = when (val c = shot.content) {
             is FieldContent.Values -> ZoneRides.inALastZone(c)
-            is FieldContent.Cards -> c.copy(cards = c.cards.map(ZoneRides::inALastZone))
+            is FieldContent.Cards -> c.copy(
+                cards = c.cards.map { it?.let(ZoneRides::inALastZone) },
+            )
             else -> return shot
         }
         return shot.copy(content = content)

@@ -160,6 +160,15 @@ sealed interface ColourRole {
     /** The icon that says what a tap on the field does ([TapMark]), in its own [colour]. */
     data class TapIcon(val colour: TapIconColour) : ColourRole
 
+    /** The dot beside a tap icon while a video is recorded ([TapSign.DOT]): red in every style. */
+    data object RecordDot : ColourRole
+
+    /** The warning triangle in a tap icon's place ([TapSign.WARNING]): yellow in every style. */
+    data object Warning : ColourRole
+
+    /** The line round the triangle and the sign in it: black in every style. */
+    data object WarningInk : ColourRole
+
     data object Secondary : ColourRole
 
     data object Cell : ColourRole
@@ -167,7 +176,7 @@ sealed interface ColourRole {
     /** The line between two cards of a row ([FieldPlan.cards]): the colour of a card's border. */
     data object CardEdge : ColourRole
 
-    /** The stripe or the banner of a [RowSign]: the rider's colour. */
+    /** The stripe of a [RowSign]: the rider's colour. */
     data object Sign : ColourRole
 
     /** The edge of a [RowSign]'s stripe, a little darker, as a zone chip's. */
@@ -176,8 +185,11 @@ sealed interface ColourRole {
     /** The name on a [RowSign]. */
     data object SignInk : ColourRole
 
-    /** The mountains behind a [RowSign]'s banner, under their ridge, which is [Sign]. */
-    data object SignHills : ColourRole
+    /** The page round a row of cards in small ([RowSign.Look.PAGE_PIECE]). */
+    data object PiecePage : ColourRole
+
+    /** The ordinary fields on that page: a little off the row's own ground. */
+    data object PieceField : ColourRole
 
     data object DialTrack : ColourRole
 
@@ -189,6 +201,9 @@ sealed interface ColourRole {
     data class ZoneRim(val n: Int, val of: Int, val kind: ZoneKind) : ColourRole
 
     data class ZoneInk(val n: Int, val of: Int, val kind: ZoneKind) : ColourRole
+
+    /** The main value in the colour of its zone ([FieldStyle.zoneMain], KE-228). */
+    data class ZoneMain(val n: Int, val of: Int, val kind: ZoneKind) : ColourRole
 
     /** A zone bar (KE-206): what is still to come of the rider's zone. */
     data class ZoneRest(val n: Int, val of: Int, val kind: ZoneKind) : ColourRole
@@ -206,6 +221,10 @@ sealed interface ColourRole {
         }
     }
 }
+
+/** Whether the role is of the main value, in the text colour or in that of its zone. */
+internal val ColourRole.isMain: Boolean
+    get() = this == ColourRole.Text || this is ColourRole.ZoneMain
 
 /** Whether the role is of a zone, on a chip or in a bar. */
 internal val ColourRole.isZone: Boolean

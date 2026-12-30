@@ -21,6 +21,7 @@ import com.alex.karoo.doppio.app.shell.blocks.styleRow
 import com.alex.karoo.doppio.app.shell.blocks.tapRow
 import com.alex.karoo.doppio.app.shell.inShort
 import com.alex.karoo.doppio.app.shell.styleOf
+import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.Screen
 import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.StopId
@@ -56,8 +57,11 @@ object FieldScreen : Screen<BuildCtx> {
             rowList(this, rows, gap = 0)
             y += AFTER_TAP
             if (!config.isEmpty) {
-                // The style of its own goes with it.
-                clearPill(this, ctx) { c -> c.editor.field(slot) { FieldConfig() } }
+                // The style of its own goes with it. The page starts at the top again, where the
+                // empty cup is: it got shorter than where it stood (KE-223).
+                clearPill(this, ctx, Outcome(scroll = 0)) { c ->
+                    c.editor.field(slot) { FieldConfig() }
+                }
             }
             start = StopId(if (pair.main == null) "rBlend" else "rMain")
         }.copy(onGrey = true)

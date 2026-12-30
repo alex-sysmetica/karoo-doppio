@@ -33,4 +33,13 @@ class PageGlideTest {
         assertEquals("to the margin", 1450, glideStart(1450, 1434, height = 1600, oldHeight = 1600))
         assertEquals("up a row", 1434, glideStart(1434, 1034, height = 1600, oldHeight = 1600))
     }
+
+    /** The page follows a stop that its own press moved: nothing is to be seen of that (KE-223). */
+    @Test
+    fun aPageThatFollowedItsStopIsThereAtOnce() {
+        assertEquals("rows came over it", 906, glideStart(700, 906, 2200, 1994, anchored = 206))
+        assertEquals("they went", 700, glideStart(906, 700, 1994, 2200, anchored = -206))
+        assertEquals("as far as the page goes", 0, glideStart(150, 0, 1994, 2200, anchored = -150))
+        assertEquals("on its way before", 500, glideStart(294, 906, 2200, 1994, anchored = 206))
+    }
 }

@@ -218,7 +218,8 @@ object PlanJson {
         "Sign" to ColourRole.Sign,
         "SignRim" to ColourRole.SignRim,
         "SignInk" to ColourRole.SignInk,
-        "SignHills" to ColourRole.SignHills,
+        "PiecePage" to ColourRole.PiecePage,
+        "PieceField" to ColourRole.PieceField,
         "DialTrack" to ColourRole.DialTrack,
         "UnsetInk" to ColourRole.UnsetInk,
         "ZoneOff" to ColourRole.ZoneOff,
@@ -229,6 +230,7 @@ object PlanJson {
         is ColourRole.ZoneFill -> zoneRole("ZoneFill", role.n, role.of, role.kind)
         is ColourRole.ZoneRim -> zoneRole("ZoneRim", role.n, role.of, role.kind)
         is ColourRole.ZoneInk -> zoneRole("ZoneInk", role.n, role.of, role.kind)
+        is ColourRole.ZoneMain -> zoneRole("ZoneMain", role.n, role.of, role.kind)
         is ColourRole.ZoneRest -> zoneRole("ZoneRest", role.n, role.of, role.kind)
         else -> JsonPrimitive(PLAIN_ROLES.entries.first { it.value == role }.key)
     }
@@ -252,6 +254,7 @@ object PlanJson {
             "ZoneFill" -> ColourRole.ZoneFill(n, of, kind)
             "ZoneRim" -> ColourRole.ZoneRim(n, of, kind)
             "ZoneInk" -> ColourRole.ZoneInk(n, of, kind)
+            "ZoneMain" -> ColourRole.ZoneMain(n, of, kind)
             "ZoneRest" -> ColourRole.ZoneRest(n, of, kind)
             else -> throw IllegalArgumentException("PlanJson: no role $type")
         }

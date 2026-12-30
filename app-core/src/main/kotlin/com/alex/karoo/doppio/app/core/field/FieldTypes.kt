@@ -81,19 +81,23 @@ sealed interface FieldContent {
     /**
      * A specialty field of cards (KE-201): each is a field of its own. Side by side, the left one
      * first, they are in the Header style; one under the other, in a high field, in the rider's
-     * ([FieldStyle.inRows]). Where the cell has no room for a row, the first stands alone.
-     * One [FieldStyle] is for all of them. [focus]: the one card the app shows in full, the others
-     * faint; `null` on a ride page. [sign]: what tells the field by its name where the row has no
-     * room; `null`: nothing does, the first card is as any other field.
+     * ([FieldStyle.inRows]). `null`: an empty card, whose place stays blank (KE-221). Where the
+     * cell has no room for a row, the first one with values stands alone. One [FieldStyle] is for
+     * all of them. [focus]: the one card the app shows in full, the others faint; `null` on a ride
+     * page. [sign]: what tells the field by its name where the row has no room; `null`: nothing
+     * does, that card is as any other field.
      */
     data class Cards(
-        val cards: List<Values>,
+        val cards: List<Values?>,
         val focus: Int? = null,
         val sign: RowSign? = null,
     ) : FieldContent {
         init {
             require(cards.isNotEmpty()) { "FieldContent.Cards: no card" }
         }
+
+        /** The first card with values, by its place from 0; `null`: every card is empty. */
+        val first: Int? get() = cards.indexOfFirst { it != null }.takeIf { it >= 0 }
     }
 
     /**
@@ -109,17 +113,23 @@ sealed interface FieldContent {
 }
 
 /**
- * How a row of cards says which field it is in a cell without room for the row, where its first
- * card alone looks like any other field: by its [name], as [look] has it. On a ride page it also
- * says that the field is made for a wider place.
+ * How a row of cards says which field it is in a cell without room for the row, where one card
+ * alone looks like any other field: by its [name] or by the whole row in small, as [look] has it.
+ * On a ride page it also says that the field is made for a wider place.
  */
 data class RowSign(val name: String, val look: Look) {
     enum class Look {
         /** On a page, also in the editor: the first card, the name on a stripe over its corner. */
         STRIPE,
 
-        /** In the list of fields: the whole row in small, with the name on a banner over it. */
+        /** In the lists of the app: the whole row in small, and nothing round it (KE-221). */
         SMALL_ROW,
+
+        /**
+         * In the Karoo's list of fields: the whole row in small as a piece of a page, between two
+         * rows of ordinary fields (KE-221).
+         */
+        PAGE_PIECE,
         ;
 
         companion object {
@@ -130,7 +140,7 @@ data class RowSign(val name: String, val look: Look) {
              * the editor it then has the small row, which says as well which field it is.
              */
             fun of(view: ViewInfo): Look =
-                if (view.preview && view.w == LIST_W && view.h == LIST_H) SMALL_ROW else STRIPE
+                if (view.preview && view.w == LIST_W && view.h == LIST_H) PAGE_PIECE else STRIPE
 
             private const val LIST_W = 240
             private const val LIST_H = 128
@@ -235,7 +245,7 @@ data class NameProbe(val main: String, val second: String?)
 
 /**
  * Every part of the rider's style that changes what is drawn and where. Colours are not here, only
- * whose colour a filled zone has ([barOneColour]).
+ * whose colour a filled zone has ([barOneColour]) and the main value ([zoneMain]).
  * [secondarySize] is a step of [secondaryRules]: −3 … 3 for the rider's ([SecondarySize.step]).
  * [mainSize] is Baseline's: [MainSize] says how a Header style is planned under it.
  * [dataIcons] is reserved: no layout reads it. [lapAvgBar] has no default: every caller decides.
@@ -250,6 +260,7 @@ data class NameProbe(val main: String, val second: String?)
  * average under it. It is not [lapAvgBar], which picks an icon. [over1000]: the rider often goes
  * over 1000 watts, so the bar of Power keeps the room of a fourth digit in every cell (`BarPlace`).
  * [barOneColour]: every filled zone of a bar has the colour of the rider's, else its own.
+ * [zoneMain]: the main value has the colour of the zone its field shows (KE-228).
  * [ofAll]: for a field with a style of its own (KE-199) under Main size Same for all, the style of
  * all fields, which gives the one main size; `null`: this style gives it.
  * [inRows]: for a row of cards, whose style this is where they stand side by side, their style
@@ -274,6 +285,7 @@ data class FieldStyle(
     val averageBar: Boolean = true,
     val over1000: Boolean = false,
     val barOneColour: Boolean = true,
+    val zoneMain: Boolean = false,
     val ofAll: FieldStyle? = null,
     val inRows: FieldStyle? = null,
 ) {
@@ -338,8 +350,25 @@ enum class MainTone { DEFAULT, MUTED }
  */
 enum class TapIconColour { TEXT, GREY, COLOUR }
 
-/** The icon [id] a field shows for its tap, in [colour] ([TapMark.of]). */
-data class TapIcon(val id: IconId, val colour: TapIconColour = TapIconColour.TEXT)
+/**
+ * The icon [id] a field shows for its tap, in [colour] ([TapMark.of]). [sign]: what the icon tells
+ * about a capture of the screen that runs or is done; it changes nothing about its place.
+ */
+data class TapIcon(
+    val id: IconId,
+    val colour: TapIconColour = TapIconColour.TEXT,
+    val sign: TapSign = TapSign.NONE,
+)
+
+/**
+ * What a tap icon tells (KE-216): nothing; the red dot beside it, which blinks while a video is
+ * recorded, so [NONE] and [DOT] take turns; or, in the icon's place, a tick: it is saved, or a
+ * warning triangle: the rider said no to the capture, and the next tap asks again.
+ */
+enum class TapSign { NONE, DOT, DONE, WARNING }
+
+/** The [TapSign] of each icon that has one: all fields with the same tap show the same. */
+data class CaptureSigns(val camera: TapSign = TapSign.NONE, val video: TapSign = TapSign.NONE)
 
 /** Heart-rate or power zones. */
 enum class ZoneKind { HR, POWER }
@@ -445,10 +474,11 @@ sealed interface Shot
 
 /**
  * One field as an element of a screen shows it. [content] `null`: the app's empty cup, with
- * [emptyWords]; no plan is made. The rider's Bold main value and Bold second value travel in
- * [style] (`FieldStyle.mainBold`, `FieldStyle.secondBold`), so the plan draws them. [tapIcon]: the
- * field's tap icon ([TapMark]). [card]: of a row of cards ([FieldContent.Cards]), the only one
- * that is shown, by its place from 0.
+ * [emptyWords]; no plan is made. With a row of cards they stand in each empty card, whose sides
+ * are then dashed (KE-221); `null`: such a card stays blank, as on a ride. The rider's Bold main
+ * value and Bold second value travel in [style] (`FieldStyle.mainBold`, `FieldStyle.secondBold`),
+ * so the plan draws them. [tapIcon]: the field's tap icon ([TapMark]). [card]: of a row of cards
+ * ([FieldContent.Cards]), the only one that is shown, by its place from 0.
  */
 data class FieldShot(
     val content: FieldContent?,

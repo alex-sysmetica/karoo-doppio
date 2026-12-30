@@ -117,6 +117,33 @@ class FieldSkeletonTest {
         assertEquals(3 + 2, FieldSkeleton.row(listOf(true, false), icons = false).bones.size)
     }
 
+    /** An empty card has no shapes, and the others stay where they are (KE-221). */
+    @Test
+    fun anEmptyCardHasNoShapes() {
+        val whole = FieldSkeleton.row(listOf(true, true, true), icons = true)
+        val part = FieldSkeleton.row(listOf(true, null, true), icons = true)
+        assertEquals(whole.bones.take(5) + whole.bones.takeLast(5), part.bones)
+        assertEquals(whole.lines, part.lines)
+    }
+
+    /** The row in small is as wide as the picture of a list, with its lines and its corners. */
+    @Test
+    fun theSmallRowIsTheRowAsWideAsAListsPicture() {
+        val seconds = listOf(true, false, true)
+        val small = FieldSkeleton.smallRow(seconds, icons = true)
+        assertEquals(PreviewCell.W to 74, small.w to small.h)
+        val scale = PreviewCell.W / SpecialCell.W.toFloat()
+        assertEquals(scale, small.round)
+        assertEquals(listOf(79, 158), small.lines)
+        val whole = FieldSkeleton.row(seconds, icons = true)
+        assertEquals(whole.bones.size, small.bones.size)
+        for ((b, s) in whole.bones.zip(small.bones)) {
+            assertEquals(b.x * scale, s.x, 1e-3f)
+            assertEquals(b.y * scale, s.y, 1e-3f)
+            assertEquals(b.w * scale, s.w, 1e-3f)
+        }
+    }
+
     /** A card alone has the shapes it has in the row, in a field as wide as that card. */
     @Test
     fun aCardAloneIsItsPartOfTheRow() {

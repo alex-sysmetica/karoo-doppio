@@ -13,9 +13,13 @@ import com.alex.karoo.doppio.app.core.field.layout.NameRules
 import com.alex.karoo.doppio.app.core.field.layout.inkRight
 import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.model.AppSettings
+import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.SpecialConfig
+import com.alex.karoo.doppio.app.core.model.SpecialSlot
+import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.core.values.AssembleCtx
 import com.alex.karoo.doppio.app.core.values.FieldAssembler
 import com.alex.karoo.doppio.app.core.values.UnitPrefs
@@ -156,22 +160,76 @@ class NameSpaceTest {
         assertTrue(smaller in 1 until names)
     }
 
+    /**
+     * The tile of an empty field, a Blend's and a specialty field's, in every language, cell and
+     * style: its glyph is an icon like any other, so the name keeps the least space to it, and
+     * its whole text (KE-222). Every character is as wide as a kana here, the widest there is.
+     */
+    @Test
+    fun noNameOfAnEmptyFieldStandsCloser() {
+        val engine = FieldFixtures.engine(Kana)
+        var smaller = 0
+        for (lang in StringTables.langs) for ((name, tile) in emptyFields(lang)) {
+            for (style in styles) for (cell in cells) {
+                val spec = FieldSpec(cell, tile, style, FieldEnv(cardsOff = false))
+                for (plan in listOf(engine.plan(spec), engine.safePlan(spec))) {
+                    val at = "${lang.value} ${cell.m.key} ${style.layout} ${style.longNames} $name"
+                    val drawn = plan.fit.name.split('\n')
+                    val whole = name.filterNot { it == ' ' }
+                    assertEquals(at, whole, drawn.joinToString("").filterNot { it == ' ' })
+                    if (style.longNames == LongNames.SHORTEN) assertEquals(at, 1, drawn.size)
+                    val glyph = plan.ops.filterIsInstance<DrawOp.Icon>().single()
+                    val left = plan.ops.filterIsInstance<DrawOp.Line>()
+                        .filter { it.text in drawn }.minOf { it.x }
+                    val space = left - (glyph.x + glyph.box)
+                    assertTrue("$at: $space px", space >= NameRules.MIN_ICON_SPACE - EPS)
+                    if (plan.fit.nameSize < cell.m.labelSize) smaller++
+                }
+            }
+        }
+        assertTrue("no name got smaller", smaller > 0)
+    }
+
+    /** [FakeMetrics] with every character as wide as it is high. */
+    private object Kana : FieldMetrics by FakeMetrics {
+        override fun text(face: Face, sizePx: Double, text: String): TextBox {
+            val wide = text.length * sizePx
+            return FakeMetrics.text(face, sizePx, text).copy(advance = wide, inkRight = wide)
+        }
+    }
+
+    /** The tiles of the first and the last place of both kinds, each with its name. */
+    private fun emptyFields(lang: Lang): List<Pair<String, FieldContent>> {
+        val ctx = ctx(lang)
+        val blends = listOf(1, Blends.COUNT).map { n ->
+            ctx.names.blend(n) to FieldAssembler.content(Slot(n), FieldConfig(), null, null, ctx)
+        }
+        val specials = listOf(1, Specials.COUNT).map { n ->
+            ctx.names.special(n) to FieldAssembler.special(
+                SpecialSlot(n), SpecialConfig(), emptyList(), emptyList(), ctx, emptyList(),
+            )
+        }
+        return blends + specials
+    }
+
     private val styles = Layout.entries.flatMap { layout ->
         LongNames.entries.filter { layout == Layout.BASELINE || it == LongNames.SHORTEN }
             .map { baselineStyle.copy(layout = layout, longNames = it) }
     }
 
+    private fun ctx(lang: Lang) = AssembleCtx(
+        units = UnitPrefs(UnitSystem.METRIC, UnitSystem.METRIC),
+        zones = ZoneCounts(hr = 5, power = 7),
+        names = StringTables.fieldNames(lang),
+        fieldStrings = StringTables.strings(lang),
+        catalogue = TableCatalogue(ValueTableGen, GroupTableGen, HouseBlendTableGen),
+        app = AppSettings(language = null),
+        clock24h = true,
+        zone = ZoneOffset.UTC,
+    )
+
     private fun blends(lang: Lang): List<FieldContent.Values> {
-        val ctx = AssembleCtx(
-            units = UnitPrefs(UnitSystem.METRIC, UnitSystem.METRIC),
-            zones = ZoneCounts(hr = 5, power = 7),
-            names = StringTables.fieldNames(lang),
-            fieldStrings = StringTables.strings(lang),
-            catalogue = TableCatalogue(ValueTableGen, GroupTableGen, HouseBlendTableGen),
-            app = AppSettings(language = null),
-            clock24h = true,
-            zone = ZoneOffset.UTC,
-        )
+        val ctx = ctx(lang)
         return HouseBlendTableGen.rows.map {
             val config = FieldConfig(main = it.main, second = it.second)
             FieldAssembler.sample(Slot(1), config, ctx) as FieldContent.Values

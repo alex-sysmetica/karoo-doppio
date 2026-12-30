@@ -348,6 +348,7 @@ object FixtureLoader {
         averageBar = "averageBar" !in o,
         over1000 = "over1000" in o,
         barOneColour = "barOneColour" !in o,
+        zoneMain = "zoneMain" in o,
     )
 
     private fun env(o: JsonObject) = FieldEnv(

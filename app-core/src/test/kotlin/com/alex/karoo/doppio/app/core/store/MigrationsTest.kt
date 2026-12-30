@@ -269,13 +269,28 @@ class MigrationsTest {
         }
     }
 
-    /** What the step makes is a house blend of this build, and what it takes is one no more. */
+    /**
+     * What the step makes is a house blend of this build. Of what it takes, one is a house blend
+     * again (KE-220): the climbing alone, beside its auto-switch twin.
+     */
     @Test
     fun theNewPairsAreHouseBlends() {
         val blends = HouseBlendTableGen.rows.map { it.main.value to it.second.value }
         assertEquals(6, AUTO_PAIRS.size)
         assertEquals(emptyList<Any>(), AUTO_PAIRS.values.filter { it !in blends })
-        assertEquals(emptyList<Any>(), AUTO_PAIRS.keys.filter { it in blends })
+        assertEquals(listOf(CLIMBING_ALONE), AUTO_PAIRS.keys.filter { it in blends })
+    }
+
+    /** The step runs once: the pair poured since, from the house blends, stays as it is. */
+    @Test
+    fun theClimbingAlonePouredSinceStays() {
+        val (main, second) = CLIMBING_ALONE
+        val text = """{"main":"$main","second":"$second"}"""
+        for (from in 5..Migrations.SCHEMA) {
+            val kv = MapKeyValue("field.1" to text)
+            Migrations.run(from, kv)
+            assertEquals("from $from", text, kv.map["field.1"])
+        }
     }
 
     /** Another pair with one of those values, the pair turned round, a single value, no record. */
@@ -678,6 +693,9 @@ class MigrationsTest {
     }
 
     private companion object {
+        /** What is left to climb, and what is climbed: a house blend of 1.0.0 and again now. */
+        val CLIMBING_ALONE = "ELEVATION_REMAINING" to "ELEVATION_GAIN"
+
         /** The six house blends of 1.0.0, and what each is now. */
         val AUTO_PAIRS = mapOf(
             ("ELEVATION_REMAINING" to "ELEVATION_GAIN") to

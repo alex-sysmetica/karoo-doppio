@@ -5,6 +5,7 @@ import com.alex.karoo.doppio.app.core.field.CellResolver
 import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.DrawOp
 import com.alex.karoo.doppio.app.core.field.FieldPlan
+import com.alex.karoo.doppio.app.core.field.FitInfo
 import com.alex.karoo.doppio.app.core.field.PlacedCard
 import com.alex.karoo.doppio.app.core.math.JsMath
 
@@ -117,7 +118,8 @@ internal object CardRow {
         w = w,
         h = h,
         ops = if (lines) cards.drop(1).map { line(it, w, h, le) } else emptyList(),
-        fit = cards.first().plan.fit,
+        // Of the first card with values: an empty one fitted nothing.
+        fit = (cards.firstOrNull { it.plan.fit != FitInfo.NONE } ?: cards.first()).plan.fit,
         headerBandPx = h,
         cards = cards.mapIndexed { i, card ->
             card.copy(

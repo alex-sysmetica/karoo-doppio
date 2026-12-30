@@ -67,7 +67,10 @@ enum class FormatId { INT, DEC_1, DEC_2, DURATION, CLOCK, PERCENT, DRAIN, N_OF_T
 /** Picks the unit conversion in `Formatter`. */
 enum class UnitFamily { NONE, SPEED, DISTANCE, ELEVATION }
 
-/** What must be true before the value has a number. Only [LAP_DONE] is evaluated in code. */
+/**
+ * What must be true before the value has a number. Two are evaluated in code: [LAP_DONE], and
+ * [ROUTE] when the route ends.
+ */
 enum class Gate { NONE, LAP_DONE, ROUTE, CLIMB, WORKOUT, BATTERY_1PCT }
 
 /** How well the raw unit of the value is known. */

@@ -10,6 +10,7 @@ import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.TapId
 import com.alex.karoo.doppio.app.core.model.TapIds
+import com.alex.karoo.doppio.app.core.model.VideoLength
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Field
 import com.alex.karoo.doppio.app.shell.Route
@@ -42,7 +43,7 @@ import org.junit.Test
 
 /**
  * A Blend's On tap (KE-38): the page against every fixture line of it, each Blend of `filled`
- * and a Blend with a tap set included. The tests below build it with widths by length: the five
+ * and a Blend with a tap set included. The tests below build it with widths by length: the
  * choices, None first and ticked on a fresh Blend; ● stores one and goes back to the Blend; a
  * line under them says what a tap does.
  */
@@ -63,18 +64,18 @@ class OnTapScreenTest {
     }
 
     @Test
-    fun theFiveChoicesInTheirOrderWithNoneTicked() {
+    fun theChoicesInTheirOrderWithNoneTicked() {
         val frame = OnTapScreen.build(ctx())
         assertEquals("ON TAP", frame.elements.filterIsInstance<TitleBar>().single().text)
         val options = options(frame).filter { it.id.id != "more" }
         assertEquals(
             listOf(
                 "None", "Open this field", "Open all fields", "Open style settings",
-                "Ring the bell",
+                "Ring the bell", "Take a screenshot", "Record a video",
             ),
             options.map { it.title.joinToString(" ") },
         )
-        assertEquals(listOf(true, false, false, false, false), options.map { it.selected })
+        assertEquals(listOf(0), options.indices.filter { options[it].selected })
         assertEquals("tap-none", frame.start?.id)
     }
 
@@ -94,11 +95,11 @@ class OnTapScreenTest {
             val editor = FakeEditor(line.ui)
             val frame = OnTapScreen.build(ctx(editor))
             val stop = frame.stops.single { it.id.id == OnTapScreen.idOf(tap) }
-            // A new pick of the bell stays: its switch comes under it.
-            val back = if (tap == TapIds.RING_BELL) null else Outcome(pop = 1)
+            // A new pick of one with an icon stays: its settings come under it.
+            val back = if (tap in TapIds.WITH_ICON) null else Outcome(pop = 1)
             assertEquals(tap.value, back, stop.press(ctx(editor)))
             assertEquals(tap, editor.ui.fields[0].tap)
-            assertEquals(tap.value, tap == TapIds.RING_BELL, editor.ui.fields[0].tapIcon)
+            assertEquals(tap.value, tap in TapIds.WITH_ICON, editor.ui.fields[0].tapIcon)
             val again = options(OnTapScreen.build(ctx(editor))).filter { it.id.id != "more" }
             assertEquals(tap.value, 1, again.count { it.selected })
             assertTrue(again.single { it.id.id == OnTapScreen.idOf(tap) }.selected)
@@ -159,14 +160,14 @@ class OnTapScreenTest {
         assertTrue(panel.spoken.toString(), "27.8" in panel.spoken.toString())
     }
 
-    /** The band stands between Ring the bell and its switch, and no option is hidden by it. */
+    /** The band stands between the last choice and the switch, and no option is hidden by it. */
     @Test
     fun theExampleStandsOverItsSwitch() {
         val editor = FakeEditor(line.ui)
         editor.field(Slot(1)) { it.copy(tap = TapIds.RING_BELL, tapIcon = true) }
         val frame = OnTapScreen.build(ctx(editor))
         val panel = frame.elements.filterIsInstance<Panel>().single().rect
-        val option = options(frame).single { it.id.id == "tap-ring_bell" }.rect
+        val option = options(frame).last { it.id.id != "more" }.rect
         val switch = frame.elements.filterIsInstance<Row>().single().rect
         assertEquals(12.0, panel.y - option.y - option.h, 0.0)
         assertEquals(2.0, switch.y - panel.y - panel.h, 0.0)
@@ -239,6 +240,71 @@ class OnTapScreenTest {
         assertEquals("the same step with the icon on", 0, strip()?.selected)
     }
 
+    /** Show the camera and its colour, KE-216: the same two settings the bell has. */
+    @Test
+    fun aCaptureBringsTheSwitchAndTheColoursOfItsCamera() {
+        for (tap in TapIds.CAPTURES) {
+            val editor = FakeEditor(line.ui)
+            fun frame() = OnTapScreen.build(ctx(editor))
+            fun press(id: String) = frame().stops.single { it.id.id == id }.press(ctx(editor))
+            press(OnTapScreen.idOf(tap))
+            val row = frame().elements.filterIsInstance<Row>().single { it.id.id == "cameraIcon" }
+            assertEquals(listOf("Show the camera"), row.title)
+            assertEquals(true, row.on)
+            assertEquals(null, press("cameraColour-2"))
+            assertEquals(TapIconColour.COLOUR, editor.ui.fields[0].tapIconColour)
+            val icon = if (tap == TapIds.SCREENSHOT) TapMark.CAMERA else TapMark.VIDEO
+            assertEquals(TapIcon(icon, TapIconColour.COLOUR), example(editor)?.shot?.tapIcon)
+            press("cameraIcon")
+            assertFalse(editor.ui.fields[0].tapIcon)
+            assertTrue(frame().stops.none { it.id.id.startsWith("cameraColour") })
+            assertTrue(frame().elements.none { it.id.id == "bellIcon" })
+        }
+    }
+
+    /** Video length, KE-216: four lengths under Record a video alone; ● stores one and stays. */
+    @Test
+    fun onlyAVideoHasALength() {
+        val editor = FakeEditor(line.ui)
+        fun frame() = OnTapScreen.build(ctx(editor))
+        fun strip() = frame().elements.filterIsInstance<Segmented>()
+            .singleOrNull { it.id.id == "seg-videoLength" }
+        for (tap in TapIds.OFFERED - TapIds.RECORD_VIDEO) {
+            editor.field(Slot(1)) { it.copy(tap = tap) }
+            assertEquals(tap.value, null, strip())
+        }
+        editor.field(Slot(1)) { it.copy(tap = TapIds.RECORD_VIDEO) }
+        assertEquals(listOf("5 s", "15 s", "30 s", "60 s"), strip()?.options)
+        assertEquals("15 seconds at first", 1, strip()?.selected)
+        for ((k, seconds) in VideoLength.SECONDS.withIndex()) {
+            val stop = frame().stops.single { it.id.id == "videoLength-$k" }
+            assertEquals("the page stays", null, stop.press(ctx(editor)))
+            assertEquals(seconds, editor.ui.fields[0].videoLength)
+            assertEquals(k, strip()?.selected)
+        }
+    }
+
+    /** Beep, KE-216: on at first, for both captures, with the line that says when it beeps. */
+    @Test
+    fun aCaptureHasASwitchForItsBeep() {
+        val editor = FakeEditor(line.ui)
+        fun frame() = OnTapScreen.build(ctx(editor))
+        fun beep() = frame().elements.filterIsInstance<Row>()
+            .singleOrNull { it.id.id == "captureBeep" }
+        assertEquals("only under a capture", null, beep())
+        editor.field(Slot(1)) { it.copy(tap = TapIds.SCREENSHOT) }
+        assertEquals(true, beep()?.on)
+        assertEquals("A short beep tells you it is saved.", beep()?.sub?.joinToString(" "))
+        val stop = frame().stops.single { it.id.id == "captureBeep" }
+        assertEquals("the page stays", null, stop.press(ctx(editor)))
+        assertFalse(editor.ui.fields[0].captureBeep)
+        editor.field(Slot(1)) { it.copy(tap = TapIds.RECORD_VIDEO) }
+        assertEquals("the same switch", false, beep()?.on)
+        val texts = frame().elements.filterIsInstance<Text>().map { it.lines.joinToString(" ") }
+        assertTrue(texts.any { "Movies/Doppio" in it })
+        assertTrue(texts.any { it.startsWith("The first tap of a ride asks for your OK") })
+    }
+
     /** Back to None: a field that opened a page takes no tap again. */
     @Test
     fun noneCanBePickedAgain() {
@@ -262,7 +328,7 @@ class OnTapScreenTest {
     fun aLineUnderTheChoicesSaysWhatATapDoes() {
         val frame = OnTapScreen.build(ctx())
         val help = frame.elements.filterIsInstance<Text>().single { it.id.id == "help" }
-        assertTrue(help.lines.joinToString(" ").startsWith("A tap on this field on a ride page"))
+        assertTrue(help.lines.joinToString(" ").startsWith("On a ride page, a tap on this field"))
         val last = options(frame).last()
         assertEquals("more", last.id.id)
         assertEquals(16.0, help.rect.y - (last.rect.y + last.rect.h), 0.0)
@@ -276,8 +342,8 @@ class OnTapScreenTest {
         val help = texts.single { it.id.id == "help" }
         val hold = texts.single { it.id.id == "helpHold" }
         val words = hold.lines.joinToString(" ")
-        assertTrue(words.startsWith("With a tap action set, you can't long-press this field"))
-        assertTrue(words.endsWith("None keeps the long-press."))
+        assertTrue(words.startsWith("A tap action replaces the long press"))
+        assertTrue(words.endsWith("Choose None to keep it."))
         assertEquals(12.0, hold.rect.y - (help.rect.y + help.rect.h), 0.0)
         assertTrue(frame.stops.none { it.element.id == "helpHold" })
     }
@@ -304,8 +370,10 @@ class OnTapScreenTest {
     fun eachChoiceHasItsIcon() {
         val icons = options(OnTapScreen.build(ctx())).filter { it.id.id != "more" }.map { it.icon }
         assertEquals(
-            listOf("tap_none", "tap_open_field", "row_fields", "row_style", "tap_ring_bell")
-                .map(::IconRef),
+            listOf(
+                "tap_none", "tap_open_field", "row_fields", "row_style", "tap_ring_bell",
+                "tap_screenshot", "tap_record_video",
+            ).map(::IconRef),
             icons,
         )
     }

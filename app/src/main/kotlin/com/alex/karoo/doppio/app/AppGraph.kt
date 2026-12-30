@@ -1,5 +1,7 @@
 package com.alex.karoo.doppio.app
 
+import com.alex.karoo.doppio.app.capture.ProjectionGrabber
+import com.alex.karoo.doppio.app.capture.ScreenCapture
 import com.alex.karoo.doppio.app.core.catalogue.Catalogue
 import com.alex.karoo.doppio.app.core.field.FieldEngine
 import com.alex.karoo.doppio.app.core.i18n.FieldNames
@@ -43,6 +45,12 @@ interface AppGraph {
 
     /** Asks for the Control Center cards again: a card's Open removes that card. */
     val cardsAgain: CardsAgain
+
+    /** The captures of the Karoo's screen that a tap on a field starts. Main thread only. */
+    val capture: ScreenCapture
+
+    /** What [capture] reads the screen with: it holds the rider's consent. Main thread only. */
+    val grabber: ProjectionGrabber
 
     /** Readings by value id. */
     val values: ValueHub

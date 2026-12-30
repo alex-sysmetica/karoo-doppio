@@ -10,7 +10,7 @@ import com.alex.karoo.doppio.app.core.values.StreamSample
 /**
  * One value Doppio works out. [inputs] are the streams it needs; the caller opens and collects
  * them and calls [compute]. A calculation never subscribes itself. [compute], [isGap], [isLate],
- * [goOn], [isOver] and [memory] are pure.
+ * [goOn], [isOver], [memory] and [leftPoiM] are pure.
  */
 interface DerivedCalc {
     val inputs: List<SourceDef.Stream>
@@ -53,6 +53,12 @@ interface DerivedCalc {
 
     /** The ride memory the calculation wants stored. */
     fun memory(i: DerivedInputs): RideMemory? = i.memory
+
+    /**
+     * The POI the rider has left by now, for [DerivedInputs.leftPoiM]. Every calculation with a
+     * [wayLeft] answers alike: the caller hands the last answer to the next one that is opened.
+     */
+    fun leftPoiM(i: DerivedInputs): Double? = i.leftPoiM
 }
 
 /**
@@ -72,7 +78,8 @@ object DerivedSdkIds {
  * one type share one entry. [nowMs] is wall-clock time, the clock of [RideMemory.wallMs].
  * [sinceBoot] is `null` when the device does not say which start it is in. [firstLeft] is the
  * number of [DerivedCalc.wayLeft] that the Karoo gave when it had worked out the way back the rider
- * is on, `null` when nobody saw it.
+ * is on, `null` when nobody saw it. [leftPoiM] is what [DerivedCalc.leftPoiM] said last: the POI
+ * the rider has left, in m along the route.
  */
 data class DerivedInputs(
     val samples: Map<String, StreamSample>,
@@ -82,6 +89,7 @@ data class DerivedInputs(
     val nowMs: Long,
     val sinceBoot: BootTime?,
     val firstLeft: Double? = null,
+    val leftPoiM: Double? = null,
 )
 
 /**

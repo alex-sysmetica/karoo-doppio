@@ -151,6 +151,7 @@ object Intro1Screen : Screen<BuildCtx> {
             over1000 = over1000,
             lastZones = lastZones,
             barOneColour = barOneColour,
+            zoneMain = zoneMain,
         )
     }
 

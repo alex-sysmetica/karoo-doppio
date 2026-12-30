@@ -4,6 +4,7 @@ import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.OwnStyle
 import com.alex.karoo.doppio.app.core.model.PresetId
@@ -25,8 +26,16 @@ import com.alex.karoo.doppio.app.core.values.StyleReach
 
 // Whose style a page shows and writes (KE-199): with a Blend in its route that Blend's, its own
 // settings over the style of all Blends; with a specialty field that field's, in the same way
-// (KE-209); without either the style of all Blends. The app itself always wears the colour of all
-// Blends, `ui.style.colour`.
+// (KE-209); without either the style of all Blends. The app wears the colour of all Blends,
+// `ui.style.colour`, but for the pages of a field with a colour of its own ([ownColour]).
+
+/**
+ * The colour of the field in [route] when it has one of its own, else `null`. Every page about that
+ * field wears it, so that a ✓ is in the colour of the examples beside it (KE-221).
+ */
+fun UiState.ownColour(route: Route): ColourId? =
+    (route.special?.let { specials[it.n - 1].style } ?: route.slot?.let { fields[it.n - 1].style })
+        ?.colour
 
 /** The style Blend [slot] draws, or with `null` the style of all Blends. */
 fun BuildCtx.styleOf(slot: Slot?): StyleSettings =

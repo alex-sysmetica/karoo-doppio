@@ -28,9 +28,9 @@ import kotlin.math.floor
 import kotlin.math.max
 
 /**
- * The section Zones: its title, Zone look, Zone number, Average bar (KE-206), Zone colours, the
- * zone examples with Colour of numbers under them, Bar colour and Zone tint, for the kinds in
- * [reach] or for both.
+ * The section Zones: its title, Zone look, Zone number, Average bar (KE-206), Main value in zone
+ * colour (KE-228), Zone colours, the zone examples with Colour of numbers under them, Bar colour
+ * and Zone tint, for the kinds in [reach] or for both.
  *
  * The page of all Blends has them all, whatever the look: Heart rate and Power are a bar under
  * each, so Zone number and Average bar always change something there. The page of one field has
@@ -59,6 +59,7 @@ internal fun zoneSettings(
     if (reach == null || reach.bar) averageBar(col, ctx, style)
     val power = reach != null && reach.bar && ZoneKind.POWER in reach.zones
     if (power && style.layout == Layout.BASELINE) over1000(col, ctx, style)
+    zoneMain(col, ctx, style)
     styleChoice(
         col, ctx, "zc", StringIds.ZONE_COLOURS, StringIds.STYLE_ZONE_COLOURS_HELP,
         listOf(
@@ -175,6 +176,20 @@ private fun over1000(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings)
     { StylePatch(over1000 = it) },
     on = { it.bar },
 ) { s, v -> s.copy(over1000 = v) }
+
+/**
+ * Main value in zone colour (KE-228), of every field with a zone. Off first, the default. Shown in
+ * one of the last zones, where the colours are at their strongest.
+ */
+private fun zoneMain(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings) = styleChoice(
+    col, ctx, "zm", StringIds.ZONE_MAIN, StringIds.STYLE_ZONE_MAIN_HELP,
+    listOf(false to StringIds.OFF, true to StringIds.ON),
+    style.zoneMain,
+    { StylePatch(zoneMain = it) },
+    example = zoneField(ctx),
+    on = { it.zones.isNotEmpty() },
+    state = Samples::inALastZone,
+) { s, v -> s.copy(zoneMain = v) }
 
 /** The example of an option on a field with a bar and an average ([Samples.zoneField]). */
 private fun zoneField(ctx: BuildCtx): (StylePatch) -> FieldShot =

@@ -72,6 +72,14 @@ class GitTest {
     }
 
     @Test
+    fun knowsATagByItsWholeName() {
+        assertEquals(false, hasTag(root, "v1.1.0"))
+        git("tag", "v1.1.0")
+        assertEquals(true, hasTag(root, "v1.1.0"))
+        assertEquals("another one", false, hasTag(root, "v1.1"))
+    }
+
+    @Test
     fun aFileGitIgnoresIsNone() {
         root.resolve("build").mkdir()
         root.resolve("build/out.txt").writeText("made")

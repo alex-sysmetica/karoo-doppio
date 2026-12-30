@@ -181,8 +181,9 @@ data class UpdateManifest(
  * made with `-PmanifestUrl`, a page picture that is missing, is no PNG of the Karoo's size or
  * is not in the manifest, and a value no manifest can hold.
  *
- * It refuses an APK that is not for riders too: one signed with a debug key, one built from files
- * that are in no commit, a trial build and one that `verifyApk` did not check ([apkRefusals]).
+ * It refuses an APK that is not for riders too: one signed with a debug key or with another key
+ * than the releases before it, one built from files that are in no commit, one whose version name
+ * is out already, a trial build and one that `verifyApk` did not check ([apkRefusals]).
  * Only this task refuses them: `assembleRelease` and `verifyApk` run in every clone, so anybody
  * can build Doppio for themselves.
  *
@@ -246,7 +247,16 @@ abstract class ReleaseManifest : DefaultTask() {
     @get:Input
     abstract val releaseKey: Property<Boolean>
 
-    /** The root of the checkout, for [uncommittedFiles] and [headCommit]. */
+    /** The certificate of the key that signs here ([releaseCertificate]). */
+    @get:Input
+    @get:Optional
+    abstract val certificate: Property<String>
+
+    /** `doppio.releaseCertificate`: the one that every release has. */
+    @get:Input
+    abstract val wantedCertificate: Property<String>
+
+    /** The root of the checkout, for [uncommittedFiles], [headCommit] and [hasTag]. */
     @get:Internal
     abstract val checkout: DirectoryProperty
 
@@ -287,6 +297,10 @@ abstract class ReleaseManifest : DefaultTask() {
         val reasons = refusals(versionCode.get(), publishedCode.orNull, manifestUrlSet.get()) +
             apkRefusals(
                 releaseKey = releaseKey.get(),
+                certificate = certificate.orNull,
+                wantedCertificate = wantedCertificate.get(),
+                versionName = versionName.get(),
+                tagged = hasTag(root, releaseTag(versionName.get())) == true,
                 uncommitted = uncommittedFiles(root),
                 commitAtStart = commitAtStart.orNull,
                 commit = headCommit(root),
@@ -327,6 +341,10 @@ abstract class ReleaseManifest : DefaultTask() {
         if (manifest.releaseNotes.isBlank()) {
             logger.warn("The release notes are empty: pass them with -PreleaseNotes=\"...\".")
         }
+        logger.quiet(
+            "A release needs a third asset, ${UpdateManifest.ICON_ASSET}: take the one of the " +
+                "release before, or the Karoo shows no icon.",
+        )
         val leftOut = testsLeftOut.getOrElse(emptyList())
         if (leftOut.isNotEmpty()) {
             logger.warn(
@@ -374,12 +392,17 @@ abstract class ReleaseManifest : DefaultTask() {
         }
 
         /**
-         * The reasons to refuse the APK of this build: no [releaseKey], files that are in no
+         * The reasons to refuse the APK of this build: no [releaseKey], a [certificate] that is not
+         * the [wantedCertificate], a [versionName] that is [tagged] already, files that are in no
          * commit ([uncommittedFiles], `null` where git cannot say), a [commit] that is not the
          * [commitAtStart], a trial's frame rate, or no `verifyApk` in the run.
          */
         fun apkRefusals(
             releaseKey: Boolean,
+            certificate: String?,
+            wantedCertificate: String,
+            versionName: String,
+            tagged: Boolean,
             uncommitted: List<String>?,
             commitAtStart: String?,
             commit: String?,
@@ -391,6 +414,19 @@ abstract class ReleaseManifest : DefaultTask() {
                     "There is no $KEY_FILE, so the APK has this machine's debug key: a rider " +
                         "could never install the next release over it. Make the release where " +
                         "the release key is. To build Doppio for yourself, run assembleRelease.",
+                )
+            }
+            if (releaseKey && certificate != wantedCertificate) {
+                add(
+                    "The key of $KEY_FILE is not the one of the releases: its certificate is " +
+                        "$certificate, doppio.releaseCertificate is $wantedCertificate. No rider " +
+                        "could install this APK over the Doppio they have.",
+                )
+            }
+            if (tagged) {
+                add(
+                    "${releaseTag(versionName)} is out already: raise doppio.versionName in " +
+                        "gradle.properties, and write its release note.",
                 )
             }
             if (uncommitted == null) {
@@ -421,6 +457,9 @@ abstract class ReleaseManifest : DefaultTask() {
                 add("$VERIFY_APK_TASK is left out (-x): a release needs it.")
             }
         }
+
+        /** The tag of the release [versionName]. */
+        fun releaseTag(versionName: String): String = "v$versionName"
 
         /** So many files that are in no commit are named, the rest are counted. */
         private const val NAMED_FILES = 10
@@ -549,6 +588,8 @@ fun registerReleaseManifest(project: Project) {
         manifestUrlSet.set(providers.gradleProperty("manifestUrl").map { true }.orElse(false))
         homeFpsSet.set(providers.gradleProperty("doppio.homeFps").map { true }.orElse(false))
         releaseKey.set(hasReleaseKey(project))
+        certificate.set(providers.provider { releaseCertificate(project) })
+        wantedCertificate.set(prop("doppio.releaseCertificate"))
         checkout.set(project.rootProject.layout.projectDirectory)
         manifestFile.set(project.layout.buildDirectory.file(UpdateManifest.MANIFEST_ASSET))
         apkFile.set(project.layout.buildDirectory.file(UpdateManifest.APK_ASSET))

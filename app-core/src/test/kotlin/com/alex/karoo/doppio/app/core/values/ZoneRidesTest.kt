@@ -91,10 +91,10 @@ class ZoneRidesTest {
         }
     }
 
-    /** The app keeps 256 pictures: a ride and the examples of its page have room there. */
+    /** The app keeps 400 pictures: two rides and the examples of their page have room there. */
     @Test
     fun aRideHasNoMorePicturesThanTheAppKeeps() {
-        for (kind in ZoneKind.entries) assertTrue(ZoneRides.of(kind).size <= 200)
+        for (kind in ZoneKind.entries) assertTrue(2 * ZoneRides.of(kind).size + 40 <= 400)
     }
 
     /** The number and its bar change with the ride, and nothing else does, the average neither. */

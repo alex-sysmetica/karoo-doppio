@@ -1,5 +1,7 @@
 package com.alex.karoo.doppio.app.ui
 
+import com.alex.karoo.doppio.app.core.field.ZoneKind
+import com.alex.karoo.doppio.app.core.values.ZoneRides
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -35,5 +37,20 @@ class FieldPreviewsTest {
         assertEquals("frame 3", cache[3])
         assertEquals("frame 4", cache[4])
         assertEquals(3, cache.count)
+    }
+
+    /** What is new in Heart rate shows the field in two sizes, both on a ride: one round plans. */
+    @Test
+    fun twoRidesOfAPageArePlannedOnce() {
+        for (kind in ZoneKind.entries) {
+            val cache = PreviewCache<Pair<String, Int>, String>(FieldPreviews.CACHED_FRAMES)
+            val rides = ZoneRides.of(kind).indices.flatMap { listOf("wide" to it, "half" to it) }
+            val page = List(40) { "still" to it } + rides
+            fun planned() = page.count { shot ->
+                (cache[shot] == null).also { isNew -> if (isNew) cache[shot] = "frame" }
+            }
+            assertEquals("$kind", page.size, planned())
+            repeat(2) { assertEquals("$kind", 0, planned()) }
+        }
     }
 }

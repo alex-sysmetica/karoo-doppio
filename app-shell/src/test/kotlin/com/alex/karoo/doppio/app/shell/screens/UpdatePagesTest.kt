@@ -35,6 +35,7 @@ import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ScreenParity
 import com.alex.karoo.doppio.app.shell.harness.ctx
 import com.alex.karoo.doppio.app.shell.ref
+import com.alex.karoo.doppio.app.shell.updating
 import com.alex.karoo.doppio.ui.Dots
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.MarkLook
@@ -97,7 +98,7 @@ class UpdatePagesTest {
             assertEquals(MarkIds.BACK, (frame.element("back") as Pill).icon)
             if (screen == ScreenId.UPDATE_NEW) continue
             val eyebrow = (frame.element("step") as Text).lines
-            assertEquals(listOf("New in ${UpdatePages.VERSION}"), eyebrow)
+            assertEquals(listOf("New in ${UpdatePages.shown}"), eyebrow)
         }
         val (first, ctx) = page(ScreenId.UPDATE_NEW, root = true)
         assertEquals(MarkIds.EXIT, (first.element("back") as Pill).icon)
@@ -119,12 +120,27 @@ class UpdatePagesTest {
         }
     }
 
+    /**
+     * 1.1.1 has no pages of its own: a rider of 1.0.0 gets those of 1.1.0 with the new version on
+     * them, and a rider who has gone through them in 1.1.0 does not get them again (KE-237).
+     */
+    @Test
+    fun aLaterVersionKeepsThePagesAndSaysItsOwnNumber() {
+        assertEquals("1.1.0", UpdatePages.VERSION)
+        assertEquals("1.1.1", UpdatePages.shown)
+        val line = ScreenFixtures.line(EN, "${ScreenId.UPDATE_NEW.id}__fresh")
+        fun after(seen: String?) =
+            line.ctx(FakeEditor(line.ui.copy(state = line.ui.state.copy(updateSeen = seen))))
+        assertTrue("from 1.0.0", after(null).updating)
+        assertFalse("from 1.1.0", after("1.1.0").updating)
+    }
+
     /** A picture, the version with the release's name in the rider's colour, and five lines. */
     @Test
     fun theFirstPageSaysWhatIsNew() {
         val (frame, _) = page(ScreenId.UPDATE_NEW)
         val notes = frame.element("notes") as Text
-        assertEquals(listOf("1.1.0 • Mechanic notes"), notes.lines)
+        assertEquals(listOf("${UpdatePages.shown} • Mechanic notes"), notes.lines)
         assertTrue(notes.accent)
         val list = frame.elements.filterIsInstance<MarkText>()
         assertEquals(5, list.size)

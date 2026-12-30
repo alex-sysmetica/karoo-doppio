@@ -437,6 +437,14 @@ object StringsIt : Strings {
                 "Nuovi: FC, potenza e Trio. Vedi tutte le versioni",
             "release_1_1_0_tag" to "• Mechanic notes",
             "release_1_1_0_tagline" to "Mechanic notes",
+            "release_1_1_1_card_label" to "Versione {0}. Bug corretti, testi ritoccati. " +
+                "Impostazioni zone da subito. Vedi tutte le versioni",
+            "release_1_1_1_card_label_new" to "Versione {0}, nuova. Bug corretti, testi " +
+                "ritoccati. Impostazioni zone da subito. Vedi tutte le versioni",
+            "release_1_1_1_item_1" to "Bug corretti, testi ritoccati",
+            "release_1_1_1_item_2" to "Impostazioni zone da subito",
+            "release_1_1_1_tag" to "• Extra bolts",
+            "release_1_1_1_tagline" to "Extra bolts after assembly",
             "ride_time" to "Tempo in movimento",
             "row_house_blend" to "Blend della casa",
             "row_house_trio" to "Blend della casa",
@@ -457,8 +465,6 @@ object StringsIt : Strings {
             "said_trios_poured" to "“{0}” versato in questo Trio.",
             "said_unavailable_in_field" to "{0} non è disponibile: {1} è già nel campo.",
             "said_unavailable_other_value" to "{0} non è disponibile: è già l’altro valore.",
-            "said_zone_tint_unavailable" to "Solo con Sfumato o Un colore, e In evidenza su " +
-                "Principale.",
             "same_for_all" to "Uguale per tutti",
             "save_shared_style" to "Salva come stile predefinito",
             "second_value" to "Secondo valore",
@@ -517,8 +523,6 @@ object StringsIt : Strings {
                 "all’orlo.",
             "setup_size_heading" to "Tazza unica per tutti?",
             "setup_zones_desc" to "Colora le zone di FC e di potenza.",
-            "setup_zones_example_label" to "Campi di esempio: frequenza cardiaca 152 in zona 3 " +
-                "di 5, potenza 312 in zona 5 di 7",
             "setup_zones_heading" to "Leggero o intenso?",
             "shades" to "Sfumato",
             "shorten" to "Abbrevia",
@@ -557,7 +561,6 @@ object StringsIt : Strings {
             "state_on" to "on",
             "state_selected" to "selezionato",
             "state_shown_alone" to "visibile da solo; premi per mostrare tutto",
-            "state_unavailable" to "non disponibile",
             "state_unavailable_english" to "non disponibile se la lingua è l’inglese",
             "state_unavailable_in_field" to "non disponibile, è già nel campo: {0}",
             "state_unavailable_other_value" to "non disponibile, è già l’altro valore",

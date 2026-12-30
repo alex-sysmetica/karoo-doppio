@@ -442,6 +442,14 @@ object StringsFr : Strings {
                 "seuls. Nouveau\u00A0: FC, puissance et Trio. Voir toutes les versions",
             "release_1_1_0_tag" to "• Mechanic notes",
             "release_1_1_0_tagline" to "Mechanic notes",
+            "release_1_1_1_card_label" to "Version {0}. Bugs corrigés, textes retouchés. " +
+                "Réglages des zones dès le début. Voir toutes les versions",
+            "release_1_1_1_card_label_new" to "Nouvelle version {0}. Bugs corrigés, textes " +
+                "retouchés. Réglages des zones dès le début. Voir toutes les versions",
+            "release_1_1_1_item_1" to "Bugs corrigés, textes retouchés",
+            "release_1_1_1_item_2" to "Réglages des zones dès le début",
+            "release_1_1_1_tag" to "• Extra bolts",
+            "release_1_1_1_tagline" to "Extra bolts after assembly",
             "ride_time" to "Durée de la sortie",
             "row_house_blend" to "Blend maison",
             "row_house_trio" to "Blend maison",
@@ -462,8 +470,6 @@ object StringsFr : Strings {
             "said_trios_poured" to "Dans ce Trio, c’est servi\u00A0: «\u00A0{0}\u00A0».",
             "said_unavailable_in_field" to "{0}\u00A0: indisponible, {1} est déjà dans le champ.",
             "said_unavailable_other_value" to "{0}\u00A0: indisponible, c’est déjà l’autre valeur.",
-            "said_zone_tint_unavailable" to "Seulement avec Dégradé ou Une couleur, et Mise en " +
-                "avant sur Principale.",
             "same_for_all" to "La même partout",
             "save_shared_style" to "En faire le style par défaut",
             "second_value" to "Deuxième valeur",
@@ -521,8 +527,6 @@ object StringsFr : Strings {
                 "bord.",
             "setup_size_heading" to "Taille unique\u00A0?",
             "setup_zones_desc" to "Colore tes zones de FC et de puissance.",
-            "setup_zones_example_label" to "Exemples de champs\u00A0: fréquence cardiaque 152 en " +
-                "zone 3 sur 5, puissance 312 en zone 5 sur 7",
             "setup_zones_heading" to "Serré ou allongé\u00A0?",
             "shades" to "Dégradé",
             "shorten" to "Raccourcir",
@@ -561,7 +565,6 @@ object StringsFr : Strings {
             "state_on" to "activé",
             "state_selected" to "sélectionné",
             "state_shown_alone" to "seule catégorie affichée\u00A0; appuie pour tout afficher",
-            "state_unavailable" to "indisponible",
             "state_unavailable_english" to "indisponible tant que l’appli est en anglais",
             "state_unavailable_in_field" to "indisponible, déjà dans le champ\u00A0: {0}",
             "state_unavailable_other_value" to "indisponible, c’est déjà l’autre valeur",

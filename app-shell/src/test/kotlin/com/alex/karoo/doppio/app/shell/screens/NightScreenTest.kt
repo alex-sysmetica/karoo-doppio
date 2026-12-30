@@ -29,7 +29,6 @@ import com.alex.karoo.doppio.ui.TitleBar
 import com.alex.karoo.doppio.ui.VersionLabel
 import com.alex.karoo.doppio.ui.kit.Dims
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -159,7 +158,7 @@ class NightScreenTest {
             val ctx = ctx(ScreenId.NIGHT_NEW).let { if (both) it else it.with(voices = null) }
             val frame = NightScreen.build(ctx)
             val eyebrow = frame.element("step") as Text
-            assertEquals(listOf("New in ${UpdatePages.VERSION}"), eyebrow.lines)
+            assertEquals(listOf("New in ${UpdatePages.shown}"), eyebrow.lines)
             assertTrue(frame.elements.none { it is Dots || it is VersionLabel })
             assertTrue(frame.elements.none { it.id.id == "skip" })
             val next = frame.element("next") as Pill

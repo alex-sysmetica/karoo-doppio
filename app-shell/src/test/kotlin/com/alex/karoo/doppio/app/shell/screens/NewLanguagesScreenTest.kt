@@ -120,7 +120,7 @@ class NewLanguagesScreenTest {
     fun thePageHasTheVersionsLineAndNoSkip() {
         val (frame, _) = page(LangIds.EN)
         val eyebrow = (frame.element("step") as Text).lines
-        assertEquals(listOf("New in ${UpdatePages.VERSION}"), eyebrow)
+        assertEquals(listOf("New in ${UpdatePages.shown}"), eyebrow)
         assertTrue(frame.elements.none { it is Dots || it is VersionLabel })
         assertTrue(frame.elements.none { it.id.id == "skip" })
         assertEquals(MarkIds.BACK, (frame.element("back") as Pill).icon)

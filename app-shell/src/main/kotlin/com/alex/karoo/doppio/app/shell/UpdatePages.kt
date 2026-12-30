@@ -1,13 +1,15 @@
 package com.alex.karoo.doppio.app.shell
 
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.shell.gen.ReleasesGen
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.blocks.NextPill
 
 /**
- * The pages a rider who is set up already gets once, at the first start after the update to
- * [VERSION] (KE-214): what is new, the settings that came with it, and the new fields.
+ * The pages a rider who is set up already gets once, at the first start after an update to
+ * [VERSION] or a later one (KE-214): what is new, the settings that came with it, and the new
+ * fields.
  *
  * - Next alone keeps every setting as it is. The last page's pill goes Home.
  * - ◀ goes back a page, and closes Doppio on the first. A rider who closes Doppio on the way gets
@@ -16,8 +18,17 @@ import com.alex.karoo.doppio.ui.blocks.NextPill
  *   ([endSetup]), which asks for the same settings.
  */
 object UpdatePages {
-    /** The version these pages are about. A later one without pages of its own leaves it. */
+    /**
+     * The version these pages came with, kept once a rider has gone through them. A later one
+     * without pages of its own leaves it: whoever has seen them never gets them again.
+     */
     const val VERSION = "1.1.0"
+
+    /**
+     * The version the pages say: the one the rider has just installed. Whoever comes to 1.1.1
+     * straight from 1.0.0 reads 1.1.1 on them (KE-237).
+     */
+    val shown: String get() = ReleasesGen.all.first().version
 
     /** The pages, in their order. */
     val ALL: List<ScreenId> = listOf(

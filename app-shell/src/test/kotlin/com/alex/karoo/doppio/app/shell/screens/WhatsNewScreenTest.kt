@@ -44,7 +44,7 @@ class WhatsNewScreenTest {
             val picture = if (n == 1) "ill" else "ill$n"
             line + listOf("h-v$n", "d$n", picture) + items.indices.map { "b$n-$it" }
         }
-        assertEquals(listOf("1.1.0", "1.0.0"), releases.map { it.version })
+        assertEquals(listOf("1.1.1", "1.1.0", "1.0.0"), releases.map { it.version })
         assertEquals(listOf("bar") + ids + "back", frame.elements.map { it.id.id })
         val heading = frame.elements.single { it.id.id == "h-v1" } as Text
         assertEquals(TextStyle.H2, heading.style)
@@ -98,7 +98,7 @@ class WhatsNewScreenTest {
         val pictures = WhatsNewScreen.build(ctx).elements.filterIsInstance<Picture>()
         val colour = ctx.ui.style.colour
         assertEquals(ReleasesGen.all.map { it.picture.ref(colour) }, pictures.map { it.picture })
-        assertEquals(listOf(180.0, 210.0), pictures.map { it.rect.h })
+        assertEquals(listOf(180.0, 180.0, 210.0), pictures.map { it.rect.h })
         assertTrue(pictures.none { it.animated })
     }
 
@@ -114,11 +114,11 @@ class WhatsNewScreenTest {
         assertEquals(texts.map { it.removePrefix("• ") }, spoken)
     }
 
-    /** The newest release says there what Welcome to the update said. */
+    /** The release that the pages after the update are about says there what the first one said. */
     @Test
-    fun theNewestReleaseListsWhatItsFirstPageDid() {
-        assertEquals(UpdatePages.VERSION, ReleasesGen.all.first().version)
-        assertEquals(UpdateScreen.ITEMS, ReleasesGen.all.first().bullets)
+    fun theReleaseOfTheUpdatePagesListsWhatItsFirstPageDid() {
+        val release = ReleasesGen.all.single { it.version == UpdatePages.VERSION }
+        assertEquals(UpdateScreen.ITEMS, release.bullets)
     }
 
     private companion object {

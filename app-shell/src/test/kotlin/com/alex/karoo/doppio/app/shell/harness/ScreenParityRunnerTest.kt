@@ -43,6 +43,7 @@ import com.alex.karoo.doppio.ui.SpokenRole
 import com.alex.karoo.doppio.ui.Stop
 import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.Swatch
+import com.alex.karoo.doppio.ui.SwitchBox
 import com.alex.karoo.doppio.ui.Text
 import com.alex.karoo.doppio.ui.TextAlign
 import com.alex.karoo.doppio.ui.TextStyle
@@ -176,7 +177,7 @@ class ScreenParityRunnerTest {
             (it as Row).copy(kind = if (it.kind == RowKind.NAV) RowKind.STATIC else RowKind.NAV)
         }
         element("accessibility__fresh", "sTabs", "on") { (it as Row).copy(on = true) }
-        element("setupZones__colour", "sZt", "enabled") { (it as Row).copy(enabled = true) }
+        element("langSet__english", "sEn", "enabled") { (it as SwitchBox).copy(enabled = true) }
         element("blends-1__fresh", "h0", "open") { (it as Row).copy(open = false) }
         element("home__fresh", "ill", "picture") {
             (it as Picture).copy(picture = it.picture.copy(tint = ColourIds.COBALT.ref()))
@@ -223,25 +224,25 @@ class ScreenParityRunnerTest {
 
     @Test
     fun theOptionsOfASegmentedControlAreComparedWithItsBox() {
-        val zones = "setupZones__fresh"
-        element(zones, "seg-zc") { it }
-        differs(zones, "zc-1.text") { page ->
-            page.with("seg-zc") {
-                val (first, _, third) = (it as Segmented).options
-                it.copy(options = listOf(first, "other", third))
+        val size = "setupSize__fresh"
+        element(size, "bold") { it }
+        differs(size, "bold-1.text") { page ->
+            page.with("bold") {
+                val options = (it as Segmented).options.toMutableList().apply { set(1, "other") }
+                it.copy(options = options)
             }
         }
-        differs(zones, "zc-0.selected", "zc-2.selected") { page ->
-            page.with("seg-zc") { (it as Segmented).copy(selected = 2) }
+        differs(size, "bold-0.selected", "bold-2.selected") { page ->
+            page.with("bold") { (it as Segmented).copy(selected = 2) }
         }
-        differs(zones, "zc-1.rect", "zc-2.rect") { page ->
-            page.with("seg-zc") {
-                val (first, second, third) = (it as Segmented).widths
-                it.copy(widths = listOf(first, second + 1, third))
+        differs(size, "bold-1.rect", "bold-2.rect", "bold-3.rect") { page ->
+            page.with("bold") {
+                val widths = (it as Segmented).widths.toMutableList().apply { set(1, get(1) + 1) }
+                it.copy(widths = widths)
             }
         }
-        differs(zones, "seg-zc.options") { page ->
-            page.with("seg-zc") {
+        differs(size, "bold.options") { page ->
+            page.with("bold") {
                 (it as Segmented).copy(options = it.options.take(2), widths = it.widths.take(2))
             }
         }
@@ -324,9 +325,9 @@ class ScreenParityRunnerTest {
         val page = "blends-1__fresh"
         stop(page, "b0", "stop.element") { it.copy(element = ElementId("other")) }
         // A stop that is not on the box is no part of it, and the parts after it move up.
-        val zones = "setupZones__fresh"
-        differs(zones, "zc-0.stop.element", "zc-1.stop.part", "zc-2.stop.part") { frame ->
-            frame.withStop("zc-0") { it.copy(element = ElementId("zc-0")) }
+        val parts = (1..3).map { "bold-$it.stop.part" }.toTypedArray()
+        differs("setupSize__fresh", "bold-0.stop.element", *parts) { frame ->
+            frame.withStop("bold-0") { it.copy(element = ElementId("bold-0")) }
         }
         stop(page, "h0", "stop.up") { it.copy(up = null) }
         stop(page, "h0", "stop.down") { it.copy(down = StopId("b1")) }
@@ -347,11 +348,11 @@ class ScreenParityRunnerTest {
     /** The parts of a segmented control follow the order of its stops. */
     @Test
     fun thePartOfAStopIsCompared() = differs(
-        "setupZones__fresh",
-        "frame.stops", "zc-0.stop.part", "zc-1.stop.part",
+        "setupSize__fresh",
+        "frame.stops", "bold-0.stop.part", "bold-1.stop.part",
     ) { frame ->
         val stops = frame.stops.toMutableList()
-        val (a, b) = listOf("zc-0", "zc-1").map { id -> stops.indexOfFirst { it.id.id == id } }
+        val (a, b) = listOf("bold-0", "bold-1").map { id -> stops.indexOfFirst { it.id.id == id } }
         stops[a] = frame.stops[b]
         stops[b] = frame.stops[a]
         frame.copy(stops = stops)

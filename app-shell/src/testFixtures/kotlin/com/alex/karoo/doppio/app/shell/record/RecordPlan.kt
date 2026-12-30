@@ -678,11 +678,17 @@ object RecordPlan {
 
     /**
      * From Welcome with a pick on each setup page: [before] pages before Font, whose choices are
-     * passed over, then two and All set.
+     * passed over, then Long names, a look of the zones ([ZONE_PICK]) and All set.
      */
     private fun firstRunPicks(before: Int): List<ShellEvent> =
         times(5, select) + times(before, down, select, select) + times(5, down) + select +
-            times(2, down, select, select) + select
+            listOf(down, select, select) + ZONE_PICK + select
+
+    /**
+     * On the setup's page about zones: into Zone look, its second look picked, then ◀ lets go of
+     * the ring, and ● is Next again (KE-237).
+     */
+    private val ZONE_PICK = listOf(down, select, down, select, back, select)
 
     val WALKS: List<Walk> = listOf(
         // ● alone: Let's roll, Next × 4, Next on the eight setup pages of Baseline's path (nine
@@ -842,10 +848,6 @@ object RecordPlan {
             listOf(down, target("sEn"), select, ShellEvent.TapBack), null,
         ),
         Walk(
-            "greyed_zone_tint", false, "colour", Route(ScreenId.SETUP_ZONES),
-            listOf(down, target("sZt"), down), ScreenId.SETUP_ZONES,
-        ),
-        Walk(
             "tap_pill", false, "filled", Route(ScreenId.HOME),
             times(3, down) + listOf(ShellEvent.TapPill, down, ShellEvent.TapPill, back),
             ScreenId.STYLE,
@@ -853,8 +855,7 @@ object RecordPlan {
         // The Header path of the setup from Presets on: no Main size page, no Long names page
         Walk(
             "first_run_header", true, "header", Route(ScreenId.SETUP1),
-            listOf(down, select, select) + times(9, down) + listOf(select, down, select, select) +
-                select,
+            listOf(down, select, select) + times(9, down) + select + ZONE_PICK + select,
             ScreenId.HOME,
         ),
         // Rule 28: ● into Secondary size, ▼ along its options, ● picks and comes out; ● in again,
@@ -924,10 +925,11 @@ object RecordPlan {
                 listOf(tap("ab"), up, up, select, down, back),
             ScreenId.SPECIALS,
         ),
-        // Zone look in the setup: a new look keeps the ring, the one picked goes on to Next
+        // Zones in the setup, the same page as after an update: Zone number picked Off, then ◀ lets
+        // go of the ring, and ● is Next (KE-237)
         Walk(
-            "zone_look", true, "fresh", Route(ScreenId.SETUP_ZONES),
-            times(5, down) + listOf(select, select), ScreenId.SETUP_ZONES,
+            "setup_zones", true, "fresh", Route(ScreenId.SETUP_ZONES),
+            times(2, down) + listOf(select, down, select, back, select), ScreenId.DONE,
         ),
         Walk(
             "card_colour", true, "fresh", Route(ScreenId.SETTINGS),

@@ -10,29 +10,28 @@ import com.alex.karoo.doppio.app.shell.harness.ctx
 import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.kit.Dims
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The first-run pages on the recorded widths, in English, and the last one in every language:
- * each but the language list fits one screen, its content above the bottom pills. The faint
- * version stays between the pills.
+ * The first-run pages on the recorded widths, in every language, state and voice: each but the
+ * language list and the zones fits one screen, its content above the pills. The faint version stays
+ * between the pills.
  */
 class FirstRunFitTest {
+    /** No line of any of them lies under the pills or the blur, in no language (KE-237). */
     @Test
-    fun theFirstRunPagesFitOneScreen() = eachLine(ALL - SCROLLING) { line, frame ->
-        assertTrue("${line.where}: ends at ${frame.bottom()}", frame.bottom() <= Dims.BOTTOM)
-        assertEquals(line.where, Dims.SCREEN_H, frame.contentHeight)
-    }
-
-    /** All set ends with where to find the setup again: no blur over that line (KE-205). */
-    @Test
-    fun theLastPageFitsInEveryLanguage() = ScreenFixtures.langs.forEach { lang ->
-        eachLine(setOf(ScreenId.DONE), lang) { line, frame ->
-            assertEquals(line.where, Dims.SCREEN_H, frame.contentHeight)
-            assertFalse(line.where, frame.blursEdges)
+    fun theFirstRunPagesFitOneScreenInEveryLanguage() {
+        val wrong = mutableSetOf<String>()
+        ScreenFixtures.langs.forEach { lang ->
+            eachLine(ALL - SCROLLING, lang) { line, frame ->
+                if (frame.contentHeight != Dims.SCREEN_H || frame.blursEdges) {
+                    wrong += "${line.where}: ${frame.contentHeight} px high"
+                }
+                if (frame.bottom() > Dims.BOTTOM) wrong += "${line.where}: to ${frame.bottom()}"
+            }
         }
+        assertEquals(emptySet<String>(), wrong)
     }
 
     /** On every page between the pills; where the page scrolls, over a blur (KE-205). */
@@ -81,9 +80,10 @@ class FirstRunFitTest {
         val ALL = FIRST_RUN + UpdatePages.ALL
 
         /**
-         * The pages that scroll in English: the language step, since it lists seven languages
-         * (KE-205), and the page about zones after an update, with every setting of them (KE-214).
+         * The pages that scroll: the language step, since it lists seven languages
+         * (KE-205), and the page about zones, with every setting of them, after an update (KE-214)
+         * and in the setup (KE-237).
          */
-        val SCROLLING = setOf(ScreenId.LANG, ScreenId.ZONES_NEW)
+        val SCROLLING = setOf(ScreenId.LANG, ScreenId.ZONES_NEW, ScreenId.SETUP_ZONES)
     }
 }

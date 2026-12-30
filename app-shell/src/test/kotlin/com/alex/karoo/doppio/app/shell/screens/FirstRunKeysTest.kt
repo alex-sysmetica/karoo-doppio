@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.app.shell.screens
 
 import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.LongNames
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.NightMode
 import com.alex.karoo.doppio.app.core.model.Presets
@@ -214,10 +215,12 @@ class FirstRunKeysTest {
         assertTrue(run.frame.ring)
         assertEquals(ScreenId.SETUP_ZONES, run.press(Key.SELECT).screen)
 
-        val zones = run(BASELINE, ScreenId.SETUP_ZONES).press(Key.DOWN, Key.DOWN, Key.SELECT)
-        assertEquals("the ring stays on the pick", StopId("zc-1"), zones.frame.focus)
-        assertEquals("● on the pick moves to Next", NEXT, zones.press(Key.SELECT).frame.focus)
-        assertEquals(ScreenId.DONE, zones.press(Key.SELECT).screen)
+        val zones = run(BASELINE, ScreenId.SETUP_ZONES)
+            .press(Key.DOWN, Key.SELECT, Key.DOWN, Key.SELECT)
+        assertEquals("a pick leaves its setting", StopId("zl"), zones.frame.focus)
+        assertEquals(ZoneLook.TEXT, zones.editor.ui.style.zoneLook)
+        assertFalse("◀ lets go of the ring", zones.press(Key.BACK).frame.ring)
+        assertEquals("and ● is Next", ScreenId.DONE, zones.press(Key.SELECT).screen)
     }
 
     @Test

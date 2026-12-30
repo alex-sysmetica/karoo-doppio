@@ -396,6 +396,12 @@ object StringIds {
     val RELEASE_1_1_0_CARD_LABEL_NEW = StringId("release_1_1_0_card_label_new")
     val RELEASE_1_1_0_TAG = StringId("release_1_1_0_tag")
     val RELEASE_1_1_0_TAGLINE = StringId("release_1_1_0_tagline")
+    val RELEASE_1_1_1_CARD_LABEL = StringId("release_1_1_1_card_label")
+    val RELEASE_1_1_1_CARD_LABEL_NEW = StringId("release_1_1_1_card_label_new")
+    val RELEASE_1_1_1_ITEM_1 = StringId("release_1_1_1_item_1")
+    val RELEASE_1_1_1_ITEM_2 = StringId("release_1_1_1_item_2")
+    val RELEASE_1_1_1_TAG = StringId("release_1_1_1_tag")
+    val RELEASE_1_1_1_TAGLINE = StringId("release_1_1_1_tagline")
     val RIDE_TIME = StringId("ride_time")
     val ROW_HOUSE_BLEND = StringId("row_house_blend")
     val ROW_HOUSE_TRIO = StringId("row_house_trio")
@@ -416,7 +422,6 @@ object StringIds {
     val SAID_TRIOS_POURED = StringId("said_trios_poured")
     val SAID_UNAVAILABLE_IN_FIELD = StringId("said_unavailable_in_field")
     val SAID_UNAVAILABLE_OTHER_VALUE = StringId("said_unavailable_other_value")
-    val SAID_ZONE_TINT_UNAVAILABLE = StringId("said_zone_tint_unavailable")
     val SAME_FOR_ALL = StringId("same_for_all")
     val SAVE_SHARED_STYLE = StringId("save_shared_style")
     val SECOND_VALUE = StringId("second_value")
@@ -462,7 +467,6 @@ object StringIds {
     val SETUP_SIZE_DESC = StringId("setup_size_desc")
     val SETUP_SIZE_HEADING = StringId("setup_size_heading")
     val SETUP_ZONES_DESC = StringId("setup_zones_desc")
-    val SETUP_ZONES_EXAMPLE_LABEL = StringId("setup_zones_example_label")
     val SETUP_ZONES_HEADING = StringId("setup_zones_heading")
     val SHADES = StringId("shades")
     val SHORTEN = StringId("shorten")
@@ -499,7 +503,6 @@ object StringIds {
     val STATE_ON = StringId("state_on")
     val STATE_SELECTED = StringId("state_selected")
     val STATE_SHOWN_ALONE = StringId("state_shown_alone")
-    val STATE_UNAVAILABLE = StringId("state_unavailable")
     val STATE_UNAVAILABLE_ENGLISH = StringId("state_unavailable_english")
     val STATE_UNAVAILABLE_IN_FIELD = StringId("state_unavailable_in_field")
     val STATE_UNAVAILABLE_OTHER_VALUE = StringId("state_unavailable_other_value")
@@ -1019,6 +1022,10 @@ object StringIds {
         RELEASE_1_1_0_CARD_ITEM_2,
         RELEASE_1_1_0_TAG,
         RELEASE_1_1_0_TAGLINE,
+        RELEASE_1_1_1_ITEM_1,
+        RELEASE_1_1_1_ITEM_2,
+        RELEASE_1_1_1_TAG,
+        RELEASE_1_1_1_TAGLINE,
         RIDE_TIME,
         ROW_HOUSE_BLEND,
         ROW_HOUSE_TRIO,
@@ -1292,6 +1299,8 @@ object StringIds {
         RELEASE_1_0_0_CARD_LABEL_NEW,
         RELEASE_1_1_0_CARD_LABEL,
         RELEASE_1_1_0_CARD_LABEL_NEW,
+        RELEASE_1_1_1_CARD_LABEL,
+        RELEASE_1_1_1_CARD_LABEL_NEW,
         SAID_CLEARED,
         SAID_COLLAPSED,
         SAID_EXPANDED,
@@ -1303,13 +1312,11 @@ object StringIds {
         SAID_SHOWING_ONE,
         SAID_UNAVAILABLE_IN_FIELD,
         SAID_UNAVAILABLE_OTHER_VALUE,
-        SAID_ZONE_TINT_UNAVAILABLE,
         SETTINGS_HELP_LABEL,
         SETTINGS_LANGUAGE_LABEL,
         SETUP,
         SETUP2_EXAMPLE_LABEL,
         SETUP_FONT_EXAMPLE_LABEL,
-        SETUP_ZONES_EXAMPLE_LABEL,
         SHOW_ALL_CATEGORIES_LABEL,
         SKIP_INTRO_LABEL,
         SKIP_SETUP_LABEL,
@@ -1319,7 +1326,6 @@ object StringIds {
         STATE_ON,
         STATE_SELECTED,
         STATE_SHOWN_ALONE,
-        STATE_UNAVAILABLE,
         STATE_UNAVAILABLE_ENGLISH,
         STATE_UNAVAILABLE_IN_FIELD,
         STATE_UNAVAILABLE_OTHER_VALUE,

@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.shell.screens
 
+import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.TapMark
@@ -8,10 +9,13 @@ import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.field.ZoneTint
+import com.alex.karoo.doppio.app.core.model.BellVolume
+import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.SpecialIds
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
+import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.VideoLength
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
 import com.alex.karoo.doppio.app.core.values.ZoneRides
@@ -53,14 +57,14 @@ import org.junit.Test
 
 /**
  * The pages after the update to 1.1.0 (KE-214): the new ones against their fixture lines, the order
- * of all nine, what ends them, and that no example of a field stores anything.
+ * of all of them, what ends them, and that no example of a field stores anything.
  */
 class UpdatePagesTest {
     @Test
     fun theNewPagesEqualTheirFixtureLines() {
         val lines = ScreenParity.check(
             ScreenId.UPDATE_NEW, ScreenId.ZONES_NEW, ScreenId.SWITCH_NEW, ScreenId.CUSTOM_NEW,
-            ScreenId.SPECIALS_NEW, ScreenId.TAP_NEW,
+            ScreenId.SPECIALS_NEW, ScreenId.BELL_NEW, ScreenId.TAP_NEW,
         )
         println("the pages after an update: $lines fixture lines equal")
     }
@@ -215,6 +219,19 @@ class UpdatePagesTest {
         }
     }
 
+    /** The bell on its field, and the row of its tap with as many steps as its volume has. */
+    @Test
+    fun theBellPageShowsTheBellOnItsField() {
+        val (frame, _) = page(ScreenId.BELL_NEW)
+        val icon = frame.elements.filterIsInstance<Field>().single().shot.tapIcon
+        assertEquals(TapMark.BELL, icon?.id)
+        val row = frame.elements.filterIsInstance<Row>().single()
+        assertEquals(listOf("Ring the bell"), row.title)
+        assertEquals("the text says eight", 8, BellVolume.STEPS.count())
+        assertTrue(row.sub.joinToString(" ").startsWith("Eight steps"))
+        assertEquals(setOf("skip", "next"), frame.stops.map { it.id.id }.toSet())
+    }
+
     /** A camera on one field and on the other the camcorder with its dot, as while it records. */
     @Test
     fun theTapPageShowsBothCapturesOnTheirFields() {
@@ -244,6 +261,12 @@ class UpdatePagesTest {
         for (i in ride.steps.indices) {
             assertEquals(bar, ride.frame(i).copy(now = bar.now, through = null))
         }
+        val line = ScreenFixtures.line(EN, "zonesNew__fresh")
+        val still = line.ui.copy(
+            app = line.ui.app.copy(animateExamples = false, reduceAnimation = true),
+        )
+        val stands = Screens.screen(line.route).build(line.ctx(FakeEditor(still), root = false))
+        assertNull((stands.element("bar") as ZoneRows).rows.single().loop)
     }
 
     /** The view of an id lives on from page to page, so a shared one would carry its ride along. */
@@ -263,7 +286,12 @@ class UpdatePagesTest {
             val line = ScreenFixtures.line(EN, "${screen.id}__fresh")
             val places = line.ui.specials
             assertNull("a fresh record has none", places.first().kind)
-            val filled = line.ui.copy(specials = listOf(own) + places.drop(1))
+            val blend = FieldConfig(
+                ValueIds.POWER, tap = TapIds.RING_BELL, style = StylePatch(layout = Layout.HEADER),
+            )
+            val filled = line.ui.copy(
+                specials = listOf(own) + places.drop(1), fields = line.ui.fields.map { blend },
+            )
             fun page(ui: UiState) =
                 Screens.screen(line.route).build(line.ctx(FakeEditor(ui), root = false)).elements
             assertEquals(screen.id, page(line.ui), page(filled))
@@ -290,7 +318,7 @@ class UpdatePagesTest {
         for (lang in ScreenFixtures.langs) {
             val measure = FixtureTextMeasure(lang)
             for (screen in UpdatePages.ALL) {
-                for (state in listOf("fresh", "mechanic")) {
+                for (state in listOf("fresh", "mechanic", "night")) {
                     val line = ScreenFixtures.line(lang, "${screen.id}__$state")
                     val frame = Screens.screen(line.route).build(line.ctx(root = false))
                     val end = frame.elements.filter { !it.fixed }.maxOf { it.rect.y + it.rect.h }
@@ -298,6 +326,11 @@ class UpdatePagesTest {
                     if (heading.size > 1) wrong += "${line.where}: $heading"
                     val eyebrow = frame.elements.find { it.id.id == "step" } as Text?
                     val skip = frame.elements.find { it.id.id == "skip" }
+                    val paper = frame.elements.find { it.id.id == "panel" }?.rect
+                    val tag = frame.elements.find { it.id.id == "tag" }?.rect
+                    if (paper != null && tag != null && tag.x + tag.w > paper.x + paper.w) {
+                        wrong += "${line.where}: the tag ends at ${tag.x + tag.w}"
+                    }
                     if (eyebrow != null && skip != null) {
                         val wide = measure.width(eyebrow.lines.single(), eyebrow.style)
                         val room = skip.rect.x - eyebrow.rect.x
@@ -340,7 +373,8 @@ class UpdatePagesTest {
         const val GAP = 8
 
         val FIELDS = listOf(
-            ScreenId.SWITCH_NEW, ScreenId.CUSTOM_NEW, ScreenId.SPECIALS_NEW, ScreenId.TAP_NEW,
+            ScreenId.SWITCH_NEW, ScreenId.CUSTOM_NEW, ScreenId.SPECIALS_NEW,
+            ScreenId.BELL_NEW, ScreenId.TAP_NEW,
         )
     }
 }

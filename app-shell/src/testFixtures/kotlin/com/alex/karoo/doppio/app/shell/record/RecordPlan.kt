@@ -412,7 +412,8 @@ object RecordPlan {
             only(
                 ScreenId.TINT, ScreenId.COLOUR, ScreenId.STYLE, ScreenId.PRESETS,
                 ScreenId.PICK_VALUE, ScreenId.SETUP_ZONES, ScreenId.UPDATE_NEW,
-                ScreenId.ZONES_NEW, ScreenId.CUSTOM_NEW, ScreenId.TAP_NEW,
+                ScreenId.ZONES_NEW, ScreenId.CUSTOM_NEW, ScreenId.BELL_NEW,
+                ScreenId.TAP_NEW,
             ),
         ),
         State(
@@ -506,7 +507,7 @@ object RecordPlan {
                 ScreenId.SPECIALS, ScreenId.SPECIAL, ScreenId.NIGHT, ScreenId.NIGHT_NEW,
                 ScreenId.NIGHT_SET, ScreenId.HOME_RIDER, ScreenId.UPDATE_NEW, ScreenId.SWITCH_NEW,
                 ScreenId.SPECIALS_NEW, ScreenId.TAP_NEW, ScreenId.VOICE_NEW, ScreenId.LANG_NEW,
-                ScreenId.ZONES_NEW, ScreenId.CUSTOM_NEW,
+                ScreenId.ZONES_NEW, ScreenId.CUSTOM_NEW, ScreenId.BELL_NEW,
             ),
         ),
         // Through with the pages after the update: How should Doppio talk? stands alone (KE-214)

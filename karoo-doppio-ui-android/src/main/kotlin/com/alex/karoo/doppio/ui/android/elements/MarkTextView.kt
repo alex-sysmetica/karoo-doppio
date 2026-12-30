@@ -10,7 +10,7 @@ import com.alex.karoo.doppio.ui.TagAt
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.android.TextPen
 
-/** The view of [MarkText]: a mark in the accent colour, with or without a text after it. */
+/** The view of [MarkText]: a mark in its colour, with or without a text after it. */
 class MarkTextView(context: Context) : ElementView<MarkText>(context) {
     private val disc = Paint(Paint.ANTI_ALIAS_FLAG)
     private val text = TextPen()

@@ -665,6 +665,10 @@ object StringsJaMechanic : Strings {
             "zones_new_body" to "今より下のゾーンは埋まっています。今のゾーンは、次のゾーンに近づくほど埋まります。",
             "zones_new_heading" to "ゾーンの新しいバー",
             "zones_new_note" to "どの設定も、あとから「ホーム\u00A0› スタイル」で変更できます。",
+            "bell_new_heading" to "ベルの音を改良",
+            "bell_new_body" to "1.0.0の短いビープ音2回から、順に高くなる3つの音に変わりました。",
+            "bell_new_line" to "小さな音から大きな音まで8段階",
+            "bell_new_note" to "フィールドの「タップ時の動作」から。",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

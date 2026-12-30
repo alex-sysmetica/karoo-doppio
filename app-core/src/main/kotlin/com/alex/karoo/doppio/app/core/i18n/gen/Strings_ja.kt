@@ -659,6 +659,10 @@ object StringsJa : Strings {
             "zones_new_body" to "今より下のゾーンは満タン。今のゾーンは追い込むほど満ちていきます。",
             "zones_new_heading" to "今、ゾーンのどこ？",
             "zones_new_note" to "どの設定も、あとから「ホーム\u00A0› スタイル」で変更できます。",
+            "bell_new_heading" to "タップでベルを鳴らす",
+            "bell_new_body" to "1.0.0では短く「ピピッ」。今は3つの音が駆け上がります。",
+            "bell_new_line" to "小さな音から大きな音まで8段階",
+            "bell_new_note" to "フィールドの「タップ時の動作」から。",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

@@ -724,6 +724,10 @@ object StringsEnMechanic : Strings {
                 "one.",
             "zones_new_heading" to "The new zone bar",
             "zones_new_note" to "You can change all of it later in Home\u00A0›\u00A0Style.",
+            "bell_new_heading" to "A better bell",
+            "bell_new_body" to "Three rising notes replace the two short beeps of 1.0.0.",
+            "bell_new_line" to "Eight steps, from soft to loud",
+            "bell_new_note" to "Open a field, then On tap.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

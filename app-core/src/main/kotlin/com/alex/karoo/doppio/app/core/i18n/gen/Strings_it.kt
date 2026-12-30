@@ -722,6 +722,10 @@ object StringsIt : Strings {
                 "si riempie.",
             "zones_new_heading" to "Dove sei nella tua zona?",
             "zones_new_note" to "Dopo puoi cambiare tutto in Home\u00A0›\u00A0Stile.",
+            "bell_new_heading" to "Un tocco al campanello",
+            "bell_new_body" to "Nella 1.0.0 erano due bip brevi. Ora sono tre note che salgono.",
+            "bell_new_line" to "Otto livelli, da piano a forte",
+            "bell_new_note" to "Apri un campo, poi Al tocco.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

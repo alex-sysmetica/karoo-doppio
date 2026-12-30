@@ -12,7 +12,7 @@ import com.alex.karoo.doppio.app.core.field.RowSign
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.SecondaryRules
 import com.alex.karoo.doppio.app.core.field.TapIcon
-import com.alex.karoo.doppio.app.core.field.TapIconColour
+import com.alex.karoo.doppio.app.core.field.TapSign
 import com.alex.karoo.doppio.app.core.field.ZoneBar
 import com.alex.karoo.doppio.app.core.field.ZoneSpot
 import com.alex.karoo.doppio.app.core.model.ColourId
@@ -47,6 +47,7 @@ object ShotJson {
         shot.tapIcon?.let {
             put("tapIcon", it.id.value)
             put("tapIconColour", it.colour.written)
+            if (it.sign != TapSign.NONE) put("tapSign", it.sign.written)
         }
         shot.card?.let { put("card", it) }
     }
@@ -60,7 +61,10 @@ object ShotJson {
             extra = orNull("extra")?.let(::extra),
             emptyWords = textOrNull("emptyWords"),
             tapIcon = textOrNull("tapIcon")
-                ?.let { TapIcon(IconId(it), enumOf<TapIconColour>(text("tapIconColour"))) },
+                ?.let {
+                    val sign = textOrNull("tapSign")?.let { s -> enumOf<TapSign>(s) }
+                    TapIcon(IconId(it), enumOf(text("tapIconColour")), sign ?: TapSign.NONE)
+                },
             card = orNull("card")?.jsonPrimitive?.int,
         )
     }

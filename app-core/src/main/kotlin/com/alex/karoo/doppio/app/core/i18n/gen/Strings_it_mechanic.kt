@@ -730,6 +730,10 @@ object StringsItMechanic : Strings {
                 "più la tua si riempie.",
             "zones_new_heading" to "Nuova barra delle zone",
             "zones_new_note" to "Dopo puoi cambiare tutto in Home\u00A0›\u00A0Stile.",
+            "bell_new_heading" to "Un campanello migliore",
+            "bell_new_body" to "Tre note ascendenti al posto dei due bip brevi della 1.0.0.",
+            "bell_new_line" to "Otto livelli, da piano a forte",
+            "bell_new_note" to "Apri un campo, poi Al tocco.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

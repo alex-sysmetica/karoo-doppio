@@ -140,18 +140,14 @@ class FieldPreviews(
     private fun paletteOf(spec: PaletteSpec): FieldPalette =
         FieldPalette.of(spec, ColourTableGen, FieldTokensGen)
 
-    internal companion object {
-        /**
-         * Two fields of one page on a ride through the zones, 176 frames each, and the stills
-         * beside them: with less room each frame would be planned again on every round.
-         */
-        const val CACHED_FRAMES = 400
+    private companion object {
+        const val CACHED_FRAMES = 256
 
         /** From the request to the plan, in ms: three frames of the screen. */
-        private const val SLOW_MS = 50L
+        const val SLOW_MS = 50L
 
         /** The handle of an answer that came at once. */
-        private val NOTHING = Cancellable { }
+        val NOTHING = Cancellable { }
     }
 }
 

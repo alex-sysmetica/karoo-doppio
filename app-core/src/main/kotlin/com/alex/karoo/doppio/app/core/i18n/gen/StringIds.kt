@@ -44,6 +44,10 @@ object StringIds {
     val BASELINE_SECOND_IN_COLOUR = StringId("baseline_second_in_colour")
     val BATTERY = StringId("battery")
     val BATTERY_LEFT = StringId("battery_left")
+    val BELL_NEW_BODY = StringId("bell_new_body")
+    val BELL_NEW_HEADING = StringId("bell_new_heading")
+    val BELL_NEW_LINE = StringId("bell_new_line")
+    val BELL_NEW_NOTE = StringId("bell_new_note")
     val BELOW_NAME = StringId("below_name")
     val BLEND_N = StringId("blend_n")
     val BLENDS_CARD_LABEL = StringId("blends_card_label")
@@ -693,6 +697,10 @@ object StringIds {
         BASELINE_SECOND_IN_COLOUR,
         BATTERY,
         BATTERY_LEFT,
+        BELL_NEW_BODY,
+        BELL_NEW_HEADING,
+        BELL_NEW_LINE,
+        BELL_NEW_NOTE,
         BELOW_NAME,
         BLEND_N,
         BLENDS_INTRO,

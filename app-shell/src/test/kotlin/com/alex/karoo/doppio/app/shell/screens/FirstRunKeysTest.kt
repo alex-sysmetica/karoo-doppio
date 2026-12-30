@@ -98,7 +98,7 @@ class FirstRunKeysTest {
         }
     }
 
-    /** The pages after an update, by ● alone: all ten, then Home as the whole stack (KE-214). */
+    /** The pages after an update, by ● alone: all of them, then Home as the whole stack (KE-214). */
     @Test
     fun selectAloneGoesThroughThePagesAfterAnUpdateAndChangesNoChoice() {
         val run = run(BASELINE, ScreenId.UPDATE_NEW)

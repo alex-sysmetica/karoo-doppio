@@ -9,6 +9,10 @@ import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
 import com.alex.karoo.doppio.app.core.field.RowSign
 import com.alex.karoo.doppio.app.core.field.Second
+import com.alex.karoo.doppio.app.core.field.TapIcon
+import com.alex.karoo.doppio.app.core.field.TapIconColour
+import com.alex.karoo.doppio.app.core.field.TapMark
+import com.alex.karoo.doppio.app.core.field.TapSign
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneBar
 import com.alex.karoo.doppio.app.core.field.ZoneColours
@@ -80,5 +84,18 @@ class ShotJsonTest {
             "barOneColour", "zoneMain",
         )
         for (key in keys) assertFalse(key, "\"$key\"" in written)
+    }
+
+    /** The icon of a tap with its sign (KE-216). One without a sign is written as before. */
+    @Test
+    fun aTapIconReadsAsItWasWritten() {
+        val style = FieldAssembler.style(StyleSettings(), AppSettings())
+        for (sign in TapSign.entries) {
+            val icon = TapIcon(TapMark.VIDEO, TapIconColour.COLOUR, sign)
+            val shot = FieldShot(card("HR", "142"), style, palette, tapIcon = icon)
+            val written = ShotJson.write(shot)
+            assertEquals(shot, ShotJson.read(written))
+            assertEquals(sign != TapSign.NONE, "tapSign" in written)
+        }
     }
 }

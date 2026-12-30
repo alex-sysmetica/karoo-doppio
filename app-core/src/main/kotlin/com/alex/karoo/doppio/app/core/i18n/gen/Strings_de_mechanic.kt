@@ -723,6 +723,11 @@ object StringsDeMechanic : Strings {
                 "nächsten.",
             "zones_new_heading" to "Der neue Zonenbalken",
             "zones_new_note" to "Du kannst alles später ändern: Start\u00A0›\u00A0Stil.",
+            "bell_new_heading" to "Eine bessere Klingel",
+            "bell_new_body" to "Drei aufsteigende Töne ersetzen die zwei kurzen Pieptöne aus " +
+                "1.0.0.",
+            "bell_new_line" to "Acht Stufen, von leise bis laut",
+            "bell_new_note" to "Öffne ein Feld, dann Beim Antippen.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

@@ -622,8 +622,9 @@ data class MarkText(
 }
 
 /**
- * How a [MarkText] looks, its mark always in the accent colour: [LIST] on a disc before the first
- * of the lines, [ALONE] in the middle of its rect, [TAG] in the outline of a tag.
+ * How a [MarkText] looks, its mark in the accent colour: [LIST] on a disc before the first of the
+ * lines, [ALONE] in the middle of its rect, [TAG] in the outline of a tag, which can have a colour
+ * of its own.
  */
 enum class MarkLook { LIST, ALONE, TAG }
 

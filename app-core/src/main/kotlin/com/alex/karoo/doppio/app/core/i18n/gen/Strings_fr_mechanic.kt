@@ -736,6 +736,10 @@ object StringsFrMechanic : Strings {
             "zones_new_heading" to "Nouvelle jauge des zones",
             "zones_new_note" to "Tu pourras tout modifier plus tard dans " +
                 "Accueil\u00A0›\u00A0Style.",
+            "bell_new_heading" to "Une meilleure sonnette",
+            "bell_new_body" to "Trois notes montantes remplacent les deux bips courts de la 1.0.0.",
+            "bell_new_line" to "Huit niveaux de volume au choix",
+            "bell_new_note" to "Ouvre un champ, puis Au toucher.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

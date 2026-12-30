@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.app.shell.screens
 
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.CaptureSigns
+import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.TapIconColour
 import com.alex.karoo.doppio.app.core.field.TapMark
@@ -52,7 +53,7 @@ import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 
-// The five of the UpdatePages that show the fields of 1.1.0 (KE-214). Their examples are real
+// The six of the UpdatePages that show the fields of 1.1.0 (KE-214). Their examples are real
 // fields in the rider's own style, but for the one that stands out on `customNew`. None of them
 // stores anything but a pick on the page about zones. Every field has an id of its own: the view of
 // an id lives on from page to page.
@@ -145,7 +146,8 @@ object NewCustomStyleScreen : Screen<BuildCtx> {
                 )
             }
             tag(MarkIds.PAINT, ctx.t[StringIds.CUSTOM_STYLE], own.colour?.ref()) { w ->
-                val x = PAIR_X + CUSTOM * PAIR_STEP + (PAIR_W - w) / 2
+                // Under the middle of its field, but no further right than the field.
+                val x = minOf(PAIR_X + CUSTOM * PAIR_STEP + (PAIR_W - w) / 2, paper.w - PAIR_X - w)
                 RectPx(paper.x + x, paper.y + TAG_Y, w, Tag.H)
             }
             y = paper.y + paper.h + UNDER_PAPER
@@ -226,6 +228,30 @@ object NewSpecialsScreen : Screen<BuildCtx> {
 }
 
 /**
+ * The screen `bellNew`: the bell of a tap, which has three notes and eight steps of volume since
+ * 1.1.0 (KE-196). A large field has its icon, and under it the tap is a row as on [NewTapScreen].
+ */
+object NewBellScreen : Screen<BuildCtx> {
+    override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> =
+        newFieldPage(ctx, StringIds.BELL_NEW_HEADING, StringIds.BELL_NEW_BODY) {
+            val paper = paper(PAPER_H)
+            val shot = tapShot(ctx, FIELD)
+            onPaper(paper, "bell", shot, FIELD_X, PAD_Y, FIELD_W, exampleLabel(ctx, shot, FIELD))
+            y = paper.y + paper.h + UNDER_FIELDS
+            tapRow(ctx, TapIds.RING_BELL, StringIds.BELL_NEW_LINE)
+            y += UNDER_ROWS
+            note("note", ctx.t[StringIds.BELL_NEW_NOTE])
+        }
+
+    private val FIELD =
+        FieldConfig(ValueIds.CADENCE, ValueIds.AVERAGE_CADENCE, tap = TapIds.RING_BELL)
+    private const val FIELD_W = 288.0
+    private const val FIELD_X = (Dims.COL_W - FIELD_W) / 2
+    private const val PAD_Y = 16.0
+    private const val PAPER_H = 2 * PAD_Y + 152
+}
+
+/**
  * The screen `tapNew`, the last of the pages: the two taps that capture the screen (KE-216). Two
  * fields have their icons, the camcorder with the dot of a recording, and under them each tap is
  * a row with its name and its icon as on the page On tap. The rows are no stops. The pill goes
@@ -235,59 +261,64 @@ object NewTapScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> =
         newFieldPage(ctx, StringIds.TAP_NEW_HEADING, StringIds.TAP_NEW_BODY, skip = false) {
             val paper = paper(2 * PAD_Y + FIELD_H)
-            FIELDS.forEachIndexed { i, pair ->
-                val config = pair.copy(tapIcon = true, tapIconColour = TapIconColour.COLOUR)
-                val shot = Samples.ofPair(ctx, config)
-                    .copy(tapIcon = TapMark.of(config, CaptureSigns(video = TapSign.DOT)))
+            FIELDS.forEachIndexed { i, config ->
+                val shot = tapShot(ctx, config)
                 onPaper(
                     paper, "tp-$i", shot, PAIR_X + i * PAIR_STEP, PAD_Y, PAIR_W,
                     exampleLabel(ctx, shot, config),
                 )
             }
             y = paper.y + paper.h + UNDER_FIELDS
-            row(ctx, TapIds.SCREENSHOT, StringIds.TAP_NEW_SHOT)
-            row(ctx, TapIds.RECORD_VIDEO, StringIds.TAP_NEW_VIDEO)
+            tapRow(ctx, TapIds.SCREENSHOT, StringIds.TAP_NEW_SHOT)
+            tapRow(ctx, TapIds.RECORD_VIDEO, StringIds.TAP_NEW_VIDEO)
             y += UNDER_ROWS
             note("note", ctx.t[StringIds.TAP_NEW_NOTE])
         }
-
-    /** The tap [tap] as a row of the app: its icon, its name and [line]. */
-    private fun Column<BuildCtx>.row(ctx: BuildCtx, tap: TapId, line: StringId) {
-        val name = ctx.t[OnTapScreen.nameOf(tap)]
-        val title = Lines.split(name, TextStyle.TITLE, ROW_TEXT_W, ctx.measure)
-        val sub = Lines.split(ctx.t[line], TextStyle.SUB, ROW_TEXT_W, ctx.measure)
-        add(
-            Row(
-                id = ElementId("r-${tap.value}"),
-                rect = Column.rect(
-                    Heights.row(title.size, sub.size), x = 0.0, w = Dims.SCREEN_W.toDouble(),
-                ),
-                kind = RowKind.ACTION,
-                icon = OnTapScreen.iconOf(tap).ref(),
-                swatch = null,
-                title = title,
-                sub = sub,
-                on = null,
-                toggleWord = null,
-                count = null,
-                open = null,
-                spoken = Speak.text(ctx.texts.joinPeriod(name, ctx.t[line])),
-            ),
-        )
-    }
 
     private val FIELDS = listOf(
         FieldConfig(ValueIds.SPEED, ValueIds.AVERAGE_SPEED, tap = TapIds.SCREENSHOT),
         FieldConfig(ValueIds.HEART_RATE, ValueIds.AVERAGE_HR, tap = TapIds.RECORD_VIDEO),
     )
-
-    /** A row's text up to the margin, as these rows have no chevron: `480 − 2 × 24 − 44 − 18`. */
-    private const val ROW_TEXT_W = 370.0
     private const val PAD_Y = 16.0
     private const val FIELD_H = 104.0
-    private const val UNDER_FIELDS = 8
-    private const val UNDER_ROWS = 14
 }
+
+/** The Blend [pair] with the icon of its tap in the rider's colour, a video as it is recorded. */
+private fun tapShot(ctx: BuildCtx, pair: FieldConfig): FieldShot {
+    val config = pair.copy(tapIcon = true, tapIconColour = TapIconColour.COLOUR)
+    val icon = TapMark.of(config, CaptureSigns(video = TapSign.DOT))
+    return Samples.ofPair(ctx, config).copy(tapIcon = icon)
+}
+
+/** The tap [tap] as a row of the app: its icon, its name and [line]. */
+private fun Column<BuildCtx>.tapRow(ctx: BuildCtx, tap: TapId, line: StringId) {
+    val name = ctx.t[OnTapScreen.nameOf(tap)]
+    val title = Lines.split(name, TextStyle.TITLE, ROW_TEXT_W, ctx.measure)
+    val sub = Lines.split(ctx.t[line], TextStyle.SUB, ROW_TEXT_W, ctx.measure)
+    add(
+        Row(
+            id = ElementId("r-${tap.value}"),
+            rect = Column.rect(
+                Heights.row(title.size, sub.size), x = 0.0, w = Dims.SCREEN_W.toDouble(),
+            ),
+            kind = RowKind.ACTION,
+            icon = OnTapScreen.iconOf(tap).ref(),
+            swatch = null,
+            title = title,
+            sub = sub,
+            on = null,
+            toggleWord = null,
+            count = null,
+            open = null,
+            spoken = Speak.text(ctx.texts.joinPeriod(name, ctx.t[line])),
+        ),
+    )
+}
+
+/** A row's text up to the margin, as these rows have no chevron: `480 − 2 × 24 − 44 − 18`. */
+private const val ROW_TEXT_W = 370.0
+private const val UNDER_FIELDS = 8
+private const val UNDER_ROWS = 14
 
 /** The Trio of the examples: speed in the middle, a zone at each side of it. */
 private val TRIO = SpecialConfig(

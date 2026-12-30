@@ -721,6 +721,10 @@ object StringsEn : Strings {
                 "deeper.",
             "zones_new_heading" to "How far into your zone?",
             "zones_new_note" to "You can change all of it later in Home\u00A0›\u00A0Style.",
+            "bell_new_heading" to "Ring a bell with a tap",
+            "bell_new_body" to "In 1.0.0 it was two short beeps. Now it’s three notes going up.",
+            "bell_new_line" to "Eight steps, from soft to loud",
+            "bell_new_note" to "Open a field, then On tap.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

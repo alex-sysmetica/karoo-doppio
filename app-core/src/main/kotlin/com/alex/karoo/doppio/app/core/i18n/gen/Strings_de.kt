@@ -714,6 +714,11 @@ object StringsDe : Strings {
                 "voller wird deine.",
             "zones_new_heading" to "Wie voll ist deine Zone?",
             "zones_new_note" to "Du kannst alles später ändern: Start\u00A0›\u00A0Stil.",
+            "bell_new_heading" to "Tippen, und es klingelt",
+            "bell_new_body" to "In 1.0.0 piepte es zweimal kurz. Jetzt klettern drei Töne nach " +
+                "oben.",
+            "bell_new_line" to "Acht Stufen, von leise bis laut",
+            "bell_new_note" to "Öffne ein Feld, dann Beim Antippen.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

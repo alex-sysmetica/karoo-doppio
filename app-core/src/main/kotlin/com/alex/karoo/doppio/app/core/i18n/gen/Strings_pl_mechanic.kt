@@ -722,6 +722,11 @@ object StringsPlMechanic : Strings {
                 "następnej.",
             "zones_new_heading" to "Nowy pasek stref",
             "zones_new_note" to "To wszystko zmienisz potem: Start\u00A0›\u00A0Styl.",
+            "bell_new_heading" to "Lepszy dzwonek",
+            "bell_new_body" to "Trzy coraz wyższe nuty zamiast dwóch krótkich sygnałów z wersji " +
+                "1.0.0.",
+            "bell_new_line" to "Osiem poziomów głośności",
+            "bell_new_note" to "Otwórz pole, potem Po dotknięciu.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

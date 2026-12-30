@@ -710,6 +710,11 @@ object StringsPl : Strings {
                 "pełniejsza twoja.",
             "zones_new_heading" to "Ile do następnej strefy?",
             "zones_new_note" to "To wszystko zmienisz potem: Start\u00A0›\u00A0Styl.",
+            "bell_new_heading" to "Dzwonek pod palcem",
+            "bell_new_body" to "W 1.0.0 dawał dwa krótkie sygnały. Teraz gra trzy nuty, coraz " +
+                "wyższe.",
+            "bell_new_line" to "Osiem poziomów głośności",
+            "bell_new_note" to "Otwórz pole, potem Po dotknięciu.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

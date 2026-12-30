@@ -710,6 +710,10 @@ object StringsUkMechanic : Strings {
             "zones_new_body" to "Зони нижче твоєї повні. Що ближче до наступної, то повніша твоя.",
             "zones_new_heading" to "Нова шкала зон",
             "zones_new_note" to "Усе це зміниш потім: Головна\u00A0›\u00A0Стиль.",
+            "bell_new_heading" to "Новий звук дзвінка",
+            "bell_new_body" to "Замість двох коротких сигналів з 1.0.0 тепер три ноти, щораз вищі.",
+            "bell_new_line" to "Вісім рівнів гучності на вибір",
+            "bell_new_note" to "Відкрий поле, потім «Дія на дотик».",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

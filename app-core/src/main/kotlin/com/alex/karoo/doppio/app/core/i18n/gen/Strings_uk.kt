@@ -703,6 +703,11 @@ object StringsUk : Strings {
             "zones_new_body" to "Нижчі зони вже повні. Що більше викладаєшся, то повніша твоя.",
             "zones_new_heading" to "Де ти у своїй зоні?",
             "zones_new_note" to "Усе це зміниш потім: Головна\u00A0›\u00A0Стиль.",
+            "bell_new_heading" to "Дзвони одним дотиком",
+            "bell_new_body" to "У 1.0.0 дзвінок двічі коротко пищав. Тепер грає три ноти, щораз " +
+                "вищі.",
+            "bell_new_line" to "Вісім рівнів гучності на вибір",
+            "bell_new_note" to "Відкрий поле, потім «Дія на дотик».",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

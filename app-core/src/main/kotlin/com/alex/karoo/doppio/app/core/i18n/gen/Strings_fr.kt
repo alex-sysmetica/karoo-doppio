@@ -727,6 +727,11 @@ object StringsFr : Strings {
             "zones_new_heading" to "Où es-tu dans ta zone\u00A0?",
             "zones_new_note" to "Tu pourras tout modifier plus tard dans " +
                 "Accueil\u00A0›\u00A0Style.",
+            "bell_new_heading" to "Un toucher, et ça sonne",
+            "bell_new_body" to "Dans la 1.0.0, deux bips courts. Maintenant, trois notes qui " +
+                "montent.",
+            "bell_new_line" to "Huit niveaux de volume au choix",
+            "bell_new_note" to "Ouvre un champ, puis Au toucher.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

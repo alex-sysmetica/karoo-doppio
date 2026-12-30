@@ -2,9 +2,11 @@ package com.alex.karoo.doppio.app.shell.blocks
 
 import com.alex.karoo.doppio.app.core.catalogue.ValueDef
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.shell.BuildCtx
+import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.ui.MarkId
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Tag
@@ -12,8 +14,8 @@ import com.alex.karoo.doppio.ui.TagAt
 import com.alex.karoo.doppio.ui.TextStyle
 
 /**
- * The tags of a field and of its values, each in the rider's theme colour. In this order they
- * stand under one another on a card of Fields and of Specialty fields.
+ * The tags of a field and of its values, in the colour the page wears; on a card of Fields and of
+ * Specialty fields, where they stand under one another in this order, in the field's own.
  */
 enum class FieldTag(private val mark: MarkId, private val word: StringId) {
     /**
@@ -39,8 +41,9 @@ enum class FieldTag(private val mark: MarkId, private val word: StringId) {
         return Tag(mark, text, if (fits) at else TagAt.BELOW)
     }
 
-    /** The tag under every line of a card. */
-    fun below(ctx: BuildCtx): Tag = Tag(mark, ctx.t[word], TagAt.BELOW)
+    /** The tag under every line of a card, in the [own] colour of its field if that has one. */
+    fun below(ctx: BuildCtx, own: ColourId? = null): Tag =
+        Tag(mark, ctx.t[word], TagAt.BELOW, own?.ref())
 
     /** [text] as a screen reader says it: with the tag's word after it. */
     fun spoken(ctx: BuildCtx, text: String): String = ctx.texts.joinComma(text, ctx.t[word])

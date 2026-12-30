@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.shell.blocks
 
 import com.alex.karoo.doppio.app.core.field.FieldShot
+import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.FieldCard
@@ -18,9 +19,9 @@ import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 
 /**
- * The card [id] of a list with the [field] beside [title], [sub] and [tags], as a
- * Blend's on Fields; ● answers with [press]. [spoken]: what it says before its tags, the title
- * before the second line.
+ * The card [id] of a list with the [field] beside [title], [sub] and [tags], as a Blend's on
+ * Fields, the tags in the field's [own] colour if it has one; ● answers with [press]. [spoken]:
+ * what it says before its tags, the title before the second line.
  */
 internal fun fieldCard(
     col: Column<BuildCtx>,
@@ -30,6 +31,7 @@ internal fun fieldCard(
     title: String,
     sub: String,
     tags: List<FieldTag> = emptyList(),
+    own: ColourId? = null,
     spoken: String = ctx.texts.joinPeriod(title, sub),
     press: (BuildCtx) -> Outcome?,
 ) {
@@ -46,7 +48,7 @@ internal fun fieldCard(
             chevron = true,
             previewW = FieldCard.LIST_PREVIEW_W,
             selected = false,
-            tags = tags.map { it.below(ctx) },
+            tags = tags.map { it.below(ctx, own) },
         ),
     )
     val label = tags.fold(spoken) { said, tag -> tag.spoken(ctx, said) }

@@ -101,10 +101,15 @@ enum class TextStyle(
 }
 
 /**
- * A small tag in a block of lines: a round outline with [mark] and [text] in it, all in the accent
- * colour. It is part of its element, never a stop. [at]: where it stands.
+ * A small tag in a block of lines: a round outline with [mark] and [text] in it, all in [colour],
+ * `null` for the accent colour. It is part of its element, never a stop. [at]: where it stands.
  */
-data class Tag(val mark: MarkId, val text: String, val at: TagAt) {
+data class Tag(
+    val mark: MarkId,
+    val text: String,
+    val at: TagAt,
+    val colour: ColourRef? = null,
+) {
     companion object {
         /** The word's style, and the one it is measured in. */
         val STYLE = TextStyle.CAPTION

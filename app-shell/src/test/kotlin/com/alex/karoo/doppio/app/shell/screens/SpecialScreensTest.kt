@@ -664,6 +664,24 @@ class SpecialScreensTest {
         assertFalse(said[0], "Auto-switch" in said[0] || "Custom style" in said[0])
     }
 
+    /** What is empty has no tag, as on Fields: no Trio without any value, and no empty card. */
+    @Test
+    fun anEmptyTrioHasNoTag() {
+        val auto = ValueId("doppio:AUTO_SUN")
+        val own = StylePatch(colour = ColourId("cherry"))
+        val half = FieldConfig(second = auto)
+        val speed = FieldConfig(ValueIds.SPEED)
+        val fields = listOf(
+            SpecialConfig(SpecialIds.TRIO, style = own),
+            SpecialConfig(SpecialIds.TRIO, listOf(half, half, half), style = own),
+            SpecialConfig(SpecialIds.TRIO, listOf(speed, half, half), style = own),
+        )
+        val ui = trio.copy(specials = fields + trio.specials.drop(fields.size))
+        val frame = build(FakeEditor(ui), Route(ScreenId.SPECIALS))
+        val tags = (0..2).map { frame.card("s$it").tags.map { tag -> tag.text } }
+        assertEquals(listOf(emptyList(), emptyList(), listOf("Custom style")), tags)
+    }
+
     @Test
     fun aValueKeepsItsNameInTheListWithANoBreakSpaceBeforeTheDot() {
         val sub = build(FakeEditor(trio), Route(ScreenId.SPECIALS)).sub("s0")

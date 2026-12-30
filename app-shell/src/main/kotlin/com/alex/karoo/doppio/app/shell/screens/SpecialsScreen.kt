@@ -4,6 +4,7 @@ import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.hasOwnStyle
 import com.alex.karoo.doppio.app.core.model.isThere
+import com.alex.karoo.doppio.app.core.model.pours
 import com.alex.karoo.doppio.app.core.model.shown
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Route
@@ -44,10 +45,13 @@ object SpecialsScreen : Screen<BuildCtx> {
 
     private fun field(col: Column<BuildCtx>, ctx: BuildCtx, slot: SpecialSlot) {
         val config = ctx.ui.specials[slot.n - 1]
+        // As on Fields, what is empty has no tag: neither a card nor a Trio without any value.
+        val poured = config.shown.filter { it.pours(ctx.catalogue) }
+        val tags = FieldTag.ofField(ctx, poured, config.hasOwnStyle && poured.isNotEmpty())
         fieldCard(
             col, ctx, idOf(slot), Samples.ofList(ctx, slot, config),
             Specialty.name(ctx, slot), Specialty.line(ctx, config),
-            FieldTag.ofField(ctx, config.shown, config.hasOwnStyle),
+            tags, config.style?.colour,
         ) { opened(slot) }
         col.y += GAP
     }

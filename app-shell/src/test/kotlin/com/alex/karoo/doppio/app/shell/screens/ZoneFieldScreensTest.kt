@@ -48,6 +48,7 @@ import com.alex.karoo.doppio.app.shell.harness.FakeEditor
 import com.alex.karoo.doppio.app.shell.harness.shots
 import com.alex.karoo.doppio.app.shell.record.RecordCtx
 import com.alex.karoo.doppio.app.shell.record.RecordPlan
+import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.ui.Element
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.Panel
@@ -229,13 +230,18 @@ class ZoneFieldScreensTest {
         assertEquals("Heart rate. Average, zones", said)
     }
 
-    /** A card says that its field has a style of its own, as a Trio's does (KE-211). */
+    /**
+     * A card says that its field has a style of its own, as a Trio's does (KE-211), in the colour
+     * the field beside the tag is drawn in (KE-221).
+     */
     @Test
     fun aFieldWithAStyleOfItsOwnHasItsTag() {
         val own = heart().copy(style = StylePatch(colour = ColourIds.CHERRY))
         val list = Pages(own, heart()).build(Route(ScreenId.SPECIALS))
         val (tagged, plain) = listOf("s0", "s1").map { list[it] as FieldCard }
         assertEquals(listOf("Custom style"), tagged.tags.map { it.text })
+        assertEquals(listOf(ColourIds.CHERRY.ref()), tagged.tags.map { it.colour })
+        assertEquals(ColourIds.CHERRY, tagged.field.palette.colour)
         assertEquals(emptyList<Any>(), plain.tags)
         assertTrue(tagged.rect.h > plain.rect.h)
         val said = list.stops.single { it.id.id == "s0" }.spoken.label

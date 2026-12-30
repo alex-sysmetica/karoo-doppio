@@ -72,7 +72,7 @@ object FieldsScreen : Screen<BuildCtx> {
                 chevron = true,
                 previewW = FieldCard.LIST_PREVIEW_W,
                 selected = false,
-                tags = tags.map { it.below(ctx) },
+                tags = tags.map { it.below(ctx, config.style?.colour) },
             ),
             GAP,
         )

@@ -82,7 +82,7 @@ object StringsDeMechanic : Strings {
             "climb" to "Anstieg",
             "climb_avg_speed" to "Ø‑Geschw. Anstieg",
             "climb_height" to "Anstiegshöhe",
-            "climb_number" to "Anstiegsnummer",
+            "climb_number" to "Anstieg\u00A0Nr.",
             "collapse" to "Einklappen",
             "colour" to "Farbe",
             "colour_blueberry" to "Gletscher",

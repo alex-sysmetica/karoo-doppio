@@ -1,15 +1,15 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-hero-dark.webp">
-  <img src="docs/images/readme-hero-light.webp" width="880" alt="A double shot of data: Doppio for Karoo 3, two numbers in one data field. A bike computer with a map and four Doppio fields stands beside Doppio's icon, a glass of espresso in front of a mountain. Above them a cyclist rides towards a café, with a city further on.">
+  <img src="docs/images/readme-hero-light.webp" width="880" alt="A double shot of data: Doppio for Karoo 3, two numbers in one data field. A bike computer with a map and four Doppio fields, one of them with a bar of heart rate zones, stands beside Doppio's icon, a glass of espresso in front of a mountain. Above them a cyclist rides towards a café, with a city further on.">
 </picture>
 
 # Karoo Doppio
 
-**Doppio is a free extension for the [Hammerhead Karoo 3](https://www.hammerhead.io/) that puts two numbers in one data field.** Your speed with your average. Your arrival time with the sunset. Fewer pages to swipe through, and your eyes are back on the road sooner.
+**Doppio is a free extension for the [Hammerhead Karoo 3](https://www.hammerhead.io/) that puts two numbers in one data field.** Your speed with your average. Your arrival time with the sunset. Or six numbers in one wide field. Fewer pages to swipe through, and your eyes are back on the road sooner.
 
 *Doppio* is Italian for double, and how you order two shots of espresso in one cup.
 
-[doppiocycling.com](https://doppiocycling.com) · [Download](#-download) · [What it does](#-two-numbers-one-field) · [House blends](#-house-blends-each-with-a-reason) · [Set it up](#-set-it-up) · [What's next](#-whats-next) · [Help build it](#-help-build-doppio)
+[doppiocycling.com](https://doppiocycling.com) · [Download](#-download) · [What it does](#-two-numbers-one-field) · [House blends](#-house-blends-each-with-a-reason) · [Specialty fields](#-specialty-fields) · [Set it up](#-set-it-up) · [What's new](#-whats-new) · [What's next](#-whats-next) · [Help build it](#-help-build-doppio)
 
 <br>
 
@@ -41,8 +41,8 @@ A ride page on the Karoo is made of data fields, and most of them show one numbe
   <img src="docs/images/readme-field-light.webp" width="880" alt="One Doppio field with its parts named. The main value is 27.8, your speed right now. The second value is 21.5, your average, smaller and grey beside it. Each has an icon at the top left, and the name, Speed, is at the top right.">
 </picture>
 
-- **Ten fields to fill.** Blend 1 to Blend 10. Use as many as you like, next to the Karoo's own.
-- **80 values to pick from.** Speed, power, heart rate, climbs, laps, the next café, the sunset, the battery. Your sensors stay paired with the Karoo. Follow a route, and you also see how far the finish is and when you'll be there.
+- **Twenty fields to fill.** Fifteen are called Blend and show two values each. Five are [specialty fields](#-specialty-fields) and do more. Use as many as you like, next to the Karoo's own.
+- **89 values to pick from.** Speed, power, heart rate, climbs, laps, the next café, the sunset, the battery. Your sensors stay paired with the Karoo. Follow a route, and you also see how far the finish is and when you'll be there.
 - **Native design.** Same lettering, same lines, same light and dark as the Karoo's own fields. You'd think it came with the Karoo.
 - **Read the icon, skip the label.** Every value has an icon. The shape says what it is, the small mark says which one: a double arrow is the average, an arrow up the maximum.
 - **One number is enough?** Leave the second one out. A single shot wears the same style and colour as its neighbours.
@@ -51,19 +51,21 @@ A ride page on the Karoo is made of data fields, and most of them show one numbe
 
 ## ☕ House blends, each with a reason
 
-A house blend is a pair picked for you, ready to pour. There are 44, and each answers something you really ask yourself on a ride.
+A house blend is a pair picked for you, ready to pour. There are 48, and each answers something you really ask yourself on a ride.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-blends-dark.webp">
-  <img src="docs/images/readme-blends-light.webp" width="880" alt="Four house blends and what they answer. ETA with sunset: do I need the lights? To POI with the ascent on the way: a hill before the coffee? Ascent remaining with the distance to the top: is this the last climb? Time to destination with battery left: will the battery make it?">
+  <img src="docs/images/readme-blends-light.webp" width="880" alt="Four house blends and what they answer. ETA with sunset: do I need the lights? To POI with the climb on the way: a hill before the coffee? What is left to climb, with the distance to the top: is this the last climb? Time to destination with battery left: will the battery make it?">
 </picture>
 
-Names get short on a field: *To climb* is the ascent remaining, *Arrive in* the time to destination.
+Names get short on a field: *To climb* is the climbing left on your route, *Arrive in* the time to destination.
 
-Pour a blend into a field, then swap either half if you know better. Or brew your own from the 80 values, in the order you like. Only the zones, heart rate and power, always ride second.
+Pour a house blend into a field, then swap either half if you know better. Or brew your own from the 89 values, in the order you like. Only the zones, heart rate and power, always ride second.
 
 <details>
-<summary><b>All 44 house blends</b></summary>
+<summary><b>All 48 house blends</b></summary>
+
+🔁 [switches by itself](#-fields-that-switch-by-themselves).
 
 **🚴 Speed**
 
@@ -82,9 +84,9 @@ Pour a blend into a field, then swap either half if you know better. Or brew you
 | 3s power | Power zone | Power with its zone |
 | 3s power | W/kg | Power to weight |
 | Lap avg power | Last lap power | This lap against the last one |
-| 10s power | Lap avg power | A steadier now against the lap |
+| 10s power | Lap avg power | Steadier power against the lap |
 | Power | Max power | Now, and the ride’s peak |
-| 3s power | Target power | On target? In a workout |
+| 3s power | Target power | In a workout: are you on target? |
 
 **❤️ Heart rate**
 
@@ -93,44 +95,48 @@ Pour a blend into a field, then swap either half if you know better. Or brew you
 | Heart rate | Avg HR | Now against the whole ride |
 | Heart rate | HR zone | Heart rate with its zone |
 | Lap avg HR | Last lap HR | This lap against the last one |
-| Heart rate | Target HR | On target? In a workout |
+| Heart rate | Target HR | In a workout: are you on target? |
 
 **🔄 Cadence**
 
 | Main value | Second value | What it shows |
 |---|---|---|
 | Cadence | Avg cadence | Now against the whole ride |
+| Lap avg cadence | Last lap cadence | This lap against the last one |
 
 **⛰️ Climb**
 
 | Main value | Second value | What it shows |
 |---|---|---|
+| Climb / descend to destination 🔁 | Ascent | Climb or descent left, and climbed so far |
+| Climb / descend to destination 🔁 | To top | Climb or descent left, and this climb’s top |
 | Ascent remaining | Ascent | Still to climb, and climbed so far |
-| Ascent remaining | To top | The day’s climbing left, and this climb’s top |
-| Ascent remaining | Descent remaining | Climbing and descending left on the route |
+| Climb number | Ascent remaining | Which climb it is, and what is left to climb |
+| To top | Climb number | This climb’s top, and which climb it is |
 | To top | Height to top | What is left of this climb |
 | To top | ETA at top | This climb’s top, and when you reach it |
 | Grade | To top | How steep, and how far to the top |
+| Grade | Grade to top | How steep now, and how steep to the top |
+| Grade | Climb number | How steep, and which climb it is |
 | Grade | VAM | How steep, and how fast you climb |
-| Elevation | Ascent | Where you are, and what you climbed |
+| Speed | Climb avg speed | Now against the whole climb |
 
 **🗺️ Trip**
 
 | Main value | Second value | What it shows |
 |---|---|---|
 | Distance | To destination | Done, and still to ride |
-| To destination | Distance | Still to ride, and done |
 | To destination | ETA | Still to ride, and when you get there |
 
 **📍 POI, a point of interest on your route**
 
 | Main value | Second value | What it shows |
 |---|---|---|
+| To POI / destination 🔁 | Distance | To the stop or the finish, and done |
 | To POI | ETA at POI | The next stop, and when you reach it |
 | To POI | Time to POI | The next stop: how far, and how long |
-| To POI | Ascent to POI | The next stop, and the climbing on the way |
-| Ascent to POI | Descent to POI | Up and down to the next stop |
-| Ascent to POI | Ascent remaining | Climbing to the next stop, and to the finish |
+| To POI | Climb / descend to POI 🔁 | The next stop, and the climb or descent there |
+| Climb / descend to POI 🔁 | Climb / descend to destination 🔁 | Climb or descent to the stop, and to the finish |
 | To POI | To destination | The next stop, and the finish |
 | Time to POI | Time to destination | The next stop and the finish, in time |
 
@@ -142,9 +148,9 @@ Pour a blend into a field, then swap either half if you know better. Or brew you
 | Lap time | Last lap time | This lap against the last one |
 | Total time | Time to destination | Out so far, and still to ride |
 | Total time | Paused time | Out so far, and how long stopped |
-| ETA | Sunset | Home before dark? |
-| Time to sunset | Time to destination | Daylight left against riding left |
-| Interval time left | Interval | In a workout: this rep, and which one |
+| ETA | Sunset / sunrise 🔁 | Home in daylight? |
+| To sunset / sunrise 🔁 | Time to destination | Enough daylight to reach the finish? |
+| Interval time left | Interval | Time left in this rep, and which one |
 
 **🔋 Battery**
 
@@ -157,18 +163,20 @@ Pour a blend into a field, then swap either half if you know better. Or brew you
 </details>
 
 <details>
-<summary><b>All 80 values, in 11 groups</b></summary>
+<summary><b>All 89 values, in 11 groups</b></summary>
+
+🔁 [switches by itself](#-fields-that-switch-by-themselves).
 
 | Group | Values |
 |---|---|
 | 🚴 Speed | Speed, Avg speed, Max speed |
-| ⚡ Power | Power, 3s power, 10s power, Avg power, Max power, W/kg, Power zone |
+| ⚡ Power | Power, 3s power, 10s power, Avg power, Max power, NP, W/kg, Power zone |
 | ❤️ Heart rate | Heart rate, Avg HR, HR zone |
 | 🔄 Cadence | Cadence, Avg cadence |
-| ⛰️ Climb | Grade, Grade to top, Climb height, Time to top, ETA at top, Elevation, Ascent, Ascent remaining, Descent remaining, To top, Height to top, VAM |
+| ⛰️ Climb | Grade, Grade to top, Climb height, Time to top, ETA at top, Elevation, Ascent, Climb / descend to destination 🔁, Ascent remaining, Descent remaining, To top, Height to top, Climb number, VAM, Climb avg speed |
 | 📏 Distance | Distance |
-| ⏱️ Time | Ride time, Total time, Paused time, Time of day, Sunrise, Sunset, Time to sunrise, Time to sunset |
-| 🧭 Navigation | To destination, Time to destination, ETA, To POI, Time to POI, ETA at POI, Ascent to POI, Descent to POI |
+| ⏱️ Time | Ride time, Total time, Paused time, Time of day, Sunset / sunrise 🔁, To sunset / sunrise 🔁, Sunrise, Sunset, Time to sunrise, Time to sunset |
+| 🧭 Navigation | To POI / destination 🔁, To destination, Time to destination, ETA, To POI, Time to POI, ETA at POI, Climb / descend to POI / destination 🔁, Climb / descend to POI 🔁, Ascent to POI, Descent to POI |
 | 🔋 Battery | Battery, Battery left, Drain |
 | 🏋️ Workout | Target power, Target HR, Interval time left, Interval |
 | 🏁 Lap | Lap avg speed, Lap max speed, Last lap speed, Lap avg power, Lap max power, Lap NP, Lap W/kg, Last lap power, Last lap NP, Last lap W/kg, Lap avg HR, Lap max HR, Last lap HR, Lap avg cadence, Lap max cadence, Last lap cadence, Lap VAM, Lap ascent, Lap descent, Lap min elevation, Lap max elevation, Lap avg elevation, Last lap ascent, Last lap descent, Lap distance, Last lap distance, Lap time, Last lap time, Lap number |
@@ -177,9 +185,67 @@ Pour a blend into a field, then swap either half if you know better. Or brew you
 
 <br>
 
+## 🔁 Fields that switch by themselves
+
+Some numbers are only useful until something happens. At the top of the last climb there's nothing left to climb, so the field shows the descent. After the last café, the distance to it becomes the distance to your destination. And after sunset you'll want to know about the sunrise.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-switch-dark.webp">
+  <img src="docs/images/readme-switch-light.webp" width="880" alt="Three fields before and after they switch. Over the top: 640 metres left to climb become 780 metres left to descend. After the café: 12.4 kilometres to the next point of interest become 40.3 to the destination. After sunset: sunset at 19:42 becomes sunrise at 06:24.">
+</picture>
+
+Seven house blends do it. In the app, look for the tag *Auto-switch*. Want only the sunset, or only the climbing? Those values are in the list too.
+
+<br>
+
+## ⭐ Specialty fields
+
+Five of the twenty fields do more than show a pair. Each can be Heart rate, Power or a Trio.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-specialty-dark.webp">
+  <img src="docs/images/readme-specialty-light.webp" width="880" alt="The three specialty fields. Heart rate: 152 now, 141 on average, in zone 3 of 5. Power over 3 seconds: 232, 198 on average, in zone 3 of 7. And a Trio, one wide field with three pairs: distance with what is left, the climbing left with the climbing done, and the arrival time with the sunset.">
+</picture>
+
+- **Heart rate and Power.** The number now, its average, and a bar of your zones. The bar fills up as you go, so you see how far into a zone you are. For Power, pick the number of right now or a calmer one, the average over 3 or 10 seconds.
+- **Trio.** Three pairs side by side, in one field as wide as your screen. Six numbers take one row, and the rest of the page is free for something else.
+- **Ten ready Trios.** For a workout, a long climb or the way home. You find them under House blend on the page of the Trio. Or pick the three pairs yourself.
+
+<details>
+<summary><b>All ten ready Trios</b></summary>
+
+🔁 [switches by itself](#-fields-that-switch-by-themselves).
+
+| Trio | Left | Middle | Right |
+|---|---|---|---|
+| Everyday | 3s power + Avg power | Speed + Avg speed | Heart rate + Avg HR |
+| Without a power meter | Heart rate + Avg HR | Speed + Avg speed | Cadence + Avg cadence |
+| In the zones | Heart rate + HR zone | Speed + Avg speed | 3s power + Power zone |
+| Workout | 3s power + Target power | Interval time left + Interval | Heart rate + Avg HR |
+| Lap by lap | Lap avg power + Last lap power | Lap time + Last lap time | Lap avg HR + Last lap HR |
+| On the climb | Grade + Grade to top | To top + Height to top | 3s power + W/kg |
+| Climbing day | Climb / descend to destination 🔁 + Ascent | Grade + To top | Heart rate + HR zone |
+| The route | Distance + To destination | Speed + Avg speed | Total time + Time to destination |
+| Next stop | To POI + To destination | Time to POI + Time to destination | Climb / descend to POI 🔁 + Climb / descend to destination 🔁 |
+| Home before dark | ETA + Sunset / sunrise 🔁 | To destination + Distance | Battery + Battery left |
+
+</details>
+
+<br>
+
+## 🧗 Room in the drawer
+
+The Karoo has a climb drawer and a lap drawer that slide over your ride page. All your Doppio fields work there too, and take on the colour of the drawer.
+
+<img src="docs/images/readme-drawer.webp" width="880" alt="Doppio's fields in the blue of the climb drawer. A Trio with power, speed and heart rate. Under it, 2.4 kilometres and 186 metres up to the top, and a grade of 7.4 percent on climb 3 of 8.">
+
+In the page editor they don't have that colour yet. On a ride they do.
+
+<br>
+
 ## 🎨 However you take it
 
-Two styles and twelve colours, with six presets if you'd rather ride than fiddle. One choice dresses all ten fields, so they always match.
+Two styles and twelve colours, with six presets if you'd rather ride than fiddle. One choice dresses all your fields, so they go together.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-style-dark.webp">
@@ -187,13 +253,14 @@ Two styles and twelve colours, with six presets if you'd rather ride than fiddle
 </picture>
 
 - **Two ways to pour.** *Baseline* sets the second value beside the main one. *Header* tucks it under the name, above the main one.
-- **In your colours.** Twelve of them, to go with your kit. Heart rate and power zones can wear yours too, or the scale you know from the Karoo.
+- **In your colours.** Twelve of them, to go with your kit. Heart rate and power zones can wear yours too, or the Karoo's own zone colours.
+- **Let one field stand out.** Any field can have a style of its own.
 - **As strong as you like.** The second value small or large, both values slim or bold.
 - **The big number stays big.** When a ride gets long, the second value gives up its decimals to leave the main one room.
 
 **Light roast, dark roast.** Your fields follow the Karoo's ride page, and every colour comes twice: a deep one for the sun, and a bright one that glows on black.
 
-<img src="docs/images/readme-day.webp" width="880" alt="A row of three fields on a ride page, light on one side and dark on the other: total time, power and distance, each with a second value.">
+<img src="docs/images/readme-day.webp" width="880" alt="A row of three fields on a ride page, light on one side and dark on the other: total time with the time paused, heart rate with a zone bar, and distance with what is left.">
 
 <br>
 
@@ -203,13 +270,15 @@ You set it all up on the Karoo itself, in an app that looks and works like the r
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-app-dark.webp">
-  <img src="docs/images/readme-app-light.webp" width="880" alt="Three pages of the app: Fields, a list of the ten fields. Home, with a cyclist riding towards a café and the rows Fields, Style and Settings. And Blend 1, where you pick a house blend, a main value, a second value and what a tap does.">
+  <img src="docs/images/readme-app-light.webp" width="880" alt="Three pages of the app: Fields, a list of the blends. Home, with a cyclist riding towards a café and the rows Fields, Specialty fields, Style and Settings. And Blend 1, where you pick a house blend, a main value and a second value.">
 </picture>
 
 - **Buttons or touch.** Gloves on, rain on the screen? The buttons reach every setting.
 - **What you see is what you ride.** The previews are drawn by the same code that draws your fields on the ride.
-- **A tap can do something.** You choose what, field by field: change what's in it, change how it looks, or ring the bell.
-- **Talks like a café, in five languages.** English, Deutsch (German), Polski (Polish), Українська (Ukrainian) and 日本語 (Japanese).
+- **Light or dark.** The app goes dark with your ride pages, and after sunset when no ride is active. Or keep it always light, or always dark.
+- **A tap can do something.** You choose what, field by field: open its settings, ring a bell, take a screenshot or record a video of your ride page.
+- **Barista or mechanic.** Doppio talks like a café. Too much coffee? The mechanic keeps it plain, and calls a house blend a *Ready-made pair*.
+- **Seven languages.** English, Deutsch (German), Français (French), Italiano (Italian), Polski (Polish), Українська (Ukrainian) and 日本語 (Japanese).
 
 <br>
 
@@ -221,14 +290,14 @@ With pictures, and an example for a long day: [Set up your first data field, ste
 
 1. On the Karoo, open Profiles, then a profile and a data page.
 2. Tap the field you want to swap.
-3. Choose Doppio, then one of its ten fields, Blend 1 to Blend 10.
+3. Choose Doppio, then one of its fields: Blend 1 to 15, or Specialty 1 to 5.
 
 ### Fill it
 
 1. Open Apps, then Extensions, and press **OPEN** next to Doppio. The first time, it shows you round and helps you pick a style.
-2. Go to Fields.
+2. Go to Fields, or to Specialty fields.
 3. Pick the field you added.
-4. Pour a house blend, or choose a main value and a second one.
+4. In a blend, pour a house blend or choose the values yourself. In a specialty field, first pick Heart rate, Power or a Trio.
 
 In a hurry? Tap the empty field on your ride page. It opens its own page in Doppio.
 
@@ -242,12 +311,21 @@ That page is always there: open Apps, then Extensions, and tap Doppio. Not your 
 
 ## 🆕 What's new
 
-### 1.0.0 • Foundation
+### 1.1.0 • Mechanic notes
 
-- **Ten fields to fill.** Put them on any ride page, in between the Karoo's own.
-- **44 house blends.** Ready to pour, or a start for your own.
-- **Two styles, twelve colours.** Baseline or Header, in the colour of your kit.
-- **Five languages.** English, German, Polish, Ukrainian and Japanese.
+- **Twenty fields.** Fifteen blends instead of ten, and five specialty fields. Each of those can be Heart rate, Power or a Trio.
+- **Heart rate and Power.** Now, average and your zone, in one field.
+- **Trio.** Three pairs side by side, six numbers in one wide field.
+- **Zones as a bar.** It shows how far into a zone you are.
+- **Fields that switch by themselves.** Climb to descent, sunset to sunrise, the last café to your destination.
+- **Climb and lap drawers.** Your fields work in both.
+- **48 house blends, 89 values.** New: normalised power (NP) for the whole ride, which climb you're on, and your average speed on it.
+- **A style for one field.** The others keep theirs.
+- **A dark app.** With your ride pages, after sunset, or always.
+- **More to tap for.** A better bell in eight steps, screenshots and videos.
+- **Barista or mechanic.** Doppio talks like a café, or keeps it plain.
+- **Seven languages.** French and Italian are new.
+- **A big round of fixes.** The distance to your next stop includes a detour, and it keeps counting while the Karoo looks for a new route.
 
 [![All releases](https://img.shields.io/badge/All_releases-%E2%86%92-129A5E?style=for-the-badge&labelColor=000000)](CHANGELOG.md)
 
@@ -260,9 +338,7 @@ No dates, just what's being made.
 - Wind: how strong, and from where
 - AXS gears, as a ratio
 - Tyre pressure, and more of the Karoo's own values
-- Route graphs
-- Fields that switch by themselves: ascent to descent, sunrise to sunset
-- Dark mode for the app
+- A climb graph
 - Faster still, with smoother animations
 - Plugins
 - Companion iOS app
@@ -308,7 +384,7 @@ The plain Kotlin parts hold most of Doppio's own code. They have never heard of 
 
 ## 🔒 Privacy
 
-No account, no ads, no tracking. The only thing Doppio sends is an update check to GitHub, and you can switch it off in Settings.
+No account, no ads, no tracking. Your screenshots and videos stay on the Karoo. The only thing Doppio sends is an update check to GitHub, and you can switch it off in Settings.
 
 <br>
 

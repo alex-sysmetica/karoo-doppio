@@ -100,10 +100,10 @@ class FieldPaletteTest {
                 ColourRole.MainIcon to "#129A5E",
                 ColourRole.SingleIcon to "#129A5E",
                 ColourRole.IdleIcon to "#000000",
-                ColourRole.Secondary to "#858585",
+                ColourRole.Secondary to "#757575",
                 ColourRole.Cell to "#FFFFFF",
                 ColourRole.DialTrack to "#E0E0E0",
-                ColourRole.UnsetInk to "#858585",
+                ColourRole.UnsetInk to "#757575",
             ),
             plainHex(palette(Theme.LIGHT)),
         )
@@ -132,6 +132,18 @@ class FieldPaletteTest {
         assertEquals(9.68, contrast(grey, argb(FieldTokensGen.colors.dark.cell)), 0.01)
         assertEquals(2.17, contrast(grey, argb(FieldTokensGen.colors.dark.text)), 0.01)
         assertEquals(argb(ColourTableGen.byId(ColourIds.MOKA_POT)!!.dark), grey)
+    }
+
+    /**
+     * In the light theme it has the 4.5:1 that a text needs, and stands as far from the black main
+     * icons of Noir (KE-234).
+     */
+    @Test
+    fun theLightGreyReadsButIsNotBlack() {
+        val grey = argb(FieldTokensGen.colors.light.secondary)
+        assertEquals(4.61, contrast(grey, argb(FieldTokensGen.colors.light.cell)), 0.01)
+        assertEquals(4.56, contrast(grey, argb(FieldTokensGen.colors.light.text)), 0.01)
+        assertEquals(argb(ColourTableGen.byId(ColourIds.MOKA_POT)!!.light), grey)
     }
 
     // In a drawer of the ride page (KE-230).
@@ -246,7 +258,7 @@ class FieldPaletteTest {
             fun colours(theme: Theme) = TapIconColour.entries.map {
                 palette(theme, highlight = highlight, tone = tone).hex(ColourRole.TapIcon(it))
             }
-            assertEquals(listOf("#000000", "#858585", "#129A5E"), colours(Theme.LIGHT))
+            assertEquals(listOf("#000000", "#757575", "#129A5E"), colours(Theme.LIGHT))
             assertEquals(listOf("#FFFFFF", "#B0B0B0", "#32E09A"), colours(Theme.DARK))
         }
     }
@@ -286,7 +298,7 @@ class FieldPaletteTest {
                 ColourRole.Secondary to "#129A5E",
                 ColourRole.Cell to "#FFFFFF",
                 ColourRole.DialTrack to "#E0E0E0",
-                ColourRole.UnsetInk to "#858585",
+                ColourRole.UnsetInk to "#757575",
             ),
             plainHex(palette(Theme.LIGHT, highlight = Highlight.SECONDARY)),
         )
@@ -401,11 +413,11 @@ class FieldPaletteTest {
         "#29B57D #208D62 #FFFFFF",
     )
     private val greyLight = listOf(
-        "#9D9D9D #7A7A7A #000000",
-        "#979797 #767676 #000000",
         "#919191 #717171 #000000",
-        "#8B8B8B #6C6C6C #000000",
-        "#858585 #686868 #FFFFFF",
+        "#8A8A8A #6C6C6C #000000",
+        "#838383 #666666 #000000",
+        "#7C7C7C #616161 #000000",
+        "#757575 #5B5B5B #FFFFFF",
     )
 
     private val greyDark = listOf(
@@ -651,7 +663,7 @@ class FieldPaletteTest {
         val follow = ZoneTint.FOLLOW_HIGHLIGHT
         assertEquals(listOf("#129A5E #0E7849 #000000"), palette(Theme.LIGHT).zones(1))
         assertEquals(listOf("#32E09A #27AF78 #000000"), palette(Theme.DARK).zones(1))
-        assertEquals(listOf("#858585 #686868 #000000"), palette(Theme.LIGHT, tint = follow).zones(1))
+        assertEquals(listOf("#757575 #5B5B5B #000000"), palette(Theme.LIGHT, tint = follow).zones(1))
         assertEquals(listOf("#B0B0B0 #898989 #000000"), palette(Theme.DARK, tint = follow).zones(1))
     }
 
@@ -683,7 +695,7 @@ class FieldPaletteTest {
             palette(Theme.LIGHT, ColourIds.COBALT) to
                 listOf("#E5EDF9", "#CCDCF4", "#98B8E9", "#6697DE", "#3B78D5"),
             palette(Theme.LIGHT, tint = follow) to
-                listOf("#C7C7C7", "#C0C0C0", "#B9B9B9", "#B2B2B2", "#9D9D9D"),
+                listOf("#B9B9B9", "#B1B1B1", "#A9A9A9", "#A1A1A1", "#8B8B8B"),
         )
         val dark = mapOf(
             palette(Theme.DARK) to listOf("#196C4B", "#186B4A", "#1B7752", "#1D8059", "#239A6A"),
@@ -720,7 +732,7 @@ class FieldPaletteTest {
                 val dark = palette(Theme.DARK, colour, highlight, mode, tint)
                 assertEquals("#D2D2D2", light.hex(ColourRole.ZoneOff))
                 assertEquals("#3D3D3D", dark.hex(ColourRole.ZoneOff))
-                assertEquals("#858585", light.hex(ColourRole.ZoneAverage))
+                assertEquals("#757575", light.hex(ColourRole.ZoneAverage))
                 assertEquals("#B0B0B0", dark.hex(ColourRole.ZoneAverage))
             }
         }

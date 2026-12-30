@@ -351,6 +351,88 @@ class ZoneBarPlaceTest {
         assertTrue("$asTheNumber, $besideWordsAlone", asTheNumber > 0 && besideWordsAlone > 0)
     }
 
+    // Names with a tail (KE-223).
+
+    /** The label face with letters that reach under their line, as a Q and an Ę do. */
+    private object Tails : FieldMetrics by NarrowOne {
+        override val id: String = "fake/tails"
+
+        override fun text(face: Face, sizePx: Double, text: String): TextBox {
+            val box = NarrowOne.text(face, sizePx, text)
+            val tail = face == Face.LABEL && text.any { it in "QĘ" }
+            return if (tail) box.copy(descent = 0.22 * sizePx) else box
+        }
+    }
+
+    private val tails = FieldFixtures.engine(BoxRowsMetrics(Tails))
+
+    private fun heart(name: String, main: String, average: String = "136") =
+        valueBar(ZoneKind.HR, text(main), average(ZoneKind.HR, average))
+            .copy(name = FieldName(name, emptyList()))
+
+    private fun headers(): List<FieldStyle> = Line.entries.flatMap { line ->
+        SecondaryFont.entries.flatMap { font ->
+            (-3..3).flatMap { size ->
+                (0..3).flatMap { main ->
+                    listOf(0, 3).map { second ->
+                        baselineStyle.copy(
+                            layout = Layout.HEADER, line = line, zoneBar = true,
+                            secondaryFont = font, secondarySize = size, mainBold = main,
+                            secondBold = second,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * The tail of a name takes room from the main over it, and under a second value that is too
+     * much for the rider's size: the average gets smaller, and neither it nor the bar is lost.
+     */
+    @Test
+    fun aNameWithATailCostsNoAverageAndNoBar() {
+        var smaller = 0
+        for (key in KEYS) for (style in headers()) for (name in listOf("TĘTNO", "HERZFREQUENZ")) {
+            val spec = FieldSpec(tails.cell(key), heart(name, "142"), style, FieldEnv(false))
+            val plan = tails.plan(spec)
+            val at = "$key $name $style"
+            assertEquals(at, "136", plan.fit.secondText)
+            assertNotNull(at, ZoneBars.box(plan))
+            if (plan.fit.stepDown > 0) smaller++
+        }
+        assertTrue("no average got smaller", smaller > 0)
+    }
+
+    /** The bar stands still while the pulse passes 10 and 100, whatever the name and the font. */
+    @Test
+    fun aNameWithATailMovesNoBar() {
+        for (key in KEYS) for (style in headers()) {
+            for (name in listOf("HR", "TĘTNO", "HERZFREQUENZ")) {
+                val boxes = listOf("0", "8", "58", "111", "142", "188").map { main ->
+                    val content = heart(name, main)
+                    ZoneBars.box(
+                        tails.plan(FieldSpec(tails.cell(key), content, style, FieldEnv(false))),
+                    )
+                }
+                assertEquals("$key $name $style: $boxes", 1, boxes.distinct().size)
+            }
+        }
+    }
+
+    /** A Blend of the same two values has no bar to lose: its fit is its own, on one engine too. */
+    @Test
+    fun aPairWithoutABarIsFittedAsBefore() {
+        for (key in KEYS) for (style in headers()) {
+            val field = heart("TĘTNO", "142")
+            fun plan(engine: FieldEngine, content: FieldContent) =
+                engine.plan(FieldSpec(engine.cell(key), content, style, FieldEnv(false)))
+            val alone = plan(FieldFixtures.engine(BoxRowsMetrics(Tails)), field.copy(bar = null))
+            plan(tails, field)
+            assertEquals("$key $style", alone, plan(tails, field.copy(bar = null)))
+        }
+    }
+
     /** At half width words have a chip or "--" beside them, as without the bar, or nothing. */
     @Test
     fun wordsAtHalfWidthHaveNoBarOfASecondSize() {

@@ -18,7 +18,7 @@ import com.alex.karoo.doppio.app.core.i18n.gen.StringsUkMechanic
 import com.alex.karoo.doppio.app.core.model.Lang
 
 /**
- * The two voices of one language: the texts of the Italian [cafe], Doppio's own, and the
+ * The two voices of one language: the barista's in [cafe], Doppio's own, and the
  * [mechanic]'s, the same ids in plain words (KE-189).
  */
 data class Voices(val cafe: Strings, val mechanic: Strings)

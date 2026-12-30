@@ -71,7 +71,7 @@ class NightScreenTest {
             val card = open.cards().first()
             assertEquals(listOf("When no ride is active"), card.label)
             val strip = open.elements.filterIsInstance<Segmented>().single()
-            assertEquals(listOf("After sunset", "Always light", "Always dark"), strip.options)
+            assertEquals(listOf("Dark at night", "Always light", "Always dark"), strip.options)
             assertEquals("after sunset for a new rider", 0, strip.selected)
             assertEquals(NightGeometry.strip(card.rect, 1), strip.rect)
             assertTrue(strip.rect.y + strip.rect.h < card.rect.y + card.rect.h)

@@ -443,6 +443,14 @@ object StringsEn : Strings {
                 "themselves. New: heart rate, power and Trio. See all updates",
             "release_1_1_0_tag" to "• Mechanic notes",
             "release_1_1_0_tagline" to "Mechanic notes",
+            "release_1_1_1_card_label" to "Version {0}. Bug fixes and text changes. All zone " +
+                "settings from the start. See all updates",
+            "release_1_1_1_card_label_new" to "Version {0}, new. Bug fixes and text changes. All " +
+                "zone settings from the start. See all updates",
+            "release_1_1_1_item_1" to "Bug fixes and text changes",
+            "release_1_1_1_item_2" to "All zone settings from the start",
+            "release_1_1_1_tag" to "• Extra bolts",
+            "release_1_1_1_tagline" to "Extra bolts after assembly",
             "ride_time" to "Ride time",
             "row_house_blend" to "House blend",
             "row_house_trio" to "House blend",
@@ -463,8 +471,6 @@ object StringsEn : Strings {
             "said_trios_poured" to "Poured {0} into this Trio.",
             "said_unavailable_in_field" to "{0} is unavailable: {1} is already on the field.",
             "said_unavailable_other_value" to "{0} is unavailable: it is already the other value.",
-            "said_zone_tint_unavailable" to "Only with Shades or One colour, and Highlight on " +
-                "Main.",
             "same_for_all" to "Same for all",
             "save_shared_style" to "Save as default style",
             "second_value" to "Second value",
@@ -520,8 +526,6 @@ object StringsEn : Strings {
             "setup_size_desc" to "Keep every main value one size, or fill each field to the brim.",
             "setup_size_heading" to "One size for all?",
             "setup_zones_desc" to "Paint your heart-rate and power zones.",
-            "setup_zones_example_label" to "Example fields: heart rate 152 in zone 3 of 5, power " +
-                "312 in zone 5 of 7",
             "setup_zones_heading" to "How strong do you like it?",
             "shades" to "Shades",
             "shorten" to "Shorten",
@@ -559,7 +563,6 @@ object StringsEn : Strings {
             "state_on" to "on",
             "state_selected" to "selected",
             "state_shown_alone" to "shown alone; press to show all",
-            "state_unavailable" to "unavailable",
             "state_unavailable_english" to "unavailable while the language is English",
             "state_unavailable_in_field" to "unavailable, already on the field: {0}",
             "state_unavailable_other_value" to "unavailable, used as the other value",

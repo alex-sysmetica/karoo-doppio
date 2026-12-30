@@ -44,8 +44,8 @@ import kotlin.math.max
  * a bar whose zones have colours of their own. What comes and goes with a pick is under it, so that
  * the cards a finger is on stay where they are.
  *
- * The page about zones after an update has the section of all Blends too, [onGrey] `false`: on
- * white, and without its title, as the page has one (KE-214).
+ * The page about zones, after an update and in the setup, has the section of all Blends too,
+ * [onGrey] `false`: on white, and without its title, as the page has one (KE-214, KE-237).
  */
 internal fun zoneSettings(
     col: Column<BuildCtx>,
@@ -202,7 +202,7 @@ private fun zoneField(ctx: BuildCtx): (StylePatch) -> FieldShot =
 
 /**
  * The bar of the seven power zones as large as the page is wide, on a ride through them all while
- * examples may move, under its label: the page about zones after an update starts with it (KE-214).
+ * examples may move, under its label: the page about zones starts with it (KE-214).
  */
 internal fun largeZoneBar(col: Column<BuildCtx>, ctx: BuildCtx, gapAfter: Int) {
     val (kind, of) = ZONE_ROWS.last()
@@ -303,8 +303,8 @@ private fun barRow(
     bars = shown.map { Samples.bar(ctx, kind, it, of, Dims.COL_W, ZoneRows.BAR_H) },
 )
 
-/** The choices of Zone look with their words, here and in the setup: the default first. */
-internal val ZONE_LOOKS = listOf(
+/** The choices of Zone look with their words: the default first. */
+private val ZONE_LOOKS = listOf(
     ZoneLook.BAR to StringIds.ZONE_LOOK_BAR,
     ZoneLook.TEXT to StringIds.ZONE_LOOK_TEXT,
     ZoneLook.TENTHS to StringIds.ZONE_LOOK_TENTHS,

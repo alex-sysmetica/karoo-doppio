@@ -433,6 +433,14 @@ object StringsDe : Strings {
                 "wechseln. Neu: Herzfrequenz, Leistung, Trio. Alle Updates ansehen",
             "release_1_1_0_tag" to "• Mechanic notes",
             "release_1_1_0_tagline" to "Mechanic notes",
+            "release_1_1_1_card_label" to "Version {0}. Fehler behoben, Texte verbessert. " +
+                "Zonenoptionen von Anfang an. Alle Updates ansehen",
+            "release_1_1_1_card_label_new" to "Version {0}, neu. Fehler behoben, Texte " +
+                "verbessert. Zonenoptionen von Anfang an. Alle Updates ansehen",
+            "release_1_1_1_item_1" to "Fehler behoben, Texte verbessert",
+            "release_1_1_1_item_2" to "Zonenoptionen von Anfang an",
+            "release_1_1_1_tag" to "• Extra bolts",
+            "release_1_1_1_tagline" to "Extra bolts after assembly",
             "ride_time" to "Fahrzeit",
             "row_house_blend" to "Haus-Blend",
             "row_house_trio" to "Haus-Blend",
@@ -453,8 +461,6 @@ object StringsDe : Strings {
             "said_trios_poured" to "{0} in dieses Trio eingeschenkt.",
             "said_unavailable_in_field" to "{0} ist nicht verfügbar. Schon im Feld: {1}.",
             "said_unavailable_other_value" to "{0} ist nicht verfügbar: schon der andere Wert.",
-            "said_zone_tint_unavailable" to "Nur mit „Farbtöne“ oder „Eine Farbe“ und " +
-                "Hervorhebung auf „Hauptwert“.",
             "same_for_all" to "Für alle gleich",
             "save_shared_style" to "Als Standardstil speichern",
             "second_value" to "Zweiter Wert",
@@ -511,8 +517,6 @@ object StringsDe : Strings {
             "setup_size_desc" to "Alle Hauptwerte gleich groß oder jedes Feld randvoll.",
             "setup_size_heading" to "Eine Größe für alle?",
             "setup_zones_desc" to "Färbe deine HF- und Leistungszonen.",
-            "setup_zones_example_label" to "Beispielfelder: Herzfrequenz 152 in Zone 3 von 5, " +
-                "Leistung 312 in Zone 5 von 7",
             "setup_zones_heading" to "Wie stark magst du ihn?",
             "shades" to "Farbtöne",
             "shorten" to "Kürzen",
@@ -551,7 +555,6 @@ object StringsDe : Strings {
             "state_on" to "an",
             "state_selected" to "ausgewählt",
             "state_shown_alone" to "allein angezeigt; drücken, um alle zu zeigen",
-            "state_unavailable" to "nicht verfügbar",
             "state_unavailable_english" to "nicht verfügbar, solange die Sprache Englisch ist",
             "state_unavailable_in_field" to "nicht verfügbar, schon im Feld: {0}",
             "state_unavailable_other_value" to "nicht verfügbar, schon der andere Wert",

@@ -130,16 +130,15 @@ class DoppioBlocksTest {
     }
 
     /**
-     * Every example pair: `pv` of the setup's `tint`, Long names, Zones and the second value's
-     * page, and the two rows of `intro3`. A setup page's pair sits where the block puts it by
+     * Every example pair: `pv` of the setup's `tint`, Long names and the second value's page, and
+     * the two rows of `intro3`. A setup page's pair sits where the block puts it by
      * default, moved down by the line under the heading as the frame grows it; the fields and the
      * spoken text come from the line.
      */
     @Test
     fun examplePairGivesThePairsOfTheSetupAndIntro3() {
         val screens = arrayOf(
-            ScreenId.TINT, ScreenId.SETUP2, ScreenId.SETUP_ZONES, ScreenId.SETUP_FONT,
-            ScreenId.INTRO3,
+            ScreenId.TINT, ScreenId.SETUP2, ScreenId.SETUP_FONT, ScreenId.INTRO3,
         )
         compareAll("examplePair", linesOf(*screens)) { line ->
             val ctx = line.ctx()
@@ -197,15 +196,12 @@ class DoppioBlocksTest {
     }
 
     /**
-     * Every switch row: with the toggle's word on Settings, Accessibility and Debug, without it on
-     * the setup's Zones (KE-105), greyed where the line greys it. The title and the line come from
-     * the line's row, ● from the line's stop.
+     * Every switch row, on Settings, Accessibility and Debug, greyed where the line greys it. The
+     * title and the line come from the line's row, ● from the line's stop.
      */
     @Test
     fun switchItemGivesTheSwitchRows() {
-        val screens = arrayOf(
-            ScreenId.SETTINGS, ScreenId.ACCESSIBILITY, ScreenId.DEBUG, ScreenId.SETUP_ZONES,
-        )
+        val screens = arrayOf(ScreenId.SETTINGS, ScreenId.ACCESSIBILITY, ScreenId.DEBUG)
         compareAll("switchItem", linesOf(*screens)) { line ->
             val ctx = line.ctx()
             val replayed = Replayed(line, ctx)

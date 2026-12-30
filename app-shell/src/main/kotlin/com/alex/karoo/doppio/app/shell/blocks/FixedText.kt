@@ -20,7 +20,7 @@ import kotlin.math.max
 // The texts the pages place in the boxes the design draws for them, and the setup pages' heading
 // and the line under it. The heading keeps its box; the line grows with its lines
 // (`Column.growBody`). Each puts one text, so it extends the column as `Column.put` does; a block
-// that lays out several elements takes the column first (`switchRow`, `swatchGrid`).
+// that lays out several elements takes the column first (`swatchGrid`).
 
 /**
  * Adds a text in [style] in the box [rect] the design draws for it, split at the box's width by
@@ -68,7 +68,7 @@ fun Column<BuildCtx>.grownText(id: String, text: String, rect: RectPx): Double {
  * where the dots of a setup page are, and as they are it stays there while the page scrolls.
  */
 fun Column<BuildCtx>.newInEyebrow() {
-    val version = if (ctx.updating) UpdatePages.VERSION else ctx.env.versionName
+    val version = if (ctx.updating) UpdatePages.shown else ctx.env.versionName
     val text = ctx.t.format(StringIds.VOICE_NEW, version)
     val lines = Lines.split(text, TextStyle.EYEBROW, EYEBROW.w, ui.measure)
     put(

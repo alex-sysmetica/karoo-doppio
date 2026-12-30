@@ -6,7 +6,6 @@ import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.LongNames
-import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.model.FieldConfig
@@ -16,24 +15,20 @@ import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.FieldOptionCard
-import com.alex.karoo.doppio.app.shell.FieldPair
 import com.alex.karoo.doppio.app.shell.FieldProbe
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.ZoneRows
-import com.alex.karoo.doppio.app.shell.blocks.NEXT
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
 import com.alex.karoo.doppio.app.shell.record.RecordCtx
 import com.alex.karoo.doppio.app.shell.record.RecordPlan
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.ScreenFrame
-import com.alex.karoo.doppio.ui.Segmented
 import com.alex.karoo.doppio.ui.Text
 import com.alex.karoo.doppio.ui.TextFamily
 import com.alex.karoo.doppio.ui.TextMeasure
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.ViewState
-import com.alex.karoo.doppio.ui.kit.Dims
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -191,59 +186,17 @@ class ZoneLookPagesTest {
 
     // The setup.
 
-    /** A new look is stored and keeps the ring; the one picked already goes on to Next. */
+    /** Zone look is asked as on Style (KE-237): one stop with three cards, the bar first. */
     @Test
     fun theSetupAsksForTheLook() {
         val editor = editor()
-        fun strip() = build(editor, setup).elements.single { it.id.id == "seg-zl" } as Segmented
-        assertEquals(listOf("Zone bar", "Text", "Tenths"), strip().options)
-        assertEquals("a new rider starts with the bar", 0, strip().selected)
-        assertEquals(Outcome(focus = NEXT), press(editor, setup, "zl-0"))
+        assertEquals("zl", (build(editor, setup).settings() - "skip").first())
         assertNull(press(editor, setup, "zl-2"))
         assertEquals(StyleSettings(zoneLook = ZoneLook.TENTHS), editor.ui.style)
-        assertEquals(2, strip().selected)
-        assertEquals(Outcome(focus = NEXT), press(editor, setup, "zl-2"))
-        val order = build(editor, setup).stops.map { it.id.id }
-        assertTrue("$order", order.indexOf("zc-2") + 1 == order.indexOf("zl-0"))
-        assertTrue("$order", order.indexOf("zl-2") + 1 == order.indexOf("sZt"))
-    }
-
-    /**
-     * Both examples show the look picked, still and in every frame of their climb. Each frame
-     * stands at a place of its own in its zone, so the bar fills as it goes (KE-206).
-     */
-    @Test
-    fun theSetupsExamplesClimbInTheLookPicked() {
-        for (look in ZoneLook.entries) {
-            val pair = build(editor(look), setup).elements.filterIsInstance<FieldPair>().single()
-            val loop = checkNotNull(pair.loop)
-            val (hr, power) = when (look) {
-                ZoneLook.TEXT -> "1 2 3 4 5" to "1 2 3 4 5 6 7"
-                else -> "1.8 2.2 3.5 4.1 5.1" to "1.8 2.4 3.1 4.0 5.5 6.2 7.2"
-            }
-            assertEquals("$look", hr.split(" "), loop.a.map { it.zone() })
-            assertEquals("$look", power.split(" "), loop.b.map { it.zone() })
-            val shots = loop.a + loop.b + pair.a + pair.b
-            assertEquals(setOf(look == ZoneLook.BAR), shots.map { it.style.zoneBar }.toSet())
-            assertEquals("HR", pair.a.values.name.full)
-            assertEquals(setOf("3S POWER"), (loop.b + pair.b).map { it.values.name.full }.toSet())
-            // The still frame is one of the climb.
-            assertTrue(pair.a.values in loop.a.map { it.values })
-            assertTrue(pair.b.values in loop.b.map { it.values })
-        }
-    }
-
-    /**
-     * The page ends above the pills in every language and both voices: with two strips it has 13 px
-     * to spare, less than one more line. `ZonesScreenTest` checks the recorded widths.
-     */
-    @Test
-    fun theSetupPageFitsInEveryLanguageAndVoice() {
-        for (lang in RecordPlan.LANGS) for (mechanic in listOf(false, true)) {
-            val app = fresh.app.copy(mechanicTexts = mechanic)
-            val frame = build(FakeEditor(fresh.copy(app = app)), setup, lang.value)
-            assertFits("${lang.value}, mechanic $mechanic", frame)
-        }
+        assertEquals(
+            build(editor, style).settings().filter { it.startsWith("z") || it in OF_ZONES },
+            build(editor, setup).settings().filter { it.startsWith("z") || it in OF_ZONES },
+        )
     }
 
     /** About as wide as Plex Sans: a bit under half its size a letter, less in the narrow face. */
@@ -277,17 +230,5 @@ class ZoneLookPagesTest {
     companion object {
         /** The settings of the zones whose keys do not start with a z. */
         val OF_ZONES = listOf("lz", "ab", "bc")
-
-        /** `setupZones` ends above the pills, does not scroll, and has both names on one line. */
-        internal fun assertFits(where: String, frame: ScreenFrame<BuildCtx>) {
-            val last = frame.elements.filter { !it.fixed }.maxBy { it.rect.y + it.rect.h }
-            val end = last.rect.y + last.rect.h
-            assertTrue("$where: ${last.id.id} ends at $end", end <= Dims.BOTTOM)
-            assertEquals(where, Dims.SCREEN_H, frame.contentHeight)
-            for (id in listOf("l-zc", "l-zl")) {
-                val name = frame.elements.single { it.id.id == id } as Text
-                assertEquals("$where: ${name.lines}", 1, name.lines.size)
-            }
-        }
     }
 }

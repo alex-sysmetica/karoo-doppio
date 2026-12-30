@@ -72,17 +72,24 @@ import com.alex.karoo.doppio.ui.kit.Speak
  */
 object NewZonesScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> = newFieldPage(
-        ctx, StringIds.ZONES_NEW_HEADING, StringIds.ZONES_NEW_BODY, skip = false, start = FIRST,
-    ) {
-        largeZoneBar(this, ctx, gapAfter = UNDER_BAR)
-        zoneSettings(this, ctx, reach = null, onGrey = false)
-        note("note", ctx.t[StringIds.ZONES_NEW_NOTE])
-    }
-
-    /** Zone look: from here ▼ goes down the page with every setting's name in sight. */
-    private val FIRST = StopId("zl")
-    private const val UNDER_BAR = 26
+        ctx, StringIds.ZONES_NEW_HEADING, StringIds.ZONES_NEW_BODY, skip = false,
+        start = FIRST_ZONE_SETTING,
+    ) { zonePage(ctx) }
 }
+
+/**
+ * What the page about zones holds under its own top, after an update and in the setup
+ * ([ZonesScreen]): the zone bar, every setting of the zones, and where they are later.
+ */
+internal fun Column<BuildCtx>.zonePage(ctx: BuildCtx) {
+    largeZoneBar(this, ctx, gapAfter = UNDER_ZONE_BAR)
+    zoneSettings(this, ctx, reach = null, onGrey = false)
+    note("note", ctx.t[StringIds.ZONES_NEW_NOTE])
+}
+
+/** Zone look: from here ▼ goes down the page with every setting's name in sight. */
+internal val FIRST_ZONE_SETTING = StopId("zl")
+private const val UNDER_ZONE_BAR = 26
 
 /**
  * The screen `switchNew`: values that switch by themselves (KE-184). Two pairs of fields with the

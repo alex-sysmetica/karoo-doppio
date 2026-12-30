@@ -28,8 +28,6 @@ import com.alex.karoo.doppio.app.shell.harness.ctx
 import com.alex.karoo.doppio.ui.Dots
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.RectPx
-import com.alex.karoo.doppio.ui.Row
-import com.alex.karoo.doppio.ui.RowKind
 import com.alex.karoo.doppio.ui.Segmented
 import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.StopId
@@ -389,28 +387,6 @@ class SetupFlowTest {
     /** The main value's text of [this] shot. */
     private fun FieldShot.main(): String =
         ((content as FieldContent.Values).main as MainText.Text).text
-
-    /**
-     * Zones builds its two strips as the bold strips (KE-105): the box 12 px from the screen's
-     * edges, its name 12 px in from the box; its switches show no On / Off word; and the page ends
-     * above the pills.
-     */
-    @Test
-    fun zonesStripsStand12PxFromTheEdgesAndItsSwitchesHaveNoWord() {
-        val (frame, _) = frame(ScreenId.SETUP_ZONES, BASELINE)
-        for (key in listOf("zc", "zl")) {
-            val strip = frame.elements.single { it.id == ElementId("seg-$key") }
-            assertEquals(RectPx(12.0, strip.rect.y, 456.0, strip.rect.h), strip.rect)
-            val name = frame.elements.single { it.id == ElementId("l-$key") }
-            assertEquals(24.0, name.rect.x, 0.0)
-            assertEquals(strip.rect.y - 6, name.rect.y + name.rect.h, 0.0)
-        }
-        val switches = frame.elements.filterIsInstance<Row>().filter { it.kind == RowKind.SWITCH }
-        assertTrue(switches.isNotEmpty())
-        assertTrue(switches.all { it.toggleWord.isNullOrEmpty() })
-        val bottom = frame.elements.filter { !it.fixed }.maxOf { it.rect.y + it.rect.h }
-        assertTrue("ends at $bottom", bottom <= Dims.BOTTOM)
-    }
 
     /**
      * Bold main value and Bold second value in the style of the example pair's fields, a's then

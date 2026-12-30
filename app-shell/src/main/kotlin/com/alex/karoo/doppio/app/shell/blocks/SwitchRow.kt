@@ -70,21 +70,5 @@ fun switchItem(
     )
 }
 
-/**
- * A setup page's switch row ([switchItem]) at the column's y. The column moves down by the row.
- */
-fun switchRow(
-    col: Column<BuildCtx>,
-    id: String,
-    title: String,
-    help: String,
-    on: Boolean,
-    unavailable: String? = null,
-    press: (BuildCtx) -> Unit,
-) {
-    val item = switchItem(col.ctx, id, title, help, on, unavailable, press)
-    rowList(col, listOf(item), gap = 0, toggleWords = false)
-}
-
 /** The title and line of a switch row: `480 − 2 × 24` less the toggle (66) and a gap of 16. */
 private const val TEXT_W = 350.0

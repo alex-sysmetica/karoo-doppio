@@ -47,7 +47,7 @@ object UpdateScreen : Screen<BuildCtx> {
         y = PICTURE.y + PICTURE.h + UNDER_PICTURE
         val heading = ctx.t[StringIds.UPDATE_HEADING]
         line(ctx, "h", heading, TextStyle.H2, spoken = Speak.heading(heading))
-        val notes = ctx.t.format(StringIds.UPDATE_NOTES, UpdatePages.VERSION)
+        val notes = ctx.t.format(StringIds.UPDATE_NOTES, UpdatePages.shown)
         line(ctx, "notes", notes, TextStyle.LEAD, accent = true)
         y += OVER_LIST
         tickList(ctx, "li", ITEMS.map { ctx.t[it] })

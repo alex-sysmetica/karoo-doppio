@@ -70,6 +70,31 @@ class BoxHeightsTest {
     }
 
     /**
+     * On every screen, in every recorded state, language and voice, on the recorded widths: a text
+     * that keeps the box the design draws for it, such as a heading, holds no more lines than the
+     * box has room for. What is under it does not move, so one line more would lie over it
+     * (KE-237).
+     */
+    @Test
+    fun noTextIsLongerThanItsFixedBoxInAnyLanguage() {
+        val grow = setOf(TextStyle.BODY, TextStyle.SMALL)
+        val wrong = mutableSetOf<String>()
+        var checked = 0
+        ScreenFixtures.lines().forEach { line ->
+            Screens.screen(line.route).build(line.ctx()).elements.filterIsInstance<Text>()
+                .filter { it.style !in grow && it.lines.size > 1 || it.style == TextStyle.H2 }
+                .forEach { text ->
+                    checked++
+                    if (text.lines.size * text.style.pitchPx > text.rect.h + 1) {
+                        wrong += "${line.where}: ${text.lines} in ${text.rect.h} px"
+                    }
+                }
+        }
+        assertTrue("no heading was checked", checked > 0)
+        assertEquals("texts over what is under them", emptySet<String>(), wrong)
+    }
+
+    /**
      * On every screen, in every English state, at [WIDTHS] px a character: a body or small text
      * that scrolls holds its lines at its own pitch, and a setting's name is as high as its lines.
      */
@@ -165,7 +190,6 @@ class BoxHeightsTest {
             ScreenId.LANG to 72,
             ScreenId.LANG_SET to 72,
             ScreenId.SETUP2 to 108,
-            ScreenId.SETUP_ZONES to null,
         )
     }
 }

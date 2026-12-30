@@ -266,7 +266,7 @@ object StringsPl : Strings {
                 "Weź blend firmowy albo zaparz własny.",
             "intro2_example_your_own_label" to "Przykład: własny blend, pusta filiżanka",
             "intro2_footer" to "Blendy nalejesz później: Start › Pola.",
-            "intro2_heading" to "Blend firmowy albo własny",
+            "intro2_heading" to "Blend firmowy lub własny",
             "intro2_house_blend_sub" to "Para dobrana dla ciebie",
             "intro2_your_own_sub" to "Wybierasz obie wartości",
             "intro3_body" to "Tylko jedna wartość? Nalej solo: ten sam styl, czcionka i kolor co " +
@@ -430,6 +430,14 @@ object StringsPl : Strings {
                 "Nowe: tętno, moc i Trio. Zobacz wszystkie wersje",
             "release_1_1_0_tag" to "• Mechanic notes",
             "release_1_1_0_tagline" to "Mechanic notes",
+            "release_1_1_1_card_label" to "Wersja {0}. Poprawione błędy i teksty. Wszystkie " +
+                "opcje stref od startu. Zobacz wszystkie wersje",
+            "release_1_1_1_card_label_new" to "Wersja {0}, nowa. Poprawione błędy i teksty. " +
+                "Wszystkie opcje stref od startu. Zobacz wszystkie wersje",
+            "release_1_1_1_item_1" to "Poprawione błędy i teksty",
+            "release_1_1_1_item_2" to "Wszystkie opcje stref od startu",
+            "release_1_1_1_tag" to "• Extra bolts",
+            "release_1_1_1_tagline" to "Extra bolts after assembly",
             "ride_time" to "Czas jazdy",
             "row_house_blend" to "Blend firmowy",
             "row_house_trio" to "Blend firmowy",
@@ -450,8 +458,6 @@ object StringsPl : Strings {
             "said_trios_poured" to "To Trio: nalano {0}.",
             "said_unavailable_in_field" to "{0}: niedostępne, w polu już jest {1}.",
             "said_unavailable_other_value" to "{0}: niedostępne, już jest w tym polu.",
-            "said_zone_tint_unavailable" to "Tylko z Odcieniami lub Jednym kolorem i " +
-                "Wyróżnieniem na Głównej.",
             "same_for_all" to "Wspólny",
             "save_shared_style" to "Zapisz jako styl domyślny",
             "second_value" to "Druga wartość",
@@ -508,8 +514,6 @@ object StringsPl : Strings {
                 "brzegi.",
             "setup_size_heading" to "Jeden wspólny rozmiar?",
             "setup_zones_desc" to "Pomaluj strefy tętna i mocy.",
-            "setup_zones_example_label" to "Przykładowe pola: tętno 152 w strefie 3 z 5, moc 312 " +
-                "w strefie 5 z 7",
             "setup_zones_heading" to "Jak mocną lubisz?",
             "shades" to "Odcienie",
             "shorten" to "Skracaj",
@@ -548,7 +552,6 @@ object StringsPl : Strings {
             "state_on" to "włączone",
             "state_selected" to "wybrano",
             "state_shown_alone" to "tylko ta; naciśnij, by pokazać wszystkie",
-            "state_unavailable" to "niedostępne",
             "state_unavailable_english" to "niedostępne, gdy język to angielski",
             "state_unavailable_in_field" to "niedostępne, już w polu: {0}",
             "state_unavailable_other_value" to "niedostępne, już jest w tym polu",

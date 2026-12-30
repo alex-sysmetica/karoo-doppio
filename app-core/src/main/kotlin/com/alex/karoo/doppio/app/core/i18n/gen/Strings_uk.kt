@@ -430,6 +430,14 @@ object StringsUk : Strings {
                 "пульс, потужність і тріо. Усі оновлення",
             "release_1_1_0_tag" to "• Mechanic notes",
             "release_1_1_0_tagline" to "Mechanic notes",
+            "release_1_1_1_card_label" to "Версія {0}. Виправлено помилки й тексти. Налаштування " +
+                "зон одразу. Усі оновлення",
+            "release_1_1_1_card_label_new" to "Версія {0}, нова. Виправлено помилки й тексти. " +
+                "Налаштування зон одразу. Усі оновлення",
+            "release_1_1_1_item_1" to "Виправлено помилки й тексти",
+            "release_1_1_1_item_2" to "Налаштування зон одразу",
+            "release_1_1_1_tag" to "• Extra bolts",
+            "release_1_1_1_tagline" to "Extra bolts after assembly",
             "ride_time" to "Час заїзду",
             "row_house_blend" to "Фірмовий бленд",
             "row_house_trio" to "Фірмовий бленд",
@@ -450,8 +458,6 @@ object StringsUk : Strings {
             "said_trios_poured" to "Це тріо: налито «{0}».",
             "said_unavailable_in_field" to "{0}: недоступно, на полі вже є {1}.",
             "said_unavailable_other_value" to "{0}: недоступно, це вже інше значення.",
-            "said_zone_tint_unavailable" to "Лише з Відтінками чи Одним кольором і Виділенням на " +
-                "Основному.",
             "same_for_all" to "Однаковий для всіх",
             "save_shared_style" to "Зберегти як типовий стиль",
             "second_value" to "Друге значення",
@@ -506,8 +512,6 @@ object StringsUk : Strings {
             "setup_size_desc" to "Усі основні одного розміру чи кожне поле по вінця.",
             "setup_size_heading" to "Один розмір на всіх?",
             "setup_zones_desc" to "Розфарбуй зони пульсу й потужності.",
-            "setup_zones_example_label" to "Приклади полів: пульс 152 у зоні 3 з 5, потужність " +
-                "312 у зоні 5 з 7",
             "setup_zones_heading" to "Наскільки міцну любиш?",
             "shades" to "Відтінки",
             "shorten" to "Скорочувати",
@@ -545,7 +549,6 @@ object StringsUk : Strings {
             "state_on" to "увімкнено",
             "state_selected" to "вибрано",
             "state_shown_alone" to "показано окремо; натисни, щоб показати всі",
-            "state_unavailable" to "недоступно",
             "state_unavailable_english" to "недоступно, поки мова англійська",
             "state_unavailable_in_field" to "недоступно, уже на полі: {0}",
             "state_unavailable_other_value" to "недоступно, вже вибрано як інше значення",

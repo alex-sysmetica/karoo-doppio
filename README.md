@@ -311,6 +311,11 @@ That page is always there: open Apps, then Extensions, and tap Doppio. Not your 
 
 ## 🆕 What's new
 
+### 1.1.1 • Extra bolts after assembly
+
+- **Zones in the setup.** The first setup now has all the zone settings, with the large zone bar to try them on.
+- **The introduction in Polish.** On the second page, the title no longer covers the text below it.
+
 ### 1.1.0 • Mechanic notes
 
 - **Twenty fields.** Fifteen blends instead of ten, and five specialty fields. Each of those can be Heart rate, Power or a Trio.

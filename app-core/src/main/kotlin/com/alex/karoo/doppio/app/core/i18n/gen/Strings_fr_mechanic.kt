@@ -58,6 +58,10 @@ object StringsFrMechanic : Strings {
             "baseline_second_in_colour" to "Baseline, 2e valeur en couleur",
             "battery" to "Batterie",
             "battery_left" to "Autonomie",
+            "bell_new_body" to "Trois notes montantes remplacent les deux bips courts de la 1.0.0.",
+            "bell_new_heading" to "Une meilleure sonnette",
+            "bell_new_line" to "Huit niveaux de volume au choix",
+            "bell_new_note" to "Ouvre un champ, puis Au toucher.",
             "below_name" to "Sous le nom",
             "blend_n" to "Blend {0}",
             "blends_card_label" to "{0} avec {1}. {2}",
@@ -112,6 +116,11 @@ object StringsFrMechanic : Strings {
                 "vu, ou ce que tu aimerais.",
             "contrib_step_2" to "Un correctif\u00A0? Envoie une pull request vers main.",
             "control_center" to "Control Center",
+            "custom_new_body" to "Tous tes champs ont le même style. Maintenant, chacun peut " +
+                "avoir le sien.",
+            "custom_new_heading" to "Un style pour un champ",
+            "custom_new_note" to "Ouvre un champ, puis Style. La pastille signale les champs au " +
+                "style perso.",
             "custom_style" to "Style perso",
             "delete" to "Supprimer",
             "delete_field" to "Supprimer le champ",
@@ -528,11 +537,11 @@ object StringsFrMechanic : Strings {
             "special_zone_sub" to "Avec sa moyenne et tes zones",
             "special_zone_values" to "Moyenne, zones",
             "specials_intro" to "Les cinq sont à toi. Le Karoo les appelle Specialty 1 à 5.",
-            "specialty_cup" to "Vide",
             "specials_new_body" to "Cinq nouveaux champs, plus complets qu’un Blend. Et il y a " +
                 "maintenant quinze champs Blend au lieu de dix.",
             "specials_new_heading" to "Champs spéciaux",
             "specials_new_note" to "À configurer dans Accueil\u00A0›\u00A0Champs\u00A0spéciaux.",
+            "specialty_cup" to "Vide",
             "specialty_fields" to "Champs spéciaux",
             "specialty_n" to "Specialty {0}",
             "speed" to "Vitesse",
@@ -605,6 +614,13 @@ object StringsFrMechanic : Strings {
             "tap_needs_ok" to "Il faut ton OK",
             "tap_needs_ok_help" to "Android a demandé ton OK, la réponse était " +
                 "«\u00A0Annuler\u00A0». Touche pour autoriser.",
+            "tap_new_body" to "Au toucher, un champ peut maintenant capturer ou filmer ta page " +
+                "de données.",
+            "tap_new_heading" to "Deux actions au toucher",
+            "tap_new_note" to "Ouvre un champ, puis Au toucher. Il faut ton OK au 1er toucher de " +
+                "la sortie.",
+            "tap_new_shot" to "Dans Pictures/Doppio",
+            "tap_new_video" to "60\u00A0s max, dans Movies/Doppio",
             "tap_none" to "Rien",
             "tap_open_blend" to "Ouvrir ce champ",
             "tap_open_fields" to "Ouvrir tous les champs",
@@ -679,9 +695,9 @@ object StringsFrMechanic : Strings {
             "update_item_fixes" to "Bugs corrigés, boulons resserrés",
             "update_item_settings" to "Un nouveau look des zones, une appli sombre, un nouveau " +
                 "ton et deux nouvelles langues",
-            "update_item_specials" to "Nouveaux champs spéciaux\u00A0: fréquence cardiaque, " +
-                "puissance et Trio",
-            "update_item_switch" to "Des champs qui basculent tout seuls",
+            "update_item_specials" to "Nouveaux champs spéciaux\u00A0: FC, puissance et Trio",
+            "update_item_switch" to "Des champs qui basculent seuls",
+            "update_item_tap" to "Nouvelle sonnette, captures d’écran et vidéos au toucher",
             "update_notes" to "{0} • Mechanic notes",
             "update_notices" to "Avis de mise à jour",
             "update_text" to "La version {0} est installée. Touche «\u00A0Voir\u00A0» pour la " +
@@ -719,27 +735,11 @@ object StringsFrMechanic : Strings {
             "zone_number_colour" to "Couleur des chiffres",
             "zone_tint" to "Teinte des zones",
             "zones" to "Zones",
-            "custom_new_heading" to "Un style pour un champ",
-            "custom_new_body" to "Tous tes champs ont le même style. Maintenant, chacun peut " +
-                "avoir le sien.",
-            "custom_new_note" to "Ouvre un champ, puis Style. La pastille signale les champs au " +
-                "style perso.",
-            "tap_new_heading" to "Deux actions au toucher",
-            "tap_new_body" to "Au toucher, un champ peut maintenant capturer ou filmer ta page " +
-                "de données.",
-            "tap_new_shot" to "Dans Pictures/Doppio",
-            "tap_new_video" to "60\u00A0s max, dans Movies/Doppio",
-            "tap_new_note" to "Ouvre un champ, puis Au toucher. Il faut ton OK au 1er toucher de " +
-                "la sortie.",
             "zones_new_body" to "Les zones précédentes sont pleines. La tienne se remplit " +
                 "jusqu’à la suivante.",
             "zones_new_heading" to "Nouvelle jauge des zones",
             "zones_new_note" to "Tu pourras tout modifier plus tard dans " +
                 "Accueil\u00A0›\u00A0Style.",
-            "bell_new_heading" to "Une meilleure sonnette",
-            "bell_new_body" to "Trois notes montantes remplacent les deux bips courts de la 1.0.0.",
-            "bell_new_line" to "Huit niveaux de volume au choix",
-            "bell_new_note" to "Ouvre un champ, puis Au toucher.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

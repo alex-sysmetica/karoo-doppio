@@ -117,7 +117,7 @@ class UpdatePagesTest {
         }
     }
 
-    /** A picture, the version with the release's name in the rider's colour, and four lines. */
+    /** A picture, the version with the release's name in the rider's colour, and five lines. */
     @Test
     fun theFirstPageSaysWhatIsNew() {
         val (frame, _) = page(ScreenId.UPDATE_NEW)
@@ -125,7 +125,7 @@ class UpdatePagesTest {
         assertEquals(listOf("1.1.0 • Mechanic notes"), notes.lines)
         assertTrue(notes.accent)
         val list = frame.elements.filterIsInstance<MarkText>()
-        assertEquals(4, list.size)
+        assertEquals(5, list.size)
         assertTrue(list.all { it.look == MarkLook.LIST && it.mark == MarkIds.TICK })
         assertTrue("the languages come last", list.last().lines.last().endsWith("languages"))
     }

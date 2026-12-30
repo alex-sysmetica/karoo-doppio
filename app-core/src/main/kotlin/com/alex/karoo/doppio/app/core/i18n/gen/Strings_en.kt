@@ -61,6 +61,10 @@ object StringsEn : Strings {
             "baseline_second_in_colour" to "Baseline, second in colour",
             "battery" to "Battery",
             "battery_left" to "Battery left",
+            "bell_new_body" to "In 1.0.0 it was two short beeps. Now it’s three notes going up.",
+            "bell_new_heading" to "Ring a bell with a tap",
+            "bell_new_line" to "Eight steps, from soft to loud",
+            "bell_new_note" to "Open a field, then On tap.",
             "below_name" to "Below name",
             "blend_n" to "Blend {0}",
             "blends_card_label" to "{0} with {1}. {2}",
@@ -114,6 +118,11 @@ object StringsEn : Strings {
                 "like.",
             "contrib_step_2" to "Got a fix? Send a pull request into main.",
             "control_center" to "Control Center",
+            "custom_new_body" to "All your fields share one style. Now any of them can have its " +
+                "own.",
+            "custom_new_heading" to "Let one field stand out",
+            "custom_new_note" to "Open a field, then Style. The tag shows which fields have " +
+                "their own.",
             "custom_style" to "Custom style",
             "delete" to "Delete",
             "delete_field" to "Delete field",
@@ -524,11 +533,11 @@ object StringsEn : Strings {
             "special_zone_sub" to "With its average and your zones",
             "special_zone_values" to "Average, zones",
             "specials_intro" to "All five are yours. Pick a field for each, and make it your own.",
-            "specialty_cup" to "Specialty cup",
             "specials_new_body" to "Five extra fields that do more than a blend. And there’s " +
                 "room for fifteen blends now, not ten.",
             "specials_new_heading" to "Today’s specials",
             "specials_new_note" to "Find them in Home\u00A0›\u00A0Specialty\u00A0fields.",
+            "specialty_cup" to "Specialty cup",
             "specialty_fields" to "Specialty fields",
             "specialty_n" to "Specialty {0}",
             "speed" to "Speed",
@@ -596,6 +605,13 @@ object StringsEn : Strings {
                 "screen.",
             "tap_needs_ok" to "Needs your OK",
             "tap_needs_ok_help" to "Android asked, the answer was Cancel. Tap to allow it.",
+            "tap_new_body" to "A tap on a field can now keep your ride page, as a picture or as " +
+                "a video.",
+            "tap_new_heading" to "Catch the moment",
+            "tap_new_note" to "Open a field, then On tap. The first tap of a ride asks for your " +
+                "OK.",
+            "tap_new_shot" to "In Pictures/Doppio",
+            "tap_new_video" to "Up to 60\u00A0s, in Movies/Doppio",
             "tap_none" to "None",
             "tap_open_blend" to "Open this field",
             "tap_open_fields" to "Open all fields",
@@ -669,6 +685,7 @@ object StringsEn : Strings {
                 "two new languages",
             "update_item_specials" to "New specialty fields: heart rate, power and Trio",
             "update_item_switch" to "Fields that switch by themselves",
+            "update_item_tap" to "A new bell, and screenshots and videos with a tap",
             "update_notes" to "{0} • Mechanic notes",
             "update_notices" to "Update notices",
             "update_text" to "Version {0} is installed. Tap View for the new one.",
@@ -705,26 +722,10 @@ object StringsEn : Strings {
             "zone_number_colour" to "Colour of numbers",
             "zone_tint" to "Zone tint",
             "zones" to "Zones",
-            "custom_new_heading" to "Let one field stand out",
-            "custom_new_body" to "All your fields share one style. Now any of them can have its " +
-                "own.",
-            "custom_new_note" to "Open a field, then Style. The tag shows which fields have " +
-                "their own.",
-            "tap_new_heading" to "Catch the moment",
-            "tap_new_body" to "A tap on a field can now keep your ride page, as a picture or as " +
-                "a video.",
-            "tap_new_shot" to "In Pictures/Doppio",
-            "tap_new_video" to "Up to 60\u00A0s, in Movies/Doppio",
-            "tap_new_note" to "Open a field, then On tap. The first tap of a ride asks for your " +
-                "OK.",
             "zones_new_body" to "The zones below yours are full, and yours fills up as you dig " +
                 "deeper.",
             "zones_new_heading" to "How far into your zone?",
             "zones_new_note" to "You can change all of it later in Home\u00A0›\u00A0Style.",
-            "bell_new_heading" to "Ring a bell with a tap",
-            "bell_new_body" to "In 1.0.0 it was two short beeps. Now it’s three notes going up.",
-            "bell_new_line" to "Eight steps, from soft to loud",
-            "bell_new_note" to "Open a field, then On tap.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

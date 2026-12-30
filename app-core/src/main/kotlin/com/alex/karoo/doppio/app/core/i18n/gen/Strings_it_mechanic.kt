@@ -58,6 +58,10 @@ object StringsItMechanic : Strings {
             "baseline_second_in_colour" to "Baseline, secondo colorato",
             "battery" to "Batteria",
             "battery_left" to "Autonomia",
+            "bell_new_body" to "Tre note ascendenti al posto dei due bip brevi della 1.0.0.",
+            "bell_new_heading" to "Un campanello migliore",
+            "bell_new_line" to "Otto livelli, da piano a forte",
+            "bell_new_note" to "Apri un campo, poi Al tocco.",
             "below_name" to "Sotto il nome",
             "blend_n" to "Blend {0}",
             "blends_card_label" to "{0} con {1}. {2}",
@@ -112,6 +116,11 @@ object StringsItMechanic : Strings {
                 "vorresti.",
             "contrib_step_2" to "Hai una correzione? Manda una pull request su main.",
             "control_center" to "Centro di controllo",
+            "custom_new_body" to "I tuoi campi seguono tutti lo stesso stile. Ora ognuno può " +
+                "avere il suo.",
+            "custom_new_heading" to "Stile per singolo campo",
+            "custom_new_note" to "Apri un campo, poi Stile. L’etichetta indica i campi con uno " +
+                "stile proprio.",
             "custom_style" to "Stile personalizzato",
             "delete" to "Elimina",
             "delete_field" to "Elimina campo",
@@ -527,11 +536,11 @@ object StringsItMechanic : Strings {
             "special_zone_values" to "Media, zone",
             "specials_intro" to "Puoi impostarli tutti e cinque. Il Karoo li chiama Specialty, " +
                 "da 1 a 5.",
-            "specialty_cup" to "Vuoto",
             "specials_new_body" to "Cinque nuovi campi, con più dati di un Blend. E i Blend ora " +
                 "sono quindici, non dieci.",
             "specials_new_heading" to "Campi speciali",
             "specials_new_note" to "Li imposti in Home\u00A0›\u00A0Campi\u00A0speciali.",
+            "specialty_cup" to "Vuoto",
             "specialty_fields" to "Campi speciali",
             "specialty_n" to "Specialty {0}",
             "speed" to "Velocità",
@@ -604,6 +613,13 @@ object StringsItMechanic : Strings {
             "tap_needs_ok" to "Serve il tuo OK",
             "tap_needs_ok_help" to "Android l’ha chiesto, ma la risposta è stata Annulla. Tocca " +
                 "qui per dare l’OK.",
+            "tap_new_body" to "Ora un tocco su un campo salva la pagina dati come screenshot o " +
+                "video.",
+            "tap_new_heading" to "Nuove azioni al tocco",
+            "tap_new_note" to "Apri un campo, poi Al tocco. Serve il tuo OK al primo tocco di " +
+                "ogni uscita.",
+            "tap_new_shot" to "In Pictures/Doppio",
+            "tap_new_video" to "Fino a 60\u00A0s, in Movies/Doppio",
             "tap_none" to "Nessuna",
             "tap_open_blend" to "Apri questo campo",
             "tap_open_fields" to "Apri tutti i campi",
@@ -678,6 +694,7 @@ object StringsItMechanic : Strings {
                 "parlare e due nuove lingue",
             "update_item_specials" to "Nuovi campi speciali: frequenza cardiaca, potenza e Trio",
             "update_item_switch" to "Campi che cambiano da soli",
+            "update_item_tap" to "Un nuovo campanello, screenshot e video con un tocco",
             "update_notes" to "{0} • Mechanic notes",
             "update_notices" to "Avvisi di aggiornamento",
             "update_text" to "È installata la versione {0}. Tocca Vedi per quella nuova.",
@@ -714,26 +731,10 @@ object StringsItMechanic : Strings {
             "zone_number_colour" to "Colore dei numeri",
             "zone_tint" to "Tinta delle zone",
             "zones" to "Zone",
-            "custom_new_heading" to "Stile per singolo campo",
-            "custom_new_body" to "I tuoi campi seguono tutti lo stesso stile. Ora ognuno può " +
-                "avere il suo.",
-            "custom_new_note" to "Apri un campo, poi Stile. L’etichetta indica i campi con uno " +
-                "stile proprio.",
-            "tap_new_heading" to "Nuove azioni al tocco",
-            "tap_new_body" to "Ora un tocco su un campo salva la pagina dati come screenshot o " +
-                "video.",
-            "tap_new_shot" to "In Pictures/Doppio",
-            "tap_new_video" to "Fino a 60\u00A0s, in Movies/Doppio",
-            "tap_new_note" to "Apri un campo, poi Al tocco. Serve il tuo OK al primo tocco di " +
-                "ogni uscita.",
             "zones_new_body" to "Le zone più basse sono piene. Più ti avvicini alla prossima, " +
                 "più la tua si riempie.",
             "zones_new_heading" to "Nuova barra delle zone",
             "zones_new_note" to "Dopo puoi cambiare tutto in Home\u00A0›\u00A0Stile.",
-            "bell_new_heading" to "Un campanello migliore",
-            "bell_new_body" to "Tre note ascendenti al posto dei due bip brevi della 1.0.0.",
-            "bell_new_line" to "Otto livelli, da piano a forte",
-            "bell_new_note" to "Apri un campo, poi Al tocco.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

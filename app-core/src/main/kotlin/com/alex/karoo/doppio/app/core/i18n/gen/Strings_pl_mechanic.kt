@@ -58,6 +58,11 @@ object StringsPlMechanic : Strings {
             "baseline_second_in_colour" to "W linii, druga w kolorze",
             "battery" to "Bateria",
             "battery_left" to "Czas baterii",
+            "bell_new_body" to "Trzy coraz wyższe nuty zamiast dwóch krótkich sygnałów z wersji " +
+                "1.0.0.",
+            "bell_new_heading" to "Lepszy dzwonek",
+            "bell_new_line" to "Osiem poziomów głośności",
+            "bell_new_note" to "Otwórz pole, potem Po dotknięciu.",
             "below_name" to "Pod nazwą",
             "blend_n" to "Blend {0}",
             "blends_card_label" to "{0} i {1}. {2}",
@@ -111,6 +116,11 @@ object StringsPlMechanic : Strings {
             "contrib_step_1" to "Błąd albo pomysł? Otwórz issue: co widzisz albo czego ci brakuje.",
             "contrib_step_2" to "Masz poprawkę? Wyślij pull request do main.",
             "control_center" to "Centrum sterowania",
+            "custom_new_body" to "Wszystkie twoje pola mają wspólny styl. Teraz każde może mieć " +
+                "własny.",
+            "custom_new_heading" to "Styl dla jednego pola",
+            "custom_new_note" to "Otwórz pole, potem Styl. Pola z własnym stylem poznasz po " +
+                "etykiecie.",
             "custom_style" to "Własny styl",
             "delete" to "Usuń",
             "delete_field" to "Usuń pole",
@@ -523,11 +533,11 @@ object StringsPlMechanic : Strings {
             "special_zone_values" to "Średnia, strefy",
             "specials_intro" to "Ustaw każde z pięciu po swojemu. Na liście pól Karoo to " +
                 "Specialty od 1 do 5.",
-            "specialty_cup" to "Puste",
             "specials_new_body" to "Pięć dodatkowych pól, które potrafią więcej niż Blend. A pól " +
                 "Blend jest teraz piętnaście, nie dziesięć.",
             "specials_new_heading" to "Pola specjalne",
             "specials_new_note" to "Ustawisz je tutaj: Start\u00A0›\u00A0Pola\u00A0specjalne.",
+            "specialty_cup" to "Puste",
             "specialty_fields" to "Pola specjalne",
             "specialty_n" to "Specialty {0}",
             "speed" to "Prędkość",
@@ -596,6 +606,13 @@ object StringsPlMechanic : Strings {
                 "zgodę na przechwytywanie ekranu.",
             "tap_needs_ok" to "Potrzebna zgoda",
             "tap_needs_ok_help" to "Android zapytał, a odpowiedź to Anuluj. Dotknij, aby zezwolić.",
+            "tap_new_body" to "Dotknięciem pola zrobisz teraz zrzut ekranu lub nagrasz wideo " +
+                "strony jazdy.",
+            "tap_new_heading" to "Dwa nowe działania",
+            "tap_new_note" to "Otwórz pole, potem Po dotknięciu. Karoo zapyta o zgodę raz na " +
+                "jazdę.",
+            "tap_new_shot" to "W folderze Pictures/Doppio",
+            "tap_new_video" to "Do 60\u00A0s, folder Movies/Doppio",
             "tap_none" to "Brak",
             "tap_open_blend" to "Otwórz to pole",
             "tap_open_fields" to "Otwórz wszystkie pola",
@@ -670,6 +687,7 @@ object StringsPlMechanic : Strings {
             "update_item_settings" to "Nowy wygląd stref, ciemny motyw, nowy ton i dwa nowe języki",
             "update_item_specials" to "Nowe pola specjalne: tętno, moc i Trio",
             "update_item_switch" to "Pola, które zmieniają się same",
+            "update_item_tap" to "Nowy dzwonek oraz zrzuty ekranu i wideo jednym dotknięciem",
             "update_notes" to "{0} • Mechanic notes",
             "update_notices" to "Powiadomienia",
             "update_text" to "Masz wersję {0}. Dotknij Zobacz, aby przejść do nowej.",
@@ -706,27 +724,10 @@ object StringsPlMechanic : Strings {
             "zone_number_colour" to "Kolor numerów",
             "zone_tint" to "Zabarwienie stref",
             "zones" to "Strefy",
-            "custom_new_heading" to "Styl dla jednego pola",
-            "custom_new_body" to "Wszystkie twoje pola mają wspólny styl. Teraz każde może mieć " +
-                "własny.",
-            "custom_new_note" to "Otwórz pole, potem Styl. Pola z własnym stylem poznasz po " +
-                "etykiecie.",
-            "tap_new_heading" to "Dwa nowe działania",
-            "tap_new_body" to "Dotknięciem pola zrobisz teraz zrzut ekranu lub nagrasz wideo " +
-                "strony jazdy.",
-            "tap_new_shot" to "W folderze Pictures/Doppio",
-            "tap_new_video" to "Do 60\u00A0s, folder Movies/Doppio",
-            "tap_new_note" to "Otwórz pole, potem Po dotknięciu. Karoo zapyta o zgodę raz na " +
-                "jazdę.",
             "zones_new_body" to "Niższe strefy są pełne. Twoja jest tym pełniejsza, im bliżej " +
                 "następnej.",
             "zones_new_heading" to "Nowy pasek stref",
             "zones_new_note" to "To wszystko zmienisz potem: Start\u00A0›\u00A0Styl.",
-            "bell_new_heading" to "Lepszy dzwonek",
-            "bell_new_body" to "Trzy coraz wyższe nuty zamiast dwóch krótkich sygnałów z wersji " +
-                "1.0.0.",
-            "bell_new_line" to "Osiem poziomów głośności",
-            "bell_new_note" to "Otwórz pole, potem Po dotknięciu.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

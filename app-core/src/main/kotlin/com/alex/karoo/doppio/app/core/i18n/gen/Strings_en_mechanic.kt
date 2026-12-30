@@ -58,6 +58,10 @@ object StringsEnMechanic : Strings {
             "baseline_second_in_colour" to "Baseline, second in colour",
             "battery" to "Battery",
             "battery_left" to "Battery left",
+            "bell_new_body" to "Three rising notes replace the two short beeps of 1.0.0.",
+            "bell_new_heading" to "A better bell",
+            "bell_new_line" to "Eight steps, from soft to loud",
+            "bell_new_note" to "Open a field, then On tap.",
             "below_name" to "Below name",
             "blend_n" to "Blend {0}",
             "blends_card_label" to "{0} with {1}. {2}",
@@ -111,6 +115,11 @@ object StringsEnMechanic : Strings {
                 "like.",
             "contrib_step_2" to "Got a fix? Send a pull request into main.",
             "control_center" to "Control Center",
+            "custom_new_body" to "All your fields share one style. Now any of them can have its " +
+                "own.",
+            "custom_new_heading" to "A style for one field",
+            "custom_new_note" to "Open a field, then Style. The tag shows which fields have " +
+                "their own.",
             "custom_style" to "Custom style",
             "delete" to "Delete",
             "delete_field" to "Delete field",
@@ -524,11 +533,11 @@ object StringsEnMechanic : Strings {
             "special_zone_values" to "Average, zones",
             "specials_intro" to "All five are yours to set up. The Karoo lists them as Specialty " +
                 "1 to 5.",
-            "specialty_cup" to "Empty",
             "specials_new_body" to "Five extra fields that do more than a Blend. And there are " +
                 "fifteen Blends now, not ten.",
             "specials_new_heading" to "Special fields",
             "specials_new_note" to "Set them up in Home\u00A0›\u00A0Special\u00A0fields.",
+            "specialty_cup" to "Empty",
             "specialty_fields" to "Special fields",
             "specialty_n" to "Specialty {0}",
             "speed" to "Speed",
@@ -598,6 +607,13 @@ object StringsEnMechanic : Strings {
                 "screen.",
             "tap_needs_ok" to "Needs your OK",
             "tap_needs_ok_help" to "Android asked, the answer was Cancel. Tap to allow it.",
+            "tap_new_body" to "A tap on a field can now take a screenshot of your ride page, or " +
+                "record a video of it.",
+            "tap_new_heading" to "Two new tap actions",
+            "tap_new_note" to "Open a field, then On tap. The first tap of a ride asks for your " +
+                "OK.",
+            "tap_new_shot" to "In Pictures/Doppio",
+            "tap_new_video" to "Up to 60\u00A0s, in Movies/Doppio",
             "tap_none" to "None",
             "tap_open_blend" to "Open this field",
             "tap_open_fields" to "Open all fields",
@@ -672,6 +688,7 @@ object StringsEnMechanic : Strings {
                 "two new languages",
             "update_item_specials" to "New special fields: heart rate, power and Trio",
             "update_item_switch" to "Fields that switch by themselves",
+            "update_item_tap" to "A new bell, and screenshots and videos with a tap",
             "update_notes" to "{0} • Mechanic notes",
             "update_notices" to "Update notices",
             "update_text" to "Version {0} is installed. Tap View for the new one.",
@@ -708,26 +725,10 @@ object StringsEnMechanic : Strings {
             "zone_number_colour" to "Colour of numbers",
             "zone_tint" to "Zone tint",
             "zones" to "Zones",
-            "custom_new_heading" to "A style for one field",
-            "custom_new_body" to "All your fields share one style. Now any of them can have its " +
-                "own.",
-            "custom_new_note" to "Open a field, then Style. The tag shows which fields have " +
-                "their own.",
-            "tap_new_heading" to "Two new tap actions",
-            "tap_new_body" to "A tap on a field can now take a screenshot of your ride page, or " +
-                "record a video of it.",
-            "tap_new_shot" to "In Pictures/Doppio",
-            "tap_new_video" to "Up to 60\u00A0s, in Movies/Doppio",
-            "tap_new_note" to "Open a field, then On tap. The first tap of a ride asks for your " +
-                "OK.",
             "zones_new_body" to "The zones below yours are full. Yours fills up towards the next " +
                 "one.",
             "zones_new_heading" to "The new zone bar",
             "zones_new_note" to "You can change all of it later in Home\u00A0›\u00A0Style.",
-            "bell_new_heading" to "A better bell",
-            "bell_new_body" to "Three rising notes replace the two short beeps of 1.0.0.",
-            "bell_new_line" to "Eight steps, from soft to loud",
-            "bell_new_note" to "Open a field, then On tap.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

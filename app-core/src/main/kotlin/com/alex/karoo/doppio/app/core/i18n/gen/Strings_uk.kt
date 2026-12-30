@@ -53,6 +53,11 @@ object StringsUk : Strings {
             "baseline_second_in_colour" to "Поруч, друге в кольорі",
             "battery" to "Батарея",
             "battery_left" to "Час до розряду",
+            "bell_new_body" to "У 1.0.0 дзвінок двічі коротко пищав. Тепер грає три ноти, щораз " +
+                "вищі.",
+            "bell_new_heading" to "Дзвони одним дотиком",
+            "bell_new_line" to "Вісім рівнів гучності на вибір",
+            "bell_new_note" to "Відкрий поле, потім «Дія на дотик».",
             "below_name" to "Під назвою",
             "blend_n" to "Бленд {0}",
             "blends_card_label" to "{0} і {1}. {2}",
@@ -105,6 +110,11 @@ object StringsUk : Strings {
             "contrib_step_1" to "Йой, баг? Чи ідея? Створи issue: що бачиш або чого бракує.",
             "contrib_step_2" to "Є виправлення? Надсилай pull request у main.",
             "control_center" to "Центр керування",
+            "custom_new_body" to "У всіх твоїх полів спільний стиль. Тепер будь-яке з них може " +
+                "мати свій.",
+            "custom_new_heading" to "Одне поле не як усі",
+            "custom_new_note" to "Відкрий поле, потім «Стиль». Поля зі своїм стилем матимуть " +
+                "таку позначку.",
             "custom_style" to "Свій стиль",
             "delete" to "Видалити",
             "delete_field" to "Видалити поле",
@@ -509,11 +519,11 @@ object StringsUk : Strings {
             "special_zone_sub" to "Із середнім і твоїми зонами",
             "special_zone_values" to "Середнє, зони",
             "specials_intro" to "Усі п’ять твої. Обери поле для кожної чашки й зроби його своїм.",
-            "specialty_cup" to "Спешелті чашка",
             "specials_new_body" to "П’ять додаткових полів, які вміють більше, ніж бленд. А " +
                 "блендів тепер уміститься п’ятнадцять, а не десять.",
             "specials_new_heading" to "Сьогодні в меню",
             "specials_new_note" to "Шукай їх тут: Головна\u00A0›\u00A0Спешелті\u00A0поля.",
+            "specialty_cup" to "Спешелті чашка",
             "specialty_fields" to "Спешелті поля",
             "specialty_n" to "Спешелті {0}",
             "speed" to "Швидкість",
@@ -580,6 +590,12 @@ object StringsUk : Strings {
             "tap_needs_ok" to "Потрібен дозвіл",
             "tap_needs_ok_help" to "Android запитав, і відповідь була «Скасувати». Торкнись, щоб " +
                 "дозволити.",
+            "tap_new_body" to "Торкнись поля, і сторінка заїзду лишиться на знімку чи відео.",
+            "tap_new_heading" to "Лови момент",
+            "tap_new_note" to "Відкрий поле, потім «Дія на дотик». Раз на заїзд потрібен твій " +
+                "дозвіл.",
+            "tap_new_shot" to "У папці Pictures/Doppio",
+            "tap_new_video" to "До 60\u00A0с, у папці Movies/Doppio",
             "tap_none" to "Немає",
             "tap_open_blend" to "Відкрити це поле",
             "tap_open_fields" to "Відкрити всі поля",
@@ -653,6 +669,7 @@ object StringsUk : Strings {
                 "нові мови",
             "update_item_specials" to "Нові спешелті поля: пульс, потужність і тріо",
             "update_item_switch" to "Поля, що змінюються самі",
+            "update_item_tap" to "Новий дзвінок, а ще знімки й відео одним дотиком",
             "update_notes" to "{0} • Mechanic notes",
             "update_notices" to "Сповіщення про оновлення",
             "update_text" to "Зараз версія {0}. Торкнись «Переглянути», щоб побачити нову.",
@@ -689,25 +706,9 @@ object StringsUk : Strings {
             "zone_number_colour" to "Колір номерів",
             "zone_tint" to "Тон зон",
             "zones" to "Зони",
-            "custom_new_heading" to "Одне поле не як усі",
-            "custom_new_body" to "У всіх твоїх полів спільний стиль. Тепер будь-яке з них може " +
-                "мати свій.",
-            "custom_new_note" to "Відкрий поле, потім «Стиль». Поля зі своїм стилем матимуть " +
-                "таку позначку.",
-            "tap_new_heading" to "Лови момент",
-            "tap_new_body" to "Торкнись поля, і сторінка заїзду лишиться на знімку чи відео.",
-            "tap_new_shot" to "У папці Pictures/Doppio",
-            "tap_new_video" to "До 60\u00A0с, у папці Movies/Doppio",
-            "tap_new_note" to "Відкрий поле, потім «Дія на дотик». Раз на заїзд потрібен твій " +
-                "дозвіл.",
             "zones_new_body" to "Нижчі зони вже повні. Що більше викладаєшся, то повніша твоя.",
             "zones_new_heading" to "Де ти у своїй зоні?",
             "zones_new_note" to "Усе це зміниш потім: Головна\u00A0›\u00A0Стиль.",
-            "bell_new_heading" to "Дзвони одним дотиком",
-            "bell_new_body" to "У 1.0.0 дзвінок двічі коротко пищав. Тепер грає три ноти, щораз " +
-                "вищі.",
-            "bell_new_line" to "Вісім рівнів гучності на вибір",
-            "bell_new_note" to "Відкрий поле, потім «Дія на дотик».",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

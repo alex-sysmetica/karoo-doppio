@@ -53,6 +53,11 @@ object StringsDe : Strings {
             "baseline_second_in_colour" to "Daneben, zweiter farbig",
             "battery" to "Akku",
             "battery_left" to "Akku-Restzeit",
+            "bell_new_body" to "In 1.0.0 piepte es zweimal kurz. Jetzt klettern drei Töne nach " +
+                "oben.",
+            "bell_new_heading" to "Tippen, und es klingelt",
+            "bell_new_line" to "Acht Stufen, von leise bis laut",
+            "bell_new_note" to "Öffne ein Feld, dann Beim Antippen.",
             "below_name" to "Unter dem Namen",
             "blend_n" to "Blend {0}",
             "blends_card_label" to "{0} mit {1}. {2}",
@@ -106,6 +111,11 @@ object StringsDe : Strings {
             "contrib_step_1" to "Bug oder Idee? Öffne ein Issue: Was ist passiert oder was fehlt?",
             "contrib_step_2" to "Hast du einen Fix? Schick einen Pull Request gegen main.",
             "control_center" to "Kontrollzentrum",
+            "custom_new_body" to "Alle Felder teilen sich einen Stil. Jetzt kann jedes auch " +
+                "seinen eigenen haben.",
+            "custom_new_heading" to "Lass ein Feld auffallen",
+            "custom_new_note" to "Öffne ein Feld, dann Stil. Felder mit eigenem Stil haben " +
+                "dieses Zeichen.",
             "custom_style" to "Eigener Stil",
             "delete" to "Löschen",
             "delete_field" to "Feld löschen",
@@ -515,11 +525,11 @@ object StringsDe : Strings {
             "special_zone_values" to "Schnitt, Zonen",
             "specials_intro" to "Alle fünf gehören dir. Such für jede ein Feld aus und mach es " +
                 "zu deinem.",
-            "specialty_cup" to "Specialty-Tasse",
             "specials_new_body" to "Fünf Extrafelder, die mehr können als ein Blend. Und jetzt " +
                 "ist Platz für fünfzehn Blends, nicht nur für zehn.",
             "specials_new_heading" to "Heute auf der Karte",
             "specials_new_note" to "Du findest sie hier: Start\u00A0›\u00A0Specialty-Felder.",
+            "specialty_cup" to "Specialty-Tasse",
             "specialty_fields" to "Specialty-Felder",
             "specialty_n" to "Specialty {0}",
             "speed" to "Geschwindigkeit",
@@ -588,6 +598,13 @@ object StringsDe : Strings {
             "tap_needs_ok" to "Braucht dein OK",
             "tap_needs_ok_help" to "Android hat gefragt, die Antwort war Abbrechen. Tippe hier, " +
                 "um es zu erlauben.",
+            "tap_new_body" to "Deine Datenseite als Bild oder Video: Jetzt genügt ein Tippen " +
+                "aufs Feld.",
+            "tap_new_heading" to "Halt den Moment fest",
+            "tap_new_note" to "Öffne ein Feld, dann Beim Antippen. Einmal pro Fahrt braucht es " +
+                "dein OK.",
+            "tap_new_shot" to "In Pictures/Doppio",
+            "tap_new_video" to "Bis zu 60\u00A0s, in Movies/Doppio",
             "tap_none" to "Keine",
             "tap_open_blend" to "Dieses Feld öffnen",
             "tap_open_fields" to "Alle Felder öffnen",
@@ -662,6 +679,7 @@ object StringsDe : Strings {
                 "neue Sprachen",
             "update_item_specials" to "Neue Specialty-Felder: Herzfrequenz, Leistung und Trio",
             "update_item_switch" to "Felder, die von selbst wechseln",
+            "update_item_tap" to "Neue Klingel, dazu Screenshots und Videos per Antippen",
             "update_notes" to "{0} • Mechanic notes",
             "update_notices" to "Update-Hinweise",
             "update_text" to "Version {0} ist installiert. Tipp auf „Ansehen“ für die neue.",
@@ -698,27 +716,10 @@ object StringsDe : Strings {
             "zone_number_colour" to "Farbe der Nummern",
             "zone_tint" to "Zonentönung",
             "zones" to "Zonen",
-            "custom_new_heading" to "Lass ein Feld auffallen",
-            "custom_new_body" to "Alle Felder teilen sich einen Stil. Jetzt kann jedes auch " +
-                "seinen eigenen haben.",
-            "custom_new_note" to "Öffne ein Feld, dann Stil. Felder mit eigenem Stil haben " +
-                "dieses Zeichen.",
-            "tap_new_heading" to "Halt den Moment fest",
-            "tap_new_body" to "Deine Datenseite als Bild oder Video: Jetzt genügt ein Tippen " +
-                "aufs Feld.",
-            "tap_new_shot" to "In Pictures/Doppio",
-            "tap_new_video" to "Bis zu 60\u00A0s, in Movies/Doppio",
-            "tap_new_note" to "Öffne ein Feld, dann Beim Antippen. Einmal pro Fahrt braucht es " +
-                "dein OK.",
             "zones_new_body" to "Die Zonen unter deiner sind voll. Je mehr du gibst, desto " +
                 "voller wird deine.",
             "zones_new_heading" to "Wie voll ist deine Zone?",
             "zones_new_note" to "Du kannst alles später ändern: Start\u00A0›\u00A0Stil.",
-            "bell_new_heading" to "Tippen, und es klingelt",
-            "bell_new_body" to "In 1.0.0 piepte es zweimal kurz. Jetzt klettern drei Töne nach " +
-                "oben.",
-            "bell_new_line" to "Acht Stufen, von leise bis laut",
-            "bell_new_note" to "Öffne ein Feld, dann Beim Antippen.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

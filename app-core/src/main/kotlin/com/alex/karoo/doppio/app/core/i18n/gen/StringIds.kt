@@ -616,6 +616,7 @@ object StringIds {
     val UPDATE_ITEM_SETTINGS = StringId("update_item_settings")
     val UPDATE_ITEM_SPECIALS = StringId("update_item_specials")
     val UPDATE_ITEM_SWITCH = StringId("update_item_switch")
+    val UPDATE_ITEM_TAP = StringId("update_item_tap")
     val UPDATE_NOTES = StringId("update_notes")
     val UPDATE_NOTICES = StringId("update_notices")
     val UPDATE_TEXT = StringId("update_text")
@@ -1193,6 +1194,7 @@ object StringIds {
         UPDATE_ITEM_SETTINGS,
         UPDATE_ITEM_SPECIALS,
         UPDATE_ITEM_SWITCH,
+        UPDATE_ITEM_TAP,
         UPDATE_NOTES,
         UPDATE_NOTICES,
         UPDATE_TEXT,

@@ -26,7 +26,7 @@ import com.alex.karoo.doppio.ui.kit.Speak
 /**
  * The screen `updateNew`, Welcome to the update, the first of the [UpdatePages] (KE-214): the
  * mechanic ticking off a list, the version with the release's name in the rider's colour, and what
- * is new in four lines. It has nothing to pick. Its back pill closes Doppio.
+ * is new in five lines. It has nothing to pick. Its back pill closes Doppio.
  */
 object UpdateScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> = firstRunPage(
@@ -89,12 +89,13 @@ object UpdateScreen : Screen<BuildCtx> {
     private val ITEMS = listOf(
         StringIds.UPDATE_ITEM_SWITCH,
         StringIds.UPDATE_ITEM_SPECIALS,
+        StringIds.UPDATE_ITEM_TAP,
         StringIds.UPDATE_ITEM_FIXES,
         StringIds.UPDATE_ITEM_SETTINGS,
     )
 
     private val PICTURE = introRect(24.0, 180.0)
-    private const val UNDER_PICTURE = 18
-    private const val OVER_LIST = 14
-    private const val ITEM_GAP = 10
+    private const val UNDER_PICTURE = 12
+    private const val OVER_LIST = 10
+    private const val ITEM_GAP = 6
 }

@@ -19,7 +19,9 @@ import kotlin.math.min
  * - The next POI is the first one that is not behind the rider. At the POI itself the way is 0, and
  *   it stays 0 until the rider is [PASSED_M] past it: a stop is rarely on the metre, and the
  *   rider's place on the route is not either. The next POI does not wait for that when it is
- *   as near itself. A route can pass one POI more than once: each pass counts.
+ *   as near itself. A POI that was left stays left until the rider is back within [BACK_M] of
+ *   it: the place shakes while they stand, and the answer would change to and fro. A route can
+ *   pass one POI more than once: each pass counts.
  * - A place the rider chose while a route was loaded, such as one shared from the phone, is a point
  *   on the way ([NavSnapshot.onTheWay]). The Karoo leaves the route and leads there, so until the
  *   rider is there it is the next POI.
@@ -56,6 +58,9 @@ object PoiCalcs {
 
     /** How far past a POI it still is the next one. */
     internal const val PASSED_M = 50.0
+
+    /** How near to a POI that was left the rider is there again. */
+    internal const val BACK_M = 25.0
 
     /**
      * How much the profile must turn before a rise or a drop counts. A route's profile is made of
@@ -119,11 +124,12 @@ object PoiCalcs {
         private fun placeM(i: DerivedInputs): Double? {
             if (i.nav.kind != NavKind.ROUTE) return null
             if (isOver(i)) return i.nav.routeDistanceM
-            val place = placeOnRoute(i) ?: return null
-            return place.rejoinM ?: place.riderM.takeIf { place.isOnRoute || i.nav.wayBack != null }
+            return placeOnRoute(i)?.knownM
         }
 
         override fun isOver(i: DerivedInputs): Boolean = isAtTheEnd(i)
+
+        override fun leftPoiM(i: DerivedInputs): Double? = leftPoi(i)
     }
 
     /**
@@ -238,22 +244,26 @@ object PoiCalcs {
         val place = placeOnRoute(i) ?: return null
         val routeFromM = place.rejoinM ?: place.riderM
         // A POI that the way back leaves out is behind the rider, as one that was passed.
-        val poiM = nextPoi(nav.poiDistancesM, routeFromM)?.coerceAtLeast(routeFromM) ?: return null
+        val poiM = nextPoi(nav.poiDistancesM, routeFromM, i.leftPoiM)?.coerceAtLeast(routeFromM)
+            ?: return null
         return Way(poiM - place.riderM, routeFromM, poiM)
     }
 
     /**
      * The rider's distance along the route, as [RIDER_DISTANCE_M] counts it. [rejoinM]: off the
-     * route, where the way back meets it, `null` when that is not known.
+     * route, where the way back meets it, `null` when that is not known. [knownM]: where the way
+     * goes on along the route. It is `null` off the route while there is no word of the way back
+     * yet: its length is in the distance already, and nobody can tell how much that is.
      */
-    private class Place(val riderM: Double, val isOnRoute: Boolean, val rejoinM: Double?)
+    private class Place(val riderM: Double, val rejoinM: Double?, val knownM: Double?)
 
     private fun placeOnRoute(i: DerivedInputs): Place? {
         val routeM = i.nav.routeDistanceM ?: return null
         val onRoute = toDestination.raw(i, DerivedSdkIds.FIELD_ON_ROUTE) ?: return null
         val riderM = RIDER_DISTANCE_M(routeM, leftM(i) ?: return null)
-        val isOnRoute = onRoute > 0
-        return Place(riderM, isOnRoute, if (isOnRoute) null else rejoinM(i, routeM, riderM))
+        if (onRoute > 0) return Place(riderM, rejoinM = null, knownM = riderM)
+        val rejoinM = rejoinM(i, routeM, riderM)
+        return Place(riderM, rejoinM, rejoinM ?: riderM.takeIf { i.nav.wayBack != null })
     }
 
     /**
@@ -275,11 +285,27 @@ object PoiCalcs {
             ?.takeIf { it > riderM }
     }
 
-    /** The first of [pois] ahead of [fromM], or the last one behind it that is not left yet. */
-    private fun nextPoi(pois: List<Double>, fromM: Double): Double? {
+    /**
+     * The first of [pois] ahead of [fromM], or the last one behind it that is not left yet:
+     * [leftM] is.
+     */
+    private fun nextPoi(pois: List<Double>, fromM: Double, leftM: Double?): Double? {
         val next = pois.firstOrNull { it >= fromM }
-        val reached = pois.lastOrNull { it < fromM && fromM - it <= PASSED_M }
+        val reached = pois.lastOrNull { it < fromM }
+            ?.takeIf { fromM - it <= PASSED_M && it != leftM }
         return if (reached == null || next != null && next - reached <= PASSED_M) next else reached
+    }
+
+    /**
+     * The last POI behind the rider once they are [PASSED_M] past it, and until they are back
+     * within [BACK_M]. As it was while nobody knows where they are.
+     */
+    private fun leftPoi(i: DerivedInputs): Double? {
+        if (i.nav.kind != NavKind.ROUTE || i.nav.reversed) return i.leftPoiM
+        val fromM = placeOnRoute(i)?.knownM ?: return i.leftPoiM
+        val behindM = i.nav.poiDistancesM.lastOrNull { it < fromM } ?: return null
+        val limitM = if (behindM == i.leftPoiM) BACK_M else PASSED_M
+        return behindM.takeIf { fromM - it > limitM }
     }
 
     /** The point on the way is the end of the way the Karoo leads now, and of its profile. */
@@ -364,5 +390,7 @@ object PoiCalcs {
                 ?.let { Reading.Live(it) }
 
         override fun isOver(i: DerivedInputs): Boolean = isAtTheEnd(i)
+
+        override fun leftPoiM(i: DerivedInputs): Double? = leftPoi(i)
     }
 }

@@ -75,6 +75,58 @@ class ToPoiTest {
         assertEquals(Reading.Live(0.0), PoiCalcs.DESCENT_TO_POI.compute(atTheLast))
     }
 
+    /** The numbers of [calc] at one place after the other, each time with what it said before. */
+    private fun walk(calc: DerivedCalc, pois: List<Double>, places: List<Double?>): List<Reading> {
+        var leftPoiM: Double? = null
+        return places.map { at ->
+            val here = at?.let { riderAt(it, pois) }
+                ?: poiInputs(poiNav(pois = pois), poiDestination(leftM = null))
+            leftPoiM = calc.leftPoiM(here.copy(leftPoiM = leftPoiM))
+            calc.compute(here.copy(leftPoiM = leftPoiM))
+        }
+    }
+
+    /** A place on the route shakes while the rider stands: the café is 50 m past its place. */
+    @Test
+    fun aPoiThatWasLeftIsNextAgainOnlyNearIt() {
+        assertEquals(25.0, PoiCalcs.BACK_M, 0.0)
+        val pois = listOf(15 * POI_KM, 32.6 * POI_KM)
+        val past = listOf(48.0, 51.0, 49.0, 52.0, 26.0, 25.0, 49.0, 50.0, 51.0, 30.0)
+        val isThere = listOf(true, false, false, false, false, true, true, true, false, false)
+        // An arrival is never 0, and to the next POI here it only goes up.
+        for ((name, calc) in poiCalcs - "ETA AT POI" - "DESCENT TO POI") {
+            val seen = walk(calc, pois, past.map { 15 * POI_KM + it })
+            assertEquals(name, isThere, seen.map { it == Reading.Live(0.0) })
+        }
+    }
+
+    /** After the last one it is the number or none that would change to and fro. */
+    @Test
+    fun theLastPoiThatWasLeftStaysBehind() {
+        val pois = listOf(15 * POI_KM, 32.6 * POI_KM)
+        val seen = walk(PoiCalcs.TO_POI, pois, listOf(32_651.0, 32_649.0, 32_626.0, 32_625.0))
+        assertEquals(listOf(poiNone, poiNone, poiNone, Reading.Live(0.0)), seen)
+    }
+
+    /** A gap says nothing of the place. A rider who turns round has the POI ahead again. */
+    @Test
+    fun whatWasLeftIsKeptThroughAGapAndForgottenBeforeThePoi() {
+        val pois = listOf(15 * POI_KM, 32.6 * POI_KM)
+        val seen = walk(PoiCalcs.TO_POI, pois, listOf(15_051.0, null, 15_040.0, 14_900.0, 15_040.0))
+        val expected = listOf(17_549.0, null, 17_560.0, 100.0, 0.0)
+        assertEquals(expected, seen.map { (it as? Reading.Live)?.value })
+    }
+
+    /** The second of two POIs is left on its own: the one before it is not next again by that. */
+    @Test
+    fun eachPoiIsLeftOnItsOwn() {
+        val pois = listOf(15_000.0, 15_200.0, 32_600.0)
+        val places = listOf(15_060.0, 15_190.0, 15_210.0, 15_251.0, 15_240.0)
+        val seen = walk(PoiCalcs.TO_POI, pois, places)
+        val expected = listOf(140.0, 10.0, 0.0, 17_349.0, 17_360.0)
+        assertEquals(expected, seen.map { (it as? Reading.Live)?.value })
+    }
+
     @Test
     fun pastTheLastPoiThereIsNoneAhead() {
         val pois = listOf(15 * POI_KM, 32.6 * POI_KM)

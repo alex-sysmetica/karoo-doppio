@@ -67,15 +67,17 @@ class UnitTrustTest {
 
     private companion object {
         /** The only version that [ACCEPTED] holds for. */
-        const val ACCEPTED_FOR = "1.0.0"
+        const val ACCEPTED_FOR = "1.1.0"
 
         /**
-         * The values that ship in [ACCEPTED_FOR] with a unit that is only reported (KE-43). They
-         * are to be measured on a Karoo for the version after it.
+         * The values that ship in [ACCEPTED_FOR] with a unit that is only reported (KE-227). They
+         * are to be measured on a Karoo for the version after it. The climb's average speed is
+         * worked out from the ride's distance and time, whose units are measured.
          */
         val ACCEPTED: Set<String> = setOf(
             ValueIds.POWER_ZONE, ValueIds.HR_ZONE, ValueIds.DOPPIO_CLIMB_HEIGHT,
             ValueIds.WORKOUT_REMAINING_INTERVAL_DURATION, ValueIds.MIN_ELEVATION_LAP,
+            ValueIds.DOPPIO_CLIMB_AVG_SPEED,
         ).map { it.value }.toSet()
     }
 }

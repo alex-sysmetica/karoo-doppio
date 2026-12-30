@@ -379,10 +379,11 @@ object RecordPlan {
                 ScreenId.PRESETS, ScreenId.COLOUR, ScreenId.ON_TAP,
             ),
         ),
-        // The bar without its number, and with the average's bar
+        // The bar without its number, with the average's bar, and the main value in the colour of
+        // its zone (KE-228)
         State(
             "zone_bare",
-            style { it.copy(zoneNumber = false, averageBar = true) },
+            style { it.copy(zoneNumber = false, averageBar = true, zoneMain = true) },
             only(ScreenId.STYLE, ScreenId.SETUP_ZONES),
         ),
         State(
@@ -860,7 +861,7 @@ object RecordPlan {
         // goes back to the list; opened again, the place asks
         Walk(
             "heart_rate", true, "fresh", Route(ScreenId.SPECIALS),
-            listOf(down, select, select) + times(9, down) + listOf(select, select, back),
+            listOf(down, select, select) + times(10, down) + listOf(select, select, back),
             ScreenId.SPECIALS,
         ),
         // Power, the second card: ● lands on its strip, goes in and picks the power of now; then

@@ -46,6 +46,7 @@ private fun StylePatch.withZonesOf(other: StylePatch): StylePatch = copy(
     over1000 = other.over1000,
     lastZones = other.lastZones,
     barOneColour = other.barOneColour,
+    zoneMain = other.zoneMain,
 )
 
 private val StylePatch?.isOwn: Boolean get() = this != null && this != StylePatch()
@@ -77,6 +78,7 @@ fun StyleSettings.withOwn(own: StylePatch?): StyleSettings = if (own == null) {
         over1000 = own.over1000 ?: over1000,
         lastZones = own.lastZones ?: lastZones,
         barOneColour = own.barOneColour ?: barOneColour,
+        zoneMain = own.zoneMain ?: zoneMain,
     )
 }
 
@@ -138,6 +140,7 @@ object OwnStyle {
                 shared.copy(zoneColours = after.zoneColours).barInOneColour -> null
                 else -> picked
             },
+            zoneMain = kept(StylePatch::zoneMain, StyleSettings::zoneMain),
         )
         return now.backFrom(before, after, shared).orNone(shared, zonesApart)
     }
@@ -309,5 +312,6 @@ object OwnStyle {
         { it.copy(over1000 = null) },
         { it.copy(lastZones = null) },
         { it.copy(barOneColour = null) },
+        { it.copy(zoneMain = null) },
     )
 }

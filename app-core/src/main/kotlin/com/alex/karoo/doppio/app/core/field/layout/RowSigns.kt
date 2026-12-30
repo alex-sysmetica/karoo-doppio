@@ -13,6 +13,7 @@ import com.alex.karoo.doppio.app.core.field.RowSign
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.SecondaryRules
 import com.alex.karoo.doppio.app.core.field.SecondarySize
+import com.alex.karoo.doppio.app.core.field.isMain
 import com.alex.karoo.doppio.app.core.field.isZone
 import com.alex.karoo.doppio.app.core.math.JsMath
 import kotlin.math.min
@@ -140,7 +141,7 @@ internal object RowSigns {
 
     /** A part of the second value: its texts, or its chip. */
     private fun isSecond(op: DrawOp) =
-        if (op is DrawOp.Glyph) op.role != ColourRole.Text
+        if (op is DrawOp.Glyph) !op.role.isMain
         else !(op is DrawOp.Line && op.face == Face.LABEL)
 
     private fun stripe(sign: String, le: LayoutEnv): List<DrawOp> {

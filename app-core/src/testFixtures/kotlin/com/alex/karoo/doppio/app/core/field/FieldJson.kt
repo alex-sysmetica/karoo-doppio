@@ -26,6 +26,7 @@ object FieldJson {
             if (!s.averageBar) put("averageBar", false)
             if (s.over1000) put("over1000", true)
             if (!s.barOneColour) put("barOneColour", false)
+            if (s.zoneMain) put("zoneMain", true)
             put("dataIcons", s.dataIcons)
             put("lapAvgBar", s.lapAvgBar)
             put("secondaryFit", s.secondaryFit.written)

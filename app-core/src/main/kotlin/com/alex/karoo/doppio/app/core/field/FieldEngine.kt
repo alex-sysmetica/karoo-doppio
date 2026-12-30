@@ -369,9 +369,9 @@ class FieldEngine(
                 nameLines--
                 val descent = metrics.text(op.face, op.size, op.text).descent
                 bottom = maxOf(bottom, op.baseline + descent)
-            } else if (op is DrawOp.Glyph && op.role == ColourRole.Text) {
+            } else if (op is DrawOp.Glyph && op.role.isMain) {
                 mainTop = minOf(mainTop, op.baseline - glyph(op).ascent - op.stroke / 2)
-            } else if (op is DrawOp.Box && op.role == ColourRole.Text) {
+            } else if (op is DrawOp.Box && op.role.isMain) {
                 mainTop = minOf(mainTop, op.t)
             } else if (secondInHeader && op is DrawOp.Glyph) {
                 val outline = op.stroke * op.scaleY / 2

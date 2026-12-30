@@ -497,6 +497,7 @@ object StringIds {
     val STYLE_ZONE_COLOURS_HELP = StringId("style_zone_colours_help")
     val STYLE_ZONE_EXAMPLES_LABEL = StringId("style_zone_examples_label")
     val STYLE_ZONE_LOOK_HELP = StringId("style_zone_look_help")
+    val STYLE_ZONE_MAIN_HELP = StringId("style_zone_main_help")
     val STYLE_ZONE_NUMBER_COLOUR_HELP = StringId("style_zone_number_colour_help")
     val STYLE_ZONE_NUMBER_HELP = StringId("style_zone_number_help")
     val STYLE_ZONE_TINT_HELP = StringId("style_zone_tint_help")
@@ -597,6 +598,7 @@ object StringIds {
     val ZONE_LOOK_BAR = StringId("zone_look_bar")
     val ZONE_LOOK_TENTHS = StringId("zone_look_tenths")
     val ZONE_LOOK_TEXT = StringId("zone_look_text")
+    val ZONE_MAIN = StringId("zone_main")
     val ZONE_NUMBER = StringId("zone_number")
     val ZONE_NUMBER_COLOUR = StringId("zone_number_colour")
     val ZONE_TINT = StringId("zone_tint")
@@ -1023,6 +1025,7 @@ object StringIds {
         STYLE_ZONE_BAR_COLOUR_HELP,
         STYLE_ZONE_COLOURS_HELP,
         STYLE_ZONE_LOOK_HELP,
+        STYLE_ZONE_MAIN_HELP,
         STYLE_ZONE_NUMBER_COLOUR_HELP,
         STYLE_ZONE_NUMBER_HELP,
         STYLE_ZONE_TINT_HELP,
@@ -1121,6 +1124,7 @@ object StringIds {
         ZONE_LOOK_BAR,
         ZONE_LOOK_TENTHS,
         ZONE_LOOK_TEXT,
+        ZONE_MAIN,
         ZONE_NUMBER,
         ZONE_NUMBER_COLOUR,
         ZONE_TINT,

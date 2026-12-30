@@ -245,7 +245,7 @@ data class NameProbe(val main: String, val second: String?)
 
 /**
  * Every part of the rider's style that changes what is drawn and where. Colours are not here, only
- * whose colour a filled zone has ([barOneColour]).
+ * whose colour a filled zone has ([barOneColour]) and the main value ([zoneMain]).
  * [secondarySize] is a step of [secondaryRules]: −3 … 3 for the rider's ([SecondarySize.step]).
  * [mainSize] is Baseline's: [MainSize] says how a Header style is planned under it.
  * [dataIcons] is reserved: no layout reads it. [lapAvgBar] has no default: every caller decides.
@@ -260,6 +260,7 @@ data class NameProbe(val main: String, val second: String?)
  * average under it. It is not [lapAvgBar], which picks an icon. [over1000]: the rider often goes
  * over 1000 watts, so the bar of Power keeps the room of a fourth digit in every cell (`BarPlace`).
  * [barOneColour]: every filled zone of a bar has the colour of the rider's, else its own.
+ * [zoneMain]: the main value has the colour of the zone its field shows (KE-228).
  * [ofAll]: for a field with a style of its own (KE-199) under Main size Same for all, the style of
  * all fields, which gives the one main size; `null`: this style gives it.
  * [inRows]: for a row of cards, whose style this is where they stand side by side, their style
@@ -284,6 +285,7 @@ data class FieldStyle(
     val averageBar: Boolean = true,
     val over1000: Boolean = false,
     val barOneColour: Boolean = true,
+    val zoneMain: Boolean = false,
     val ofAll: FieldStyle? = null,
     val inRows: FieldStyle? = null,
 ) {

@@ -185,6 +185,8 @@ fun SpecialConfig.firstPoured(catalogue: Catalogue): Int? =
  * numbers: white in the last zones, on a bar and on a chip, or black in all. [barOneColour] is Bar
  * colour: the filled zones of a bar have the colour of the rider's zone, or each its own; `null`
  * until the rider picks one, and [barInOneColour] says what is drawn. No preset writes the three.
+ * [zoneMain] is Main value in zone colour (KE-228), of every field with a zone, off by default. No
+ * preset writes it.
  * [mainTone] is Main name and icon, under Highlight Secondary; no preset writes it either. It
  * starts at Muted (KE-105).
  * No preset writes [secondaryFont] or [mainSize] (`Presets`).
@@ -222,6 +224,7 @@ data class StyleSettings(
     val over1000: Boolean = false,
     val lastZones: Boolean = true,
     val barOneColour: Boolean? = null,
+    val zoneMain: Boolean = false,
 ) {
     /**
      * Whether a bar has the colour of the rider's zone all over: as picked ([barOneColour]), else
@@ -260,6 +263,7 @@ data class StylePatch(
     val over1000: Boolean? = null,
     val lastZones: Boolean? = null,
     val barOneColour: Boolean? = null,
+    val zoneMain: Boolean? = null,
 )
 
 /**

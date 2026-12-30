@@ -398,6 +398,7 @@ class StyleReachTest {
             "zone tint" to { it.copy(zoneTint = ZoneTint.FOLLOW_HIGHLIGHT) },
             "zone look" to { it.copy(zoneLook = ZoneLook.TEXT) },
             "zone number" to { it.copy(zoneNumber = false) },
+            "main value in zone colour" to { it.copy(zoneMain = true) },
         )
         val OF_THE_SECOND: Map<String, (StyleSettings) -> StyleSettings> = OF_A_NUMBER + mapOf(
             "highlight" to { it.copy(highlight = Highlight.SECONDARY) },

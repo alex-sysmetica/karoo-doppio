@@ -193,6 +193,9 @@ sealed interface ColourRole {
 
     data class ZoneInk(val n: Int, val of: Int, val kind: ZoneKind) : ColourRole
 
+    /** The main value in the colour of its zone ([FieldStyle.zoneMain], KE-228). */
+    data class ZoneMain(val n: Int, val of: Int, val kind: ZoneKind) : ColourRole
+
     /** A zone bar (KE-206): what is still to come of the rider's zone. */
     data class ZoneRest(val n: Int, val of: Int, val kind: ZoneKind) : ColourRole
 
@@ -209,6 +212,10 @@ sealed interface ColourRole {
         }
     }
 }
+
+/** Whether the role is of the main value, in the text colour or in that of its zone. */
+internal val ColourRole.isMain: Boolean
+    get() = this == ColourRole.Text || this is ColourRole.ZoneMain
 
 /** Whether the role is of a zone, on a chip or in a bar. */
 internal val ColourRole.isZone: Boolean

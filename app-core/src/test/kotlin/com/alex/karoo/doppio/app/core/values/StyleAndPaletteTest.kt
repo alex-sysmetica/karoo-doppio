@@ -60,6 +60,7 @@ class StyleAndPaletteTest {
         over1000 = true,
         lastZones = false,
         barOneColour = false,
+        zoneMain = true,
     )
 
     private val otherStyle = FieldStyle(
@@ -82,6 +83,7 @@ class StyleAndPaletteTest {
         averageBar = true,
         over1000 = true,
         barOneColour = false,
+        zoneMain = true,
     )
 
     @Test
@@ -242,6 +244,7 @@ class StyleAndPaletteTest {
         over1000 = style.over1000,
         lastZones = style.lastZones,
         barOneColour = style.barOneColour,
+        zoneMain = style.zoneMain,
     )
 
     @Test
@@ -316,7 +319,7 @@ class StyleAndPaletteTest {
             StylePatch(zoneLook = ZoneLook.TEXT), StylePatch(zoneLook = ZoneLook.TENTHS),
             StylePatch(zoneNumber = false), StylePatch(averageBar = true),
             StylePatch(over1000 = true), StylePatch(lastZones = false),
-            StylePatch(barOneColour = true),
+            StylePatch(barOneColour = true), StylePatch(zoneMain = true),
         )) {
             assertNull("$own", FieldAssembler.style(same.withOwn(own), app, same).ofAll)
         }

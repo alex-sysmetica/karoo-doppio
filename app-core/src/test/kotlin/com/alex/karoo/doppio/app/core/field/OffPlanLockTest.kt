@@ -197,6 +197,7 @@ class OffPlanLockTest {
         ColourRole.PieceField -> s("PieceField")
         ColourRole.DialTrack -> s("DialTrack")
         ColourRole.UnsetInk -> s("UnsetInk")
+        is ColourRole.ZoneMain -> s("ZoneMain").n(role.n).n(role.of).s(role.kind.name)
         is ColourRole.ZoneFill -> s("ZoneFill").n(role.n).n(role.of).s(role.kind.name)
         is ColourRole.ZoneRim -> s("ZoneRim").n(role.n).n(role.of).s(role.kind.name)
         is ColourRole.ZoneInk -> s("ZoneInk").n(role.n).n(role.of).s(role.kind.name)

@@ -52,6 +52,7 @@ class OwnStyleTest {
         over1000 = true,
         lastZones = false,
         barOneColour = true,
+        zoneMain = true,
     )
 
     @Test
@@ -88,6 +89,7 @@ class OwnStyleTest {
         val zones = StylePatch(
             zoneColours = ZoneColours.ONE, zoneTint = ZoneTint.ALWAYS_COLOUR, zoneNumber = false,
             averageBar = false, over1000 = true, lastZones = false, barOneColour = false,
+            zoneMain = true,
         )
         val both = zones.copy(layout = Layout.HEADER, secondaryFont = SecondaryFont.NARROW)
         for (kind in SpecialIds.OFFERED) {

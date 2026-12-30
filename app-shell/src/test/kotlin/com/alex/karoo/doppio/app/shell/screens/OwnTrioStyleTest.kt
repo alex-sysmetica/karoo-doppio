@@ -136,8 +136,8 @@ class OwnTrioStyleTest {
             val page = Page(shared = StyleSettings(layout = layout))
             assertEquals(
                 "$layout",
-                listOf("rCol", "hl", "sl", "ss", "sf", "bm", "bs", "zl", "zn", "zc") +
-                    listOf("lz", "bc", "zt"),
+                listOf("rCol", "hl", "sl", "ss", "sf", "bm", "bs", "zl", "zn", "zm") +
+                    listOf("zc", "lz", "bc", "zt"),
                 page.settings(),
             )
             assertEquals(StopId("rCol"), page.frame.start)
@@ -147,12 +147,12 @@ class OwnTrioStyleTest {
         assertEquals(listOf("rCol", "bm", "lb"), Page(listOf(cadence, lap, cadence)).settings())
         // The number of a zone's chip has a font and a weight of its own.
         assertEquals(
-            listOf("rCol", "hl", "sl", "ss", "bm", "zl", "zn", "zc", "lz", "bc", "zt"),
+            listOf("rCol", "hl", "sl", "ss", "bm", "zl", "zn", "zm", "zc", "lz", "bc", "zt"),
             Page(listOf(heart, cadence, power)).settings(),
         )
         // One look for all its cards, and without a bar no number to switch off (KE-206).
         val text = Page(shared = StyleSettings(zoneLook = ZoneLook.TENTHS)).settings()
-        assertEquals(listOf("zl", "zc", "zt"), text.filter { it.startsWith("z") })
+        assertEquals(listOf("zl", "zm", "zc", "zt"), text.filter { it.startsWith("z") })
     }
 
     @Test
@@ -202,7 +202,7 @@ class OwnTrioStyleTest {
         val page = Page(listOf(cadence, lap, heart))
         fun card(id: String) = (page[id] as FieldOptionCard).fields.single().card
         for (id in listOf("hl-0", "hl-1", "sl-0", "sl-1")) assertEquals(id, 1, card(id))
-        val zones = listOf("zl-0", "zl-2", "zn-0", "zn-1", "zc-0", "zc-2", "zt-0")
+        val zones = listOf("zl-0", "zl-2", "zn-0", "zn-1", "zm-1", "zc-0", "zc-2", "zt-0")
         for (id in zones) assertEquals(id, 2, card(id))
         for (id in listOf("lb-0", "lb-1")) assertEquals(id, 1, card(id))
     }

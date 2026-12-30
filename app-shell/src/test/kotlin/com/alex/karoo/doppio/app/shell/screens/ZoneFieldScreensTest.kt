@@ -78,10 +78,10 @@ class ZoneFieldScreensTest {
     private val trio = RecordPlan.state("trio").ui.specials.first()
 
     /** The settings of the zones, in the order of the page. */
-    private val zones = listOf("zn", "ab", "zc", "lz", "bc", "zt")
+    private val zones = listOf("zn", "ab", "zm", "zc", "lz", "bc", "zt")
 
     /** The same of Power in Baseline, which has Over 1000 W too. */
-    private val powerZones = listOf("zn", "ab", "ow", "zc", "lz", "bc", "zt")
+    private val powerZones = listOf("zn", "ab", "ow", "zm", "zc", "lz", "bc", "zt")
 
     /** The records with [places] as the specialty fields and the style [shared] of all Blends. */
     private inner class Pages(
@@ -548,8 +548,7 @@ class ZoneFieldScreensTest {
                     pages.press(page(1, screen), card.id.id)
                     val after = pages.build(page(1, ScreenId.STYLE)).onTop()
                     val drawn = card.fields.single()
-                    // Those of Bar colour draw the field in one of the last zones.
-                    val ofLast = card.id.id.substringBefore('-') == "bc"
+                    val ofLast = card.id.id.substringBefore('-') in OF_A_LAST_ZONE
                     val gives = if (ofLast) Samples.inALastZone(after) else after
                     assertEquals("${card.id} $layout", gives, drawn.copy(cellKey = after.cellKey))
                 }
@@ -879,3 +878,6 @@ class ZoneFieldScreensTest {
         override fun longNamesShow(name: FieldName, icons: Int): Boolean = false
     }
 }
+
+/** The settings whose cards draw the field in one of the last zones ([Samples.inALastZone]). */
+internal val OF_A_LAST_ZONE = setOf("bc", "zm")

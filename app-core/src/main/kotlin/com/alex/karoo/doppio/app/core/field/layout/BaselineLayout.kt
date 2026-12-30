@@ -274,7 +274,8 @@ internal object BaselineLayout : FieldLayout {
             own ?: place(it, dashes, fit, right, baseline, style, le)
         }
 
-        val ops = headerOps + mainRun.ops(ColourRole.Text) + placed?.ops.orEmpty() +
+        val mainRole = BarPlace.mainRole(values, spec.style)
+        val ops = headerOps + mainRun.ops(mainRole) + placed?.ops.orEmpty() +
             valueBar(spec, values, fitted.name, le)
         return PairRoom(
             plan = FieldPlan(

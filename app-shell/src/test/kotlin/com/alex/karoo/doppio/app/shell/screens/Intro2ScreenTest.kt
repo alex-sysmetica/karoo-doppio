@@ -31,8 +31,8 @@ class Intro2ScreenTest {
 
     /**
      * Both cards are as high as the taller one's lines need, 16 px apart, and the footer 18 px
-     * under them. At 20 px a character the house blend's title and line take two lines each:
-     * 28 + 2 × 36 + 2 + 2 × 30 = 162.
+     * under them. At 20 px a character the house blend's title takes two lines and its text three:
+     * 28 + 2 × 36 + 2 + 3 × 30 = 192.
      */
     @Test
     fun theCardsAreAsHighAsTheTallerOnesLines() {
@@ -41,11 +41,11 @@ class Intro2ScreenTest {
         val byId = Intro2Screen.build(ctx).elements.associateBy { it.id.id }
         val c1 = byId.getValue("c1") as FieldCard
         val c2 = byId.getValue("c2") as FieldCard
-        assertEquals(listOf(2, 2), listOf(c1.title.size, c1.sub.size))
-        assertEquals(162.0, Heights.tile(2, 2), 0.0)
-        assertEquals(listOf(162.0, 162.0), listOf(c1.rect.h, c2.rect.h))
-        assertEquals(c1.rect.y + 162 + 16, c2.rect.y, 0.0)
-        assertEquals(c2.rect.y + 162 + 18, byId.getValue("foot").rect.y, 0.0)
+        assertEquals(listOf(2, 3), listOf(c1.title.size, c1.sub.size))
+        assertEquals(192.0, Heights.tile(2, 3), 0.0)
+        assertEquals(listOf(192.0, 192.0), listOf(c1.rect.h, c2.rect.h))
+        assertEquals(c1.rect.y + 192 + 16, c2.rect.y, 0.0)
+        assertEquals(c2.rect.y + 192 + 18, byId.getValue("foot").rect.y, 0.0)
     }
 
     /**

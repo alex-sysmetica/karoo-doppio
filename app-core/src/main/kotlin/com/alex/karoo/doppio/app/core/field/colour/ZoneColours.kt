@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.core.field.colour
 import com.alex.karoo.doppio.app.core.field.FieldTokens
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.math.JsMath
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -24,6 +25,10 @@ import kotlin.math.pow
  * [page] is the colour behind the field: white in the light theme, black in the dark one. A zone
  * number outside 1 to `of` takes the nearest zone's colour. [grey] is the theme's grey, that of a
  * zone still to come: zones that start from it need a start of their own on white.
+ *
+ * A search for a shade asks for dozens of contrasts, and a field paints the same zones every
+ * second. So nothing is searched for before it is asked, and the last answers are kept ([Kept]):
+ * a palette may be used by several threads (KE-224).
  */
 internal class ZoneChipColours(
     private val mode: ZoneColours,
@@ -41,11 +46,28 @@ internal class ZoneChipColours(
     private val base: Int = if (page == WHITE && base == BLACK) NOIR_ON_WHITE else base
 
     /** [base] on black, as dark as the white word of the last zones needs it. */
-    private val topOnBlack: Int =
+    private val topOnBlack: Int by lazy(LazyThreadSafetyMode.PUBLICATION) {
         if (page == BLACK && lastZones) darkened(WHITE_ON_BLACK) { it } else this.base
+    }
 
     /** How much of the top zone is in zone 1 under Shades. */
-    private val start: Double = if (page == WHITE) startOnWhite() else startOnBlack()
+    private val start: Double by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        if (page == WHITE) startOnWhite() else startOnBlack()
+    }
+
+    /** The answer [colour] of a search for zone [n] of [of]. */
+    private class Kept(val n: Int, val of: Int, val colour: Int)
+
+    /** The last two of each: a Trio can have the zones of heart rate and those of power. */
+    private val lastTops = AtomicReference(emptyList<Kept>())
+    private val lastRests = AtomicReference(emptyList<Kept>())
+
+    /** The answer here that is of zone [n] of [of], else what [search] finds, kept from now. */
+    private inline fun AtomicReference<List<Kept>>.of(n: Int, of: Int, search: () -> Int): Int {
+        val kept = get()
+        kept.firstOrNull { it.n == n && it.of == of }?.let { return it.colour }
+        return search().also { set(listOf(Kept(n, of, it)) + kept.take(1)) }
+    }
 
     fun fill(n: Int, of: Int): Int {
         val zone = n.coerceIn(1, max(1, of))
@@ -70,7 +92,9 @@ internal class ZoneChipColours(
      * The colour of the top zone of [of]. On black it is the brightest one, on white the first of
      * the last zones is paler: that one decides. A single zone is none of the last.
      */
-    private fun top(of: Int): Int {
+    private fun top(of: Int): Int = lastTops.of(n = of, of) { findTop(of) }
+
+    private fun findTop(of: Int): Int {
         val first = (1..max(1, of)).firstOrNull { isLast(it, of) }
         return when {
             first == null -> base
@@ -113,7 +137,9 @@ internal class ZoneChipColours(
      * Where no shade does all of it, the number gives way on black, and on white the pale rest. A
      * white number on white stands on the pale rest too: it has steps of its own.
      */
-    fun rest(n: Int, of: Int): Int {
+    fun rest(n: Int, of: Int): Int = lastRests.of(n, of) { findRest(n, of) }
+
+    private fun findRest(n: Int, of: Int): Int {
         val fill = fill(n, of)
         val fills = luminance(fill)
         val ink = ink(n, of)

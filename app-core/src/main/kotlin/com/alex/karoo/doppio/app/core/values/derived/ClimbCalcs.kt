@@ -23,6 +23,12 @@ object ClimbCalcs {
     /** The speed that TIME TO TOP and ETA AT TOP count on: the stream of this value. */
     val SPEED_MODEL: ValueId = ValueIds.AVERAGE_SPEED
 
+    /**
+     * Under this average, in m/s, nobody can say how long the way takes: a rider who rolled a few
+     * metres and stands has one near 0, and the time is a day (KE-224).
+     */
+    internal const val MIN_SPEED = 1.0
+
     private val distanceToTop = StreamInput.of(ValueIds.DISTANCE_TO_TOP)
     private val elevationToTop = StreamInput.of(ValueIds.ELEVATION_TO_TOP)
     private val speed = StreamInput.of(SPEED_MODEL)
@@ -42,11 +48,21 @@ object ClimbCalcs {
         RawUnits.ELEVATION,
     )
 
-    /** The mean grade from here to the top. Below zero where the top is the lower end. */
+    /** How far it is to the top, from the climb's own stream too. */
+    private val climbAhead = StreamInput(
+        SourceDef.Stream(DerivedSdkIds.TYPE_CLIMB, distanceToTop.stream.fieldId),
+        RawUnits.DISTANCE,
+    )
+
+    /**
+     * The mean grade from here to the top. Below zero where the top is the lower end. Both numbers
+     * are of one point: from the two streams of their own, one comes a moment after the other, and
+     * near the top the new height over the old distance is another grade (KE-224).
+     */
     val GRADE_TO_TOP: DerivedCalc =
-        Calc(ValueIds.DOPPIO_GRADE_TO_TOP, elevationToTop, distanceToTop) { i ->
-            val height = elevationToTop.read(i)
-            val distance = distanceToTop.read(i)
+        Calc(ValueIds.DOPPIO_GRADE_TO_TOP, climbAbove, climbAhead) { i ->
+            val height = climbAbove.read(i)
+            val distance = climbAhead.read(i)
             if (height == null || distance == null || distance < GRADE_GUARD_M) {
                 null
             } else {
@@ -76,10 +92,10 @@ object ClimbCalcs {
             if (now == null || left == null) null else now + left
         }
 
-    /** `null` without a speed above zero, and past the top. At the top it is 0. */
+    /** `null` under [MIN_SPEED], and past the top. At the top it is 0. */
     private fun secondsToTop(i: DerivedInputs): Double? {
         val metres = distanceToTop.read(i)?.takeIf { it >= 0 } ?: return null
-        val metresPerSecond = speed.read(i)?.takeIf { it > 0 } ?: return null
+        val metresPerSecond = speed.read(i)?.takeIf { it >= MIN_SPEED } ?: return null
         return metres / metresPerSecond
     }
 

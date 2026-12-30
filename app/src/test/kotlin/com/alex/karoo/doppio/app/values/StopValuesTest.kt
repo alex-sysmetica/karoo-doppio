@@ -367,6 +367,10 @@ class StopValuesTest {
         link.nav.value = LOOP
         left(null)
         left(30.0)
+        // What is left to climb counts from its next number on: the last one is of the way there.
+        send(ValueIds.ELEVATION_REMAINING, 450.0)
+        advanceTimeBy(150)
+        runCurrent()
         assertShows(seen, TO_DEST to 30.0, CLIMB_LEFT to 450.0)
     }
 

@@ -178,8 +178,8 @@ internal object BaselineLayout : FieldLayout {
         val fit = pair.fit
         val dashes = values.second is Second.Missing || values.second is Second.Held
         // As beside the number, and a chip that has no room here with its tenth without it.
-        val whole = fitted(this, spec, numbers, fitText(numbers), le).fit.whole
-        val tries = listOf(whole, true)
+        val fitted = fitted(this, spec, numbers, fitText(numbers), le)
+        val tries = listOf(fitted.fit.whole, true)
             .mapNotNull { SecondNumber.of(fitSecond(values), spec.style.zoneBar, it) }
             .distinctBy { it.text }.takeIf { fit.second > 0 }.orEmpty()
         val right = words.x - spec.style.secondaryRules.baselineGap(fit.main, le.tokens)
@@ -200,7 +200,7 @@ internal object BaselineLayout : FieldLayout {
         }
         return pair.copy(
             ops = EmptyLayout.headerOps(pair.ops) + words + placed?.ops.orEmpty() +
-                valueBar(spec, numbers, le),
+                valueBar(spec, numbers, fitted.name, le),
             fit = fit.copy(
                 main = 0,
                 second = placed?.size ?: 0,
@@ -275,7 +275,7 @@ internal object BaselineLayout : FieldLayout {
         }
 
         val ops = headerOps + mainRun.ops(ColourRole.Text) + placed?.ops.orEmpty() +
-            valueBar(spec, values, le)
+            valueBar(spec, values, fitted.name, le)
         return PairRoom(
             plan = FieldPlan(
                 w = cell.m.w,
@@ -320,10 +320,12 @@ internal object BaselineLayout : FieldLayout {
     private fun valueBar(
         spec: FieldSpec,
         values: FieldContent.Values,
+        name: NameLayout,
         le: LayoutEnv,
     ): List<DrawOp> {
         val bar = values.bar?.takeIf { values.second != null } ?: return emptyList()
-        val box = BarPlace.underIcons(spec, values, fitText(values), le) ?: return emptyList()
+        val box = BarPlace.underIcons(spec, values, fitText(values), name, le)
+            ?: return emptyList()
         return BarDrawing.ops(box, bar, spec.style, le)
     }
 

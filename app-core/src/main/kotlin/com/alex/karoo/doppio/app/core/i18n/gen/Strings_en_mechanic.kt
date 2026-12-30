@@ -173,6 +173,11 @@ object StringsEnMechanic : Strings {
             "done_heading" to "Now add it to a ride page",
             "doppio" to "Doppio",
             "drain" to "Drain",
+            "drawer_new_body" to "Fields and Trios now work in the Karoo’s climb drawer and lap " +
+                "drawer.",
+            "drawer_new_heading" to "Fields in the drawers",
+            "drawer_new_white" to "White in the page editor",
+            "drawer_new_white_help" to "On a ride it takes the colour of the drawer.",
             "elevation" to "Elevation",
             "empty" to "Empty",
             "empty_cup" to "Empty",

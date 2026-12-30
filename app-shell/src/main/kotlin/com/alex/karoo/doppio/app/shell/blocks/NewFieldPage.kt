@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.app.shell.blocks
 
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.PreviewCell
+import com.alex.karoo.doppio.app.core.field.SpecialCell
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.shell.BuildCtx
@@ -71,11 +72,13 @@ internal fun Column<BuildCtx>.onPaper(
     w: Double,
     spoken: String,
 ) {
-    val scale = w / PreviewCell.W
+    val wide = shot.cellKey == SpecialCell.KEY
+    val scale = w / if (wide) SpecialCell.W else PreviewCell.W
+    val h = scale * if (wide) SpecialCell.H else PreviewCell.H
     put(
         Field(
             id = ElementId(id),
-            rect = RectPx(paper.x + x, paper.y + y, w, scale * PreviewCell.H),
+            rect = RectPx(paper.x + x, paper.y + y, w, h),
             shot = shot,
             scale = scale,
             rotationDeg = 0.0,

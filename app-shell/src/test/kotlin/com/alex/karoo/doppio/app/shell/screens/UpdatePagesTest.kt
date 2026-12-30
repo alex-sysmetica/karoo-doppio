@@ -1,6 +1,8 @@
 package com.alex.karoo.doppio.app.shell.screens
 
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
+import com.alex.karoo.doppio.app.core.field.FieldContent
+import com.alex.karoo.doppio.app.core.field.Ground
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.TapMark
@@ -26,6 +28,7 @@ import com.alex.karoo.doppio.app.shell.FieldCard
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.Specialty
+import com.alex.karoo.doppio.app.shell.TapIcons
 import com.alex.karoo.doppio.app.shell.UiState
 import com.alex.karoo.doppio.app.shell.UpdatePages
 import com.alex.karoo.doppio.app.shell.ZoneRows
@@ -39,6 +42,8 @@ import com.alex.karoo.doppio.ui.Dots
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.MarkLook
 import com.alex.karoo.doppio.ui.MarkText
+import com.alex.karoo.doppio.ui.Option
+import com.alex.karoo.doppio.ui.OptionVariant
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.Pill
 import com.alex.karoo.doppio.ui.PillTone
@@ -64,7 +69,7 @@ class UpdatePagesTest {
     fun theNewPagesEqualTheirFixtureLines() {
         val lines = ScreenParity.check(
             ScreenId.UPDATE_NEW, ScreenId.ZONES_NEW, ScreenId.SWITCH_NEW, ScreenId.CUSTOM_NEW,
-            ScreenId.SPECIALS_NEW, ScreenId.BELL_NEW, ScreenId.TAP_NEW,
+            ScreenId.SPECIALS_NEW, ScreenId.DRAWER_NEW, ScreenId.BELL_NEW, ScreenId.TAP_NEW,
         )
         println("the pages after an update: $lines fixture lines equal")
     }
@@ -217,6 +222,20 @@ class UpdatePagesTest {
             val there = ids(ScreenId.STYLE, style).filter { it.substringBefore('-') in section }
             assertEquals("$style", there.toSet() + "next", ids(ScreenId.ZONES_NEW, style))
         }
+    }
+
+    /** Each field in the colours of its drawer, and a card that is no stop with the warning. */
+    @Test
+    fun theDrawerPageShowsFieldsInTheColoursOfBothDrawers() {
+        val (frame, _) = page(ScreenId.DRAWER_NEW)
+        val shots = frame.elements.filterIsInstance<Field>().map { it.shot }
+        val grounds = listOf(Ground.CLIMB_DRAWER, Ground.CLIMB_DRAWER, Ground.LAP_DRAWER)
+        assertEquals(grounds, shots.map { it.palette.ground })
+        assertTrue("a Trio first", shots.first().content is FieldContent.Cards)
+        val card = frame.elements.filterIsInstance<Option>().single()
+        assertEquals(OptionVariant.NOTE, card.variant)
+        assertEquals(TapIcons.WARNING.ref(), card.icon)
+        assertEquals(setOf("skip", "next"), frame.stops.map { it.id.id }.toSet())
     }
 
     /** The bell on its field, and the row of its tap with as many steps as its volume has. */
@@ -374,7 +393,7 @@ class UpdatePagesTest {
 
         val FIELDS = listOf(
             ScreenId.SWITCH_NEW, ScreenId.CUSTOM_NEW, ScreenId.SPECIALS_NEW,
-            ScreenId.BELL_NEW, ScreenId.TAP_NEW,
+            ScreenId.DRAWER_NEW, ScreenId.BELL_NEW, ScreenId.TAP_NEW,
         )
     }
 }

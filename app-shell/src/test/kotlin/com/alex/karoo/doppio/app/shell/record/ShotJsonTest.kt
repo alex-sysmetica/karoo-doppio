@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.shell.record
 import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.FieldShot
+import com.alex.karoo.doppio.app.core.field.Ground
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.MainTone
@@ -96,6 +97,18 @@ class ShotJsonTest {
             val written = ShotJson.write(shot)
             assertEquals(shot, ShotJson.read(written))
             assertEquals(sign != TapSign.NONE, "tapSign" in written)
+        }
+    }
+
+    /** The colours of a field in a drawer (KE-230). On a page nothing is written about it. */
+    @Test
+    fun theGroundOfAFieldReadsAsItWasWritten() {
+        val style = FieldAssembler.style(StyleSettings(), AppSettings())
+        for (ground in Ground.entries) {
+            val shot = FieldShot(card("HR", "142"), style, palette.copy(ground = ground))
+            val written = ShotJson.write(shot)
+            assertEquals(shot, ShotJson.read(written))
+            assertEquals(ground != Ground.PAGE, "\"ground\"" in written.toString())
         }
     }
 }

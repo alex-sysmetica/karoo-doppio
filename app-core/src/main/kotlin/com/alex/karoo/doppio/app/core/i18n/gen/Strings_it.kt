@@ -168,6 +168,11 @@ object StringsIt : Strings {
             "done_heading" to "Ora mettilo in pagina",
             "doppio" to "Doppio",
             "drain" to "Consumo",
+            "drawer_new_body" to "Salita o lap: nei pannelli del Karoo ora ci stanno i tuoi " +
+                "campi, Trio compreso.",
+            "drawer_new_heading" to "C’è posto nei pannelli",
+            "drawer_new_white" to "Campi bianchi nell’editor",
+            "drawer_new_white_help" to "In bici prendono il colore del pannello.",
             "elevation" to "Quota",
             "empty" to "Vuoto",
             "empty_cup" to "Tazzina vuota",

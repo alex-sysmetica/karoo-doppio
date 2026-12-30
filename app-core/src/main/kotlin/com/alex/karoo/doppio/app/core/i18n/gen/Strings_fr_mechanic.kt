@@ -176,6 +176,11 @@ object StringsFrMechanic : Strings {
             "done_heading" to "Ajoute Doppio à une page",
             "doppio" to "Doppio",
             "drain" to "Conso batterie",
+            "drawer_new_body" to "Champs et Trio s’affichent maintenant dans les volets montée " +
+                "et tour.",
+            "drawer_new_heading" to "Champs dans les volets",
+            "drawer_new_white" to "Fond blanc dans l’éditeur",
+            "drawer_new_white_help" to "Pendant la sortie, il prend la couleur du volet.",
             "elevation" to "Altitude",
             "empty" to "Vide",
             "empty_cup" to "Vide",

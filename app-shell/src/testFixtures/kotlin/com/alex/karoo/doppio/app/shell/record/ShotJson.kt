@@ -5,6 +5,7 @@ import com.alex.karoo.doppio.app.core.field.FieldExtra
 import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.FieldStyle
+import com.alex.karoo.doppio.app.core.field.Ground
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.NameProbe
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
@@ -300,6 +301,7 @@ object ShotJson {
         put("zoneTint", p.zoneTint.written)
         put("mainTone", p.mainTone.written)
         if (!p.lastZones) put("lastZones", false)
+        if (p.ground != Ground.PAGE) put("ground", p.ground.written)
     }
 
     private fun palette(o: JsonObject) = PaletteSpec(
@@ -310,6 +312,7 @@ object ShotJson {
         zoneTint = enumOf(o.text("zoneTint")),
         mainTone = enumOf(o.text("mainTone")),
         lastZones = "lastZones" !in o,
+        ground = o.textOrNull("ground")?.let { enumOf<Ground>(it) } ?: Ground.PAGE,
     )
 
     private fun extra(e: FieldExtra) = buildJsonObject {

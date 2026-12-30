@@ -176,6 +176,11 @@ object StringsEn : Strings {
             "done_heading" to "Now add it to a ride page",
             "doppio" to "Doppio",
             "drain" to "Drain",
+            "drawer_new_body" to "Your fields, and a Trio too, now work in the Karoo’s climb and " +
+                "lap drawers.",
+            "drawer_new_heading" to "Room in the drawer",
+            "drawer_new_white" to "White in the page editor",
+            "drawer_new_white_help" to "On a ride it takes the colour of the drawer.",
             "elevation" to "Elevation",
             "empty" to "Empty",
             "empty_cup" to "Empty cup",

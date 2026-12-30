@@ -29,6 +29,7 @@ object UpdatePages {
         ScreenId.SWITCH_NEW,
         ScreenId.CUSTOM_NEW,
         ScreenId.SPECIALS_NEW,
+        ScreenId.DRAWER_NEW,
         ScreenId.BELL_NEW,
         ScreenId.TAP_NEW,
     )

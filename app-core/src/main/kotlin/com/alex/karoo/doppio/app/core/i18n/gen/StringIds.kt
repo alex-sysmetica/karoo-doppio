@@ -153,6 +153,10 @@ object StringIds {
     val DONE_HEADING = StringId("done_heading")
     val DOPPIO = StringId("doppio")
     val DRAIN = StringId("drain")
+    val DRAWER_NEW_BODY = StringId("drawer_new_body")
+    val DRAWER_NEW_HEADING = StringId("drawer_new_heading")
+    val DRAWER_NEW_WHITE = StringId("drawer_new_white")
+    val DRAWER_NEW_WHITE_HELP = StringId("drawer_new_white_help")
     val ELEVATION = StringId("elevation")
     val EMPTY = StringId("empty")
     val EMPTY_CUP = StringId("empty_cup")
@@ -804,6 +808,10 @@ object StringIds {
         DONE_HEADING,
         DOPPIO,
         DRAIN,
+        DRAWER_NEW_BODY,
+        DRAWER_NEW_HEADING,
+        DRAWER_NEW_WHITE,
+        DRAWER_NEW_WHITE_HELP,
         ELEVATION,
         EMPTY,
         EMPTY_CUP,

@@ -1,8 +1,10 @@
 package com.alex.karoo.doppio.app.shell.screens
 
+import com.alex.karoo.doppio.app.core.catalogue.HouseTrios
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.CaptureSigns
 import com.alex.karoo.doppio.app.core.field.FieldShot
+import com.alex.karoo.doppio.app.core.field.Ground
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.TapIconColour
 import com.alex.karoo.doppio.app.core.field.TapMark
@@ -23,6 +25,8 @@ import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.FieldCard
 import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.Specialty
+import com.alex.karoo.doppio.app.shell.TapIcons
+import com.alex.karoo.doppio.app.shell.Trio
 import com.alex.karoo.doppio.app.shell.UpdatePages
 import com.alex.karoo.doppio.app.shell.blocks.EXAMPLE
 import com.alex.karoo.doppio.app.shell.blocks.exampleLabel
@@ -39,6 +43,8 @@ import com.alex.karoo.doppio.ui.MarkId
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.MarkLook
 import com.alex.karoo.doppio.ui.MarkText
+import com.alex.karoo.doppio.ui.Option
+import com.alex.karoo.doppio.ui.OptionVariant
 import com.alex.karoo.doppio.ui.RectPx
 import com.alex.karoo.doppio.ui.Row
 import com.alex.karoo.doppio.ui.RowKind
@@ -53,7 +59,7 @@ import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 
-// The six of the UpdatePages that show the fields of 1.1.0 (KE-214). Their examples are real
+// The seven of the UpdatePages that show the fields of 1.1.0 (KE-214). Their examples are real
 // fields in the rider's own style, but for the one that stands out on `customNew`. None of them
 // stores anything but a pick on the page about zones. Every field has an id of its own: the view of
 // an id lives on from page to page.
@@ -228,6 +234,72 @@ object NewSpecialsScreen : Screen<BuildCtx> {
 }
 
 /**
+ * The screen `drawerNew`: fields in the Karoo's climb and lap drawers (KE-230). A Trio and a field
+ * as they are in the climb drawer, a field as it is in the lap drawer, and a grey card with the
+ * warning sign: the Karoo's page editor shows them on white, as nobody can say there what is behind
+ * a field ([Ground]). The card is no stop.
+ */
+object NewDrawerScreen : Screen<BuildCtx> {
+    override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> =
+        newFieldPage(ctx, StringIds.DRAWER_NEW_HEADING, StringIds.DRAWER_NEW_BODY) {
+            val paper = paper(PAPER_H)
+            val trio = HouseTrios.all.first { it.name == StringIds.TRIO_CLIMB }.pouredInto(Trio.EMPTY)
+            onPaper(
+                paper, "dr-trio", Samples.special(ctx, EXAMPLE, trio).on(Ground.CLIMB_DRAWER),
+                PAIR_X, PAD_Y, 2 * PAIR_W + PAIR_GAP, Specialty.title(ctx, SpecialIds.TRIO),
+            )
+            FIELDS.forEachIndexed { i, (config, ground) ->
+                val shot = Samples.ofPair(ctx, config).on(ground)
+                onPaper(
+                    paper, "dr-$i", shot, PAIR_X + i * PAIR_STEP, ROW_Y, PAIR_W,
+                    exampleLabel(ctx, shot, config),
+                )
+            }
+            y = paper.y + paper.h + UNDER_PAPER
+            warning(ctx)
+        }
+
+    private fun FieldShot.on(ground: Ground) = copy(palette = palette.copy(ground = ground))
+
+    private fun Column<BuildCtx>.warning(ctx: BuildCtx) {
+        val name = ctx.t[StringIds.DRAWER_NEW_WHITE]
+        val help = ctx.t[StringIds.DRAWER_NEW_WHITE_HELP]
+        val title = Lines.split(name, TextStyle.TITLE, NOTE_TEXT_W, ctx.measure)
+        val sub = Lines.split(help, TextStyle.SUB, NOTE_TEXT_W, ctx.measure)
+        add(
+            Option(
+                id = ElementId("white"),
+                rect = Column.listRect(Heights.option(title.size, sub.size, NOTE_H)),
+                variant = OptionVariant.NOTE,
+                title = title,
+                sub = sub,
+                lead = null,
+                flag = null,
+                sample = emptyList(),
+                selected = false,
+                enabled = true,
+                spoken = Speak.text(ctx.texts.joinPeriod(name, help)),
+                icon = TapIcons.WARNING.ref(),
+            ),
+        )
+    }
+
+    private val FIELDS = listOf(
+        FieldConfig(ValueIds.CLIMB_NUMBER, ValueIds.ELEVATION_REMAINING) to Ground.CLIMB_DRAWER,
+        FieldConfig(ValueIds.ELAPSED_TIME_LAP, ValueIds.ELAPSED_TIME_LAST_LAP) to Ground.LAP_DRAWER,
+    )
+
+    /** The Trio, `404 × 125`, 12 px, and the two fields. */
+    private const val PAD_Y = 14.0
+    private const val ROW_Y = PAD_Y + 125 + 12
+    private const val PAPER_H = ROW_Y + 104 + PAD_Y
+    private const val NOTE_H = 84
+
+    /** The card less its icon and the padding: on the page On tap a tick has 42 px of it. */
+    private const val NOTE_TEXT_W = 370.0
+}
+
+/**
  * The screen `bellNew`: the bell of a tap, which has three notes and eight steps of volume since
  * 1.1.0 (KE-196). A large field has its icon, and under it the tap is a row as on [NewTapScreen].
  */
@@ -347,6 +419,7 @@ private fun Column<BuildCtx>.tag(
 /** Two fields side by side on a paper: `14 + 196 + 12 + 196 + 14`. */
 private const val PAIR_X = 14.0
 private const val PAIR_W = 196.0
-private const val PAIR_STEP = PAIR_W + 12
+private const val PAIR_GAP = 12.0
+private const val PAIR_STEP = PAIR_W + PAIR_GAP
 
 private const val UNDER_PAPER = 16

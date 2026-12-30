@@ -168,6 +168,11 @@ object StringsPl : Strings {
             "done_heading" to "Teraz na stronę jazdy",
             "doppio" to "Doppio",
             "drain" to "Zużycie",
+            "drawer_new_body" to "Twoje pola działają już w wysuwanych panelach podjazdu i " +
+                "okrążenia. Trio też.",
+            "drawer_new_heading" to "Jest miejsce w panelu",
+            "drawer_new_white" to "Białe w edytorze Karoo",
+            "drawer_new_white_help" to "Podczas jazdy pole przybiera kolor panelu.",
             "elevation" to "Wysokość",
             "empty" to "Pusta",
             "empty_cup" to "Pusta filiżanka",

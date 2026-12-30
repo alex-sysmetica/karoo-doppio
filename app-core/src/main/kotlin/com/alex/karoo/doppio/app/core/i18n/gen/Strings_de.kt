@@ -169,6 +169,11 @@ object StringsDe : Strings {
             "done_heading" to "Ab auf die Datenseite",
             "doppio" to "Doppio",
             "drain" to "Verbrauch",
+            "drawer_new_body" to "Climber- und Runden-Fenster zeigen jetzt auch deine Felder, " +
+                "sogar ein Trio.",
+            "drawer_new_heading" to "Fensterplätze frei",
+            "drawer_new_white" to "Im Karoo-Editor weiß",
+            "drawer_new_white_help" to "Unterwegs nimmt das Feld die Farbe des Fensters an.",
             "elevation" to "Höhe",
             "empty" to "Leer",
             "empty_cup" to "Leere Tasse",

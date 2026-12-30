@@ -179,6 +179,11 @@ object StringsPlMechanic : Strings {
             "done_heading" to "Teraz na stronę jazdy",
             "doppio" to "Doppio",
             "drain" to "Zużycie",
+            "drawer_new_body" to "Pola i Trio działają już w wysuwanych panelach Karoo: podjazdu " +
+                "i okrążenia.",
+            "drawer_new_heading" to "Pola w panelach",
+            "drawer_new_white" to "Białe w edytorze Karoo",
+            "drawer_new_white_help" to "Podczas jazdy pole przybiera kolor panelu.",
             "elevation" to "Wysokość",
             "empty" to "Pusta",
             "empty_cup" to "Puste",

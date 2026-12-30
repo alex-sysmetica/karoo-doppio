@@ -172,6 +172,11 @@ object StringsFr : Strings {
             "done_heading" to "Ajoute Doppio à une page",
             "doppio" to "Doppio",
             "drain" to "Conso batterie",
+            "drawer_new_body" to "Tes champs s’invitent dans les volets du Karoo, montée et " +
+                "tour. Le Trio aussi.",
+            "drawer_new_heading" to "On ouvre les volets",
+            "drawer_new_white" to "Fond blanc dans l’éditeur",
+            "drawer_new_white_help" to "Pendant la sortie, il prend la couleur du volet.",
             "elevation" to "Altitude",
             "empty" to "Vide",
             "empty_cup" to "Tasse vide",

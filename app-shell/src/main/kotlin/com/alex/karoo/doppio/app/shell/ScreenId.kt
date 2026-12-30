@@ -28,6 +28,7 @@ enum class ScreenId(val id: String) {
     SWITCH_NEW("switchNew"),
     CUSTOM_NEW("customNew"),
     SPECIALS_NEW("specialsNew"),
+    DRAWER_NEW("drawerNew"),
     BELL_NEW("bellNew"),
     TAP_NEW("tapNew"),
     DONE("done"),

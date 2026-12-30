@@ -79,9 +79,9 @@ data class ShownReading(val id: ValueId, val reading: Reading)
  * - A value of the way to its end ([WAY_VALUES]) drops its number when another navigation starts,
  *   and takes none of the one before, which the Karoo still sends then ([WayStart]).
  * - A value of the way to a POI or to the destination drops its number when the route ends in
- *   the ride, and says `NO_ROUTE` until the next one. The end of the route and the stream's own
- *   end come in any order. What is left to climb or to descend ([KEPT_AFTER_ROUTE]) and the
- *   climb values keep their number then.
+ *   the ride, and says `NO_ROUTE` until the next one, what is left to climb and to descend
+ *   too. The end of the route and the stream's own end come in any order. The climb values keep
+ *   their number then.
  * - A derived value asks its calculation while each input streams. It keeps its last number
  *   while an input does not stream, and it waits for the first one the way the ride's
  *   navigation says ([DerivedState]). After each input change it asks the ride memory of its
@@ -446,7 +446,7 @@ class ValueHub(
                 nav = event.nav
                 if (isNew) navigationStarted(before)
                 if (nav.kind != NavKind.IDLE) routeEnded = false
-                if (ended && def.gate == Gate.ROUTE && def.id !in KEPT_AFTER_ROUTE) {
+                if (ended && def.gate == Gate.ROUTE) {
                     routeEnded = true
                     forget()
                 }
@@ -1174,9 +1174,6 @@ class ValueHub(
 
         /** A point without the number that is asked for. */
         val NO_NUMBER = StreamSample.Streaming(emptyMap())
-
-        /** The values of a route that keep their last number once it has ended, as a total does. */
-        val KEPT_AFTER_ROUTE = setOf(ValueIds.ELEVATION_REMAINING, ValueIds.DESCENT_REMAINING)
 
         /** Under this an arrival time counts as the same one, in the raw unit of a clock value. */
         const val STEADY_MS = 5_000.0

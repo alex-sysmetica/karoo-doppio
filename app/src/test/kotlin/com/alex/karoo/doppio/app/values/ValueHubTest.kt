@@ -1448,20 +1448,16 @@ class ValueHubTest {
 
     /**
      * The rider ends the route in the middle of the ride: every value of the way to a POI or to
-     * the destination says so, in whichever order the two ends come. What is left to climb and to
-     * descend keeps its number, and so does a climb value.
+     * the destination says so, in whichever order the two ends come, what is left to climb and to
+     * descend too. A climb value keeps its number.
      */
     @Test
     fun aRouteThatEndedLeavesNoNumberInEitherOrder() = runTest {
         link.ride.value = RidePhase.RECORDING
         val hub = hub()
-        val left = listOf(
-            ValueIds.ELEVATION_REMAINING, ValueIds.DESCENT_REMAINING,
-            ValueIds.DOPPIO_AUTO_CLIMB_LEFT,
-        )
-        val ways = ValueTableGen.rows.filter { it.gate == Gate.ROUTE }.map { it.id } - left
-        assertEquals(11, ways.size)
-        val kept = left + ValueIds.DISTANCE_TO_TOP + ValueIds.ELEVATION_TO_TOP
+        val ways = ValueTableGen.rows.filter { it.gate == Gate.ROUTE }.map { it.id }
+        assertEquals(14, ways.size)
+        val kept = listOf(ValueIds.DISTANCE_TO_TOP, ValueIds.ELEVATION_TO_TOP)
         val seen = (ways + kept).associateWith { watch(hub, it) }
         val endOfStreams = {
             for (id in ROUTE_VALUES) link.send(stream(id).typeId, StreamSample.Idle)
@@ -1496,6 +1492,22 @@ class ValueHubTest {
             runCurrent()
             for (id in ways) assertTrue("$id", seen.getValue(id).last() is Reading.NoData)
         }
+    }
+
+    /** A route can be loaded and taken away with no ride at all. */
+    @Test
+    fun aRouteThatEndedBeforeTheRideLeavesNoNumber() = runTest {
+        val hub = hub()
+        val ids = listOf(ValueIds.DISTANCE_TO_DESTINATION, UP, DOWN)
+        val seen = ids.associateWith { watch(hub, it) }
+        link.nav.value = ROUTE
+        runCurrent()
+        for (id in ids) send(id, 900.0)
+        for (id in ids) assertEquals("$id", Reading.Live(900.0), seen.getValue(id).last())
+        for (id in ids) sendState(id, StreamSample.NotAvailable)
+        link.nav.value = NO_ROUTE_NAV
+        runCurrent()
+        for (id in ids) assertEquals("$id", NO_ROUTE, seen.getValue(id).last())
     }
 
     /** The first number of the next route can come before the navigation says there is one. */

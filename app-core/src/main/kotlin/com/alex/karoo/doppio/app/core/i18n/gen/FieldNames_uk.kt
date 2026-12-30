@@ -25,6 +25,7 @@ object FieldNamesUk : FieldNames {
             "battery_left" to FieldName("ЧАС ДО РОЗРЯДУ", listOf("ДО РОЗРЯДУ", "ДО РОЗР.")),
             "cadence" to FieldName("КАДЕНС", emptyList()),
             "climb_height" to FieldName("ВИСОТА ПІДЙОМУ", listOf("ВИС. ПІДЙОМУ", "ПІДЙОМ")),
+            "climb_number" to FieldName("ПІДЙОМ №", listOf("ПІДЙ. №")),
             "descent_remaining" to FieldName("ЗАЛИШОК СПУСКУ", listOf("ЩЕ СПУСК")),
             "descent_to_poi" to FieldName("СПУСК ДО POI", emptyList()),
             "dist_to_dest" to FieldName("ДО ФІНІШУ", listOf("ФІНІШ")),

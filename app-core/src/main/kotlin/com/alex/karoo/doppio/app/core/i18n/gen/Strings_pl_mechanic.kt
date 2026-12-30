@@ -82,6 +82,7 @@ object StringsPlMechanic : Strings {
             "clear_this_field" to "Wyczyść to pole",
             "climb" to "Podjazd",
             "climb_height" to "Wysokość podjazdu",
+            "climb_number" to "Nr podjazdu",
             "collapse" to "Zwiń",
             "colour" to "Kolor",
             "colour_blueberry" to "Lodowiec",
@@ -113,8 +114,9 @@ object StringsPlMechanic : Strings {
             "delete" to "Usuń",
             "delete_field" to "Usuń pole",
             "delete_this_field" to "Usuń to pole",
+            "desc_climb_number_and_left" to "Numer podjazdu i\u00A0ile jeszcze w\u00A0górę",
+            "desc_climb_top_and_number" to "Szczyt tego podjazdu i\u00A0jego numer",
             "desc_climb_top_and_when" to "Szczyt tego podjazdu i kiedy tam dotrzesz",
-            "desc_climbing_and_descending_left" to "Ile jeszcze w górę i w dół na trasie",
             "desc_climbing_left_and_top" to "Ile jeszcze w górę lub w dół i szczyt tego podjazdu",
             "desc_climbing_to_stop_and_finish" to "W\u00A0górę lub w\u00A0dół do\u00A0postoju " +
                 "i\u00A0do\u00A0mety",
@@ -145,16 +147,15 @@ object StringsPlMechanic : Strings {
             "desc_steadier_now_vs_lap" to "Moc z 10 sekund na tle okrążenia",
             "desc_steep_and_far" to "Jak stromo i jak daleko do szczytu",
             "desc_steep_and_fast" to "Jak stromo i\u00A0jak szybko się wspinasz",
+            "desc_steep_and_number" to "Jak stromo i\u00A0numer podjazdu",
             "desc_steep_now_and_to_top" to "Jak stromo teraz i\u00A0jak stromo do szczytu",
             "desc_still_to_climb_and_climbed" to "Ile jeszcze w\u00A0górę i\u00A0" +
                 "ile już pod\u00A0górę",
             "desc_to_climb_and_climbed" to "Ile jeszcze w\u00A0górę lub w\u00A0dół i\u00A0ile " +
                 "już pod\u00A0górę",
-            "desc_to_ride_and_done" to "Ile zostało i ile już przejechane",
             "desc_to_ride_and_when" to "Ile jeszcze i kiedy dojedziesz",
             "desc_to_stop_or_finish_and_done" to "Ile do postoju lub mety i\u00A0ile " +
                 "już przejechane",
-            "desc_up_and_down_to_next_stop" to "W górę i w dół do następnego postoju",
             "desc_where_and_climbed" to "Jak wysoko i ile już pod górę",
             "desc_workout_rep" to "Czas do końca i\u00A0numer interwału",
             "descent_remaining" to "Pozostały zjazd",

@@ -10,7 +10,7 @@ sealed interface Reading {
     /**
      * The raw number as the stream gives it, or the 0 of a value that rests at zero
      * (`ValueDef.restsAtZero`) while its stream is idle. [extra] is the total of an n-of-total
-     * pair.
+     * pair, `null` where the stream gave none and the value does not need it.
      */
     data class Live(val value: Double, val extra: Double? = null) : Reading
 

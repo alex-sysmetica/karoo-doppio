@@ -399,6 +399,7 @@ class SessionTrace(
                 ValueIds.MIN_ELEVATION_LAP,
                 ValueIds.MAX_ELEVATION_LAP,
                 ValueIds.AVERAGE_ELEVATION_LAP,
+                ValueIds.CLIMB_NUMBER,
             )
         }
 

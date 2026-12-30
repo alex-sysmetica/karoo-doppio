@@ -99,8 +99,16 @@ sealed interface Sample {
 sealed interface SourceDef {
     data class Stream(val typeId: String, val fieldId: String) : SourceDef
 
-    /** Two keys of one data point: n of total. */
-    data class StreamPair(val typeId: String, val aId: String, val bId: String) : SourceDef
+    /**
+     * Two keys of one data point: n of total. Without its total a point is one without the key;
+     * where the value does not need it ([needsTotal] is false), it is the number n alone.
+     */
+    data class StreamPair(
+        val typeId: String,
+        val aId: String,
+        val bId: String,
+        val needsTotal: Boolean = true,
+    ) : SourceDef
 
     data class ZoneStream(val typeId: String, val fieldId: String, val kind: ZoneKind) : SourceDef
 

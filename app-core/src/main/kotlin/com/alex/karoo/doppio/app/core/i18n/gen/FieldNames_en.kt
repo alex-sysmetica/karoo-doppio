@@ -25,6 +25,7 @@ object FieldNamesEn : FieldNames {
             "battery_left" to FieldName("BATTERY LEFT", listOf("BATT LEFT")),
             "cadence" to FieldName("CADENCE", emptyList()),
             "climb_height" to FieldName("CLIMB HEIGHT", listOf("CLIMB")),
+            "climb_number" to FieldName("CLIMB #", emptyList()),
             "descent_remaining" to FieldName(
                 "DESCENT REMAINING",
                 listOf(

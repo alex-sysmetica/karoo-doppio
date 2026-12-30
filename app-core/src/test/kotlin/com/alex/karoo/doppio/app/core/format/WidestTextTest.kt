@@ -159,7 +159,7 @@ class WidestTextTest {
             ),
             "000%" to setOf(ValueIds.BATTERY_PERCENT),
             "-00%/h" to setOf(ValueIds.DOPPIO_DRAIN),
-            "00/00" to setOf(ValueIds.WORKOUT_INTERVAL_COUNT),
+            "00/00" to setOf(ValueIds.WORKOUT_INTERVAL_COUNT, ValueIds.CLIMB_NUMBER),
         )
     }
 }

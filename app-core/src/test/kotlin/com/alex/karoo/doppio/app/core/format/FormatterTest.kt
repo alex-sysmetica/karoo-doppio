@@ -262,6 +262,17 @@ class FormatterTest {
         assertEquals(Shown.Text("--"), Formatter.format(row, Reading.Live(2.0), metric, true, UTC))
     }
 
+    /** The Karoo knows how many climbs there are on a route alone. */
+    @Test
+    fun aClimbIsNOfTheTotalOrItsNumberAlone() {
+        fun text(live: Reading.Live) =
+            Formatter.format(row(ValueIds.CLIMB_NUMBER), live, metric, true, UTC)
+        assertEquals(Shown.Text("0/9"), text(Reading.Live(0.0, 9.0)))
+        assertEquals(Shown.Text("11/12"), text(Reading.Live(11.0, 12.0)))
+        assertEquals(Shown.Text("3"), text(Reading.Live(3.0)))
+        assertEquals(Shown.Text("--"), text(Reading.Live(Double.NaN)))
+    }
+
     @Test
     fun aZoneIsANumberFromOneAndAKindNeverAText() {
         val first = RawUnits.ZONE_BASE.toDouble()

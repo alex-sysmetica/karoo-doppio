@@ -29,6 +29,7 @@ object ValueIds {
     val DESCENT_REMAINING = ValueId("DESCENT_REMAINING")
     val DISTANCE_TO_TOP = ValueId("DISTANCE_TO_TOP")
     val ELEVATION_TO_TOP = ValueId("ELEVATION_TO_TOP")
+    val CLIMB_NUMBER = ValueId("CLIMB_NUMBER")
     val VERTICAL_SPEED = ValueId("VERTICAL_SPEED")
     val DISTANCE = ValueId("DISTANCE")
     val ELAPSED_TIME = ValueId("ELAPSED_TIME")

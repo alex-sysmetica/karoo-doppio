@@ -24,9 +24,9 @@ class IconInkGenTest {
 
     @Test
     fun iconIdsHoldThePlainIconsTheMarkedOnesAndTheChoiceIds() {
-        assertEquals(103, ids.size)
-        assertEquals(103, ids.toSet().size)
-        assertEquals(39, drawings.size)
+        assertEquals(104, ids.size)
+        assertEquals(104, ids.toSet().size)
+        assertEquals(40, drawings.size)
         val marked = ids.filter { HeaderIconsGen.of(it) != null }
         assertEquals(48, marked.size)
         assertEquals(16, ids.count { IconChoicesGen.of(it) != null })

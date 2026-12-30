@@ -257,10 +257,19 @@ class TableCatalogueTest {
     @Test
     fun aReversedPairIsAnotherBlendOrNone() {
         assertNull(shipped.blendOf(ValueIds.AVERAGE_SPEED, ValueIds.SPEED))
-        val there = shipped.blendOf(ValueIds.DISTANCE, ValueIds.DISTANCE_TO_DESTINATION)
-        val back = shipped.blendOf(ValueIds.DISTANCE_TO_DESTINATION, ValueIds.DISTANCE)
-        assertEquals(ValueIds.DISTANCE, there?.main)
-        assertEquals(ValueIds.DISTANCE_TO_DESTINATION, back?.main)
+        val there = blend(both, mainOnly)
+        val back = blend(mainOnly, both)
+        val two = TableCatalogue(
+            object : ValueTable {
+                override val rows = listOf(both, mainOnly)
+            },
+            GroupTableGen,
+            object : HouseBlendTable {
+                override val rows = listOf(there, back)
+            },
+        )
+        assertSame(there, two.blendOf(both.id, mainOnly.id))
+        assertSame(back, two.blendOf(mainOnly.id, both.id))
     }
 
     private fun row(id: String, role: Role, tags: List<GroupId>, offered: Boolean = true) =

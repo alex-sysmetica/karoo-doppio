@@ -17,7 +17,8 @@ class Hold(val holdMs: Long = HOLD_MS) {
     /**
      * The reading after [prev] that [sample] gives at [nowMs]. [key] is the field id to read,
      * [extraKey] that of the total of an n-of-total pair. A point without one of them, or with a
-     * number that is not finite, is a point without the key.
+     * number that is not finite, is a point without the key. Without [needsExtra] a point that has
+     * no total is a live number alone.
      *
      * A live reading's hold starts at the first sample without a number, since [Reading.Live]
      * carries no time. A later one inside the gap changes what the stream says, not the deadline.
@@ -30,9 +31,10 @@ class Hold(val holdMs: Long = HOLD_MS) {
         extraKey: String? = null,
         keepsLast: Boolean = false,
         restsAtZero: Boolean = false,
+        needsExtra: Boolean = true,
     ): Reading {
         if (restsAtZero && sample == StreamSample.Idle) return ZERO
-        val now = read(sample, key, extraKey)
+        val now = read(sample, key, extraKey, needsExtra)
         if (now is Reading.Live) return now
         val (last, heldUntilMs) = when (prev) {
             is Reading.Live -> prev to null
@@ -61,11 +63,16 @@ class Hold(val holdMs: Long = HOLD_MS) {
 }
 
 /** What the stream says now, whatever came before. */
-private fun read(sample: StreamSample, key: String?, extraKey: String?): Reading = when (sample) {
+private fun read(
+    sample: StreamSample,
+    key: String?,
+    extraKey: String?,
+    needsExtra: Boolean,
+): Reading = when (sample) {
     is StreamSample.Streaming -> {
         val value = sample.values.number(key)
         val extra = sample.values.number(extraKey)
-        if (value == null || (extraKey != null && extra == null)) {
+        if (value == null || (needsExtra && extraKey != null && extra == null)) {
             Reading.NoData(Why.NO_KEY)
         } else {
             Reading.Live(value, extra)

@@ -72,7 +72,7 @@ enum class IconFamily(val title: String, val icons: List<IconId>) {
             IconIds.TT_DESCENT_REM, IconIds.TT_DESCENT_POI,
             IconIds.LS_BADGE_DESCENT, IconIds.LS_LAST_DESCENT,
             IconIds.CL_VAM_NEEDLE, IconIds.LS_BADGE_VAM,
-            IconIds.CL_CH_DIM, IconIds.CL_HTT_SKY,
+            IconIds.CL_CH_DIM, IconIds.CL_HTT_SKY, IconIds.CL_NO_SKY,
         ),
     ),
     DISTANCE(

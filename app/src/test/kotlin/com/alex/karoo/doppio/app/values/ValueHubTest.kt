@@ -185,6 +185,42 @@ class ValueHubTest {
         )
     }
 
+    /**
+     * The climb number (KE-231), as a Karoo 3 sends it: along a route all the time and with the
+     * total, 0 before the first climb and the last climb's between two of them, and without a route
+     * the number alone, at once. It is what the stream says, whatever the rider navigates.
+     */
+    @Test
+    fun aClimbNumberIsWhatTheStreamSaysWithItsTotalOrWithoutOne() = runTest {
+        link.nav.value = ROUTE
+        link.ride.value = RidePhase.RECORDING
+        val seen = watch(hub(), ValueIds.CLIMB_NUMBER)
+        val pair = row(ValueIds.CLIMB_NUMBER).source as SourceDef.StreamPair
+        fun send(n: Double, total: Double?) {
+            val values = listOfNotNull(pair.aId to n, total?.let { pair.bId to it })
+            link.send(pair.typeId, point(*values.toTypedArray()))
+            runCurrent()
+            assertEquals(Reading.Live(n, extra = total), seen.last())
+        }
+        assertEquals(NOT_YET, seen.last())
+        send(0.0, total = 9.0)
+        send(1.0, total = 9.0)
+        send(2.0, total = 9.0)
+        link.nav.value = NO_ROUTE_NAV
+        runCurrent()
+        assertEquals(Reading.Live(2.0, extra = 9.0), seen.last())
+        send(2.0, total = null)
+        send(3.0, total = null)
+        link.nav.value = DESTINATION_NAV
+        send(0.0, total = 5.0)
+
+        // A stream that ends leaves the last number.
+        link.send(pair.typeId, StreamSample.NotAvailable)
+        runCurrent()
+        val last = Reading.Live(0.0, extra = 5.0)
+        assertEquals(Reading.Held(last, Reading.NoSensor, null), seen.last())
+    }
+
     /** AVERAGE SPEED LAST LAP: nothing before lap 2, and only what the stream says from then. */
     @Test
     fun aLastLapValueHasNoDataBeforeLapTwo() = runTest {

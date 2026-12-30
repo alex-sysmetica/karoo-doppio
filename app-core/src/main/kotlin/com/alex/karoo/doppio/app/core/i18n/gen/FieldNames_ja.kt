@@ -25,6 +25,7 @@ object FieldNamesJa : FieldNames {
             "battery_left" to FieldName("バッテリー残り時間", listOf("電池残り時間", "電池残り")),
             "cadence" to FieldName("ケイデンス", listOf("回転数")),
             "climb_height" to FieldName("登りの標高差", listOf("登り標高差")),
+            "climb_number" to FieldName("登り番号", emptyList()),
             "descent_remaining" to FieldName("残り下降量", emptyList()),
             "descent_to_poi" to FieldName("POIまでの下降量", listOf("POI下降量")),
             "dist_to_dest" to FieldName("目的地まで", listOf("残距離")),

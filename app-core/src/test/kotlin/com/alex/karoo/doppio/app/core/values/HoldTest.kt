@@ -218,6 +218,23 @@ class HoldTest {
         }
     }
 
+    /** A total that comes and goes: with it and without it the number is live. */
+    @Test
+    fun aPairThatDoesNotNeedItsTotalIsANumberAloneWithoutIt() {
+        fun next(prev: Reading, vararg values: Pair<String, Double>) = hold.next(
+            prev, StreamSample.Streaming(mapOf(*values)), KEY, t, EXTRA, keepsLast = true,
+            needsExtra = false,
+        )
+        val ofTotal = next(NOT_YET, KEY to 2.0, EXTRA to 9.0)
+        assertEquals(Reading.Live(2.0, extra = 9.0), ofTotal)
+        assertEquals(Reading.Live(2.0), next(ofTotal, KEY to 2.0))
+        assertEquals(Reading.Live(3.0), next(ofTotal, KEY to 3.0, EXTRA to Double.NaN))
+        val noNumber = Reading.NoData(Why.NO_KEY)
+        assertEquals(noNumber, next(NOT_YET, EXTRA to 9.0))
+        val held = Reading.Held(Reading.Live(2.0, extra = 9.0), noNumber, untilMs = null)
+        assertEquals(held, next(ofTotal, EXTRA to 9.0))
+    }
+
     @Test
     fun withoutAKeyToReadEveryPointIsOneWithoutTheKey() {
         assertEquals(Reading.NoData(Why.NO_KEY), hold.next(NOT_YET, point, null, t))

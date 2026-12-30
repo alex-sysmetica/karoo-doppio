@@ -703,7 +703,9 @@ class ValueHub(
      *   dropped, and so is the old distance, which the Karoo still sends then ([WayLeft]).
      * - An arrival time stays as it is until it moves by [STEADY_MS]. It is a clock plus a
      *   distance over a speed, which come one after the other, so it shakes by a second or two
-     *   and would show two minutes in turns.
+     *   and would show two minutes in turns. A time that is left shakes for the same reason, and
+     *   would step a second back in its countdown: it stays until it falls, or rises by
+     *   [STEADY_LEFT_MS].
      * - Before its first number, with an input that does not stream, the ride's navigation
      *   decides. Without a route or a destination the value takes that input's own reading, so
      *   it draws the word of its need (`No Route`). With one the calculation answers: a POI
@@ -827,15 +829,18 @@ class ValueHub(
                 }
             }
 
-        /** [made], or the instant before it when it is still nearly the same. */
+        /** [made], or what came before it when it is still nearly the same. */
         private fun steady(made: Reading): Reading {
-            if (def.format != FormatId.CLOCK || made !is Reading.Live) return made
+            val isClock = def.format == FormatId.CLOCK
+            if (!isClock && def.format != FormatId.DURATION || made !is Reading.Live) return made
             val last = when (val before = prev) {
                 is Reading.Live -> before
                 is Reading.Held -> before.last
                 else -> return made
             }
-            return if (abs(made.value - last.value) < STEADY_MS) last else made
+            val more = made.value - last.value
+            val isSteady = if (isClock) abs(more) < STEADY_MS else more > 0 && more < STEADY_LEFT_MS
+            return if (isSteady) last else made
         }
 
         private fun next(inputs: DerivedInputs, nowMs: Long): Reading {
@@ -1175,6 +1180,9 @@ class ValueHub(
 
         /** Under this an arrival time counts as the same one, in the raw unit of a clock value. */
         const val STEADY_MS = 5_000.0
+
+        /** By this much a time that is left rises, in the raw unit of a duration, or it stays. */
+        const val STEADY_LEFT_MS = 2_000.0
 
         /**
          * How far a distance goes on from the navigation before, in m as it comes: more than the

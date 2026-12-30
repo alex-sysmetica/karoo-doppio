@@ -1139,6 +1139,35 @@ class ValueHubTest {
     }
 
     /**
+     * The time to a POI is a distance over an average speed, which come one after the other: the
+     * countdown steps no second back while the average falls by a little (KE-224).
+     */
+    @Test
+    fun aTimeThatIsLeftStepsNoSecondBack() = runTest {
+        link.nav.value = ROUTE
+        link.ride.value = RidePhase.RECORDING
+        val seen = watch(hub(), ValueIds.DOPPIO_TIME_TO_POI)
+        for (second in 0..60) {
+            send(ValueIds.AVERAGE_SPEED, 7.0 - 0.001 * (second % 2))
+            link.send(DESTINATION.typeId, destination(60_000.0 - second * 7, onRoute = 1.0))
+            runCurrent()
+        }
+        val times = seen.filterIsInstance<Reading.Live>().map { it.value }
+        assertTrue("$times", times.size > 50)
+        for ((a, b) in times.zipWithNext()) assertTrue("$a to $b", b <= a)
+        assertTrue(times.first() - times.last() > 55_000)
+        // A time that really gets longer does so at once: by 1.2 s it is a shake, by 2.5 s not.
+        send(ValueIds.AVERAGE_SPEED, 7.0)
+        assertEquals(1_740_000.0, seen.number(), 1e-6)
+        send(ValueIds.AVERAGE_SPEED, 6.995)
+        assertEquals(1_740_000.0, seen.number(), 1e-6)
+        send(ValueIds.AVERAGE_SPEED, 6.99)
+        assertEquals((12_600 - 420) / 6.99 * 1_000, seen.number(), 1e-6)
+        send(ValueIds.AVERAGE_SPEED, 6.5)
+        assertEquals((12_600 - 420) / 6.5 * 1_000, seen.number(), 1e-6)
+    }
+
+    /**
      * The Karoo repeats the distance of the route before, and no POI value was there to see it. It
      * is read until the gap, as nobody knows it for an old one, but nothing counts on from it.
      */

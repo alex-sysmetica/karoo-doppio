@@ -3,12 +3,12 @@ package com.alex.karoo.doppio.app.ride
 import com.alex.karoo.doppio.app.core.catalogue.Catalogue
 import com.alex.karoo.doppio.app.core.field.Face
 import com.alex.karoo.doppio.app.core.field.FieldMetrics
+import com.alex.karoo.doppio.app.core.field.Ground
 import com.alex.karoo.doppio.app.core.field.RowInk
 import com.alex.karoo.doppio.app.core.field.RowProbe
 import com.alex.karoo.doppio.app.core.field.RowSpan
 import com.alex.karoo.doppio.app.core.field.TextBox
 import com.alex.karoo.doppio.app.core.field.Theme
-import com.alex.karoo.doppio.app.core.field.ViewInfo
 import com.alex.karoo.doppio.app.core.model.FieldPlace
 import com.alex.karoo.doppio.app.core.model.Slot
 import java.time.ZoneId
@@ -19,6 +19,7 @@ import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 
 // The fakes of FieldSessionTest: a sink that records and can throw, the three sources, a ride
 // log that records, and the failing seams.
@@ -95,14 +96,18 @@ class FakeTheme : ThemeSource {
     override fun reread(): Theme = theme.value
 }
 
-/** On screen while [shown] is true. It records the type ids it was asked with. */
-class FakePage : PageSource {
+/** On screen while [shown] is true, with [ground] behind it. [left]: how often it was left. */
+class FakePlace : PlacedView {
     val shown = MutableStateFlow(true)
-    val asked = mutableListOf<String>()
+    val ground = MutableStateFlow(Ground.PAGE)
 
-    override fun visible(typeId: String, view: ViewInfo): Flow<Boolean> {
-        asked += typeId
-        return shown
+    override val spot: Flow<Spot> = combine(shown, ground, ::Spot)
+
+    var left = 0
+        private set
+
+    override fun leave() {
+        left++
     }
 }
 

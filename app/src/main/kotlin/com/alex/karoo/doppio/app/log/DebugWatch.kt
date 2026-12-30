@@ -27,8 +27,9 @@ import kotlinx.coroutines.launch
 
 /**
  * The state every field depends on, for the debug log: the settings, the ride, the profile, the
- * navigation, the page on screen, the display, the theme and the language. [lines] is all of it
- * now, the head of each log file, and [run] writes each line that has changed since a [snapshot].
+ * navigation, the page on screen, the pages of the ride profile, the display, the theme and the
+ * language. [lines] is all of it now, the head of each log file, and [run] writes each line that
+ * has changed since a [snapshot].
  *
  * It only reads what the graph already holds: it opens no stream and keeps no connection up.
  *
@@ -81,6 +82,7 @@ class DebugWatch(
             Part(link.profile) { listOf(profile(link.profile.value)) },
             Part(link.nav) { listOf(nav(link.nav.value)) },
             Part(link.page) { listOf(page(link.page.value, ownTypes)) },
+            Part(link.pages) { listOf(pages(link.pages.value?.all, ownTypes)) },
             Part(display.on) { listOf("display ${if (display.on.value) "on" else "off"}") },
             // In the head only. A Karoo that turns dark by itself does so at sunset, and the time
             // of a sunset says where the ride is.
@@ -173,12 +175,26 @@ class DebugWatch(
 
         fun page(page: PageSnapshot?, ownTypes: String): String {
             if (page == null) return "page unknown"
-            val own = page.ofType.filterKeys { it.startsWith(ownTypes) }
-                .mapKeys { (type, _) -> type.removePrefix(ownTypes) }.entries
-                .joinToString(" ") { (field, grids) -> "$field=${text(grids)}" }
+            val own = ownOf(page, ownTypes)
             val kind = if (page.map) "page map" else "page"
             return "$kind grids=${text(page.all)} own ${own.ifEmpty { "none" }}"
         }
+
+        /**
+         * The pages of the ride profile: a field of ours that is on none of them is in a drawer.
+         */
+        fun pages(all: List<PageSnapshot>?, ownTypes: String): String {
+            if (all == null) return "pages unknown"
+            val own = all.withIndex().joinToString(" ") { (i, page) ->
+                "${i + 1}=[${ownOf(page, ownTypes)}]"
+            }
+            return "pages ${all.size} own $own"
+        }
+
+        private fun ownOf(page: PageSnapshot, ownTypes: String): String =
+            page.ofType.filterKeys { it.startsWith(ownTypes) }
+                .mapKeys { (type, _) -> type.removePrefix(ownTypes) }.entries
+                .joinToString(" ") { (field, grids) -> "$field=${text(grids)}" }
 
         private fun known(has: Boolean) = if (has) "known" else "none"
 

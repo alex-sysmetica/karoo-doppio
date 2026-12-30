@@ -20,6 +20,7 @@ import com.alex.karoo.doppio.app.core.field.FieldPlan
 import com.alex.karoo.doppio.app.core.field.FieldSpec
 import com.alex.karoo.doppio.app.core.field.FieldStyle
 import com.alex.karoo.doppio.app.core.field.FitInfo
+import com.alex.karoo.doppio.app.core.field.Ground
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
 import com.alex.karoo.doppio.app.core.field.RowSign
@@ -94,12 +95,13 @@ import kotlinx.coroutines.withTimeoutOrNull
  *
  * It resolves the cell of [view], watches the record of [slot], a Blend's or a specialty field's,
  * the style, the app settings, the readings of its values, the profile, the theme, the language and
- * the page, assembles each new snapshot at once and sends a frame through [sink] when its frame key
- * changed, paced by its own [SendRhythm]. Plans run on [SessionDeps.lane]; [sink] paints and sends
- * on its own lane.
+ * the place, assembles each new snapshot at once and sends a frame through [sink] when its frame
+ * key changed, paced by its own [SendRhythm]. Plans run on [SessionDeps.lane]; [sink] paints and
+ * sends on its own lane.
  *
- * [deps]' `page` is already bound to the session's data type id. [now] is the rhythm's clock,
- * one that never steps back. [onClose] runs once, when the session closes, whoever closes it.
+ * [deps]' `place` is where the view stands, and the session leaves it when it closes. [now] is the
+ * rhythm's clock, one that never steps back. [onClose] runs once, when the session closes, whoever
+ * closes it.
  *
  * A first frame that is late has a stand-in: the Karoo's own name of the field and grey shapes
  * ([WaitingPlan]).
@@ -182,6 +184,7 @@ class FieldSession(
      */
     fun close(by: End = End.KAROO) {
         if (!closed.compareAndSet(false, true)) return
+        deps.place.leave()
         trace.ended(by)
         job?.cancel()
         standIn?.cancel()
@@ -202,10 +205,12 @@ class FieldSession(
         if (view.preview) return
         try {
             sink.standIn(trace::stoodIn) {
-                deps.page.visible(BOUND_TYPE_ID, view)
-                    .mapLatest { on -> on.also { if (on) delay(deps.policies.standInAfterMs) } }
-                    .first { it }
-                waitingFrame()
+                val spot = deps.place.spot
+                    .mapLatest { at ->
+                        at.also { if (it.visible) delay(deps.policies.standInAfterMs) }
+                    }
+                    .first { it.visible }
+                waitingFrame(spot.ground)
             }
         } catch (c: CancellationException) {
             throw c
@@ -220,7 +225,7 @@ class FieldSession(
      * and will be drawn as unset. Nor has a specialty field shapes: the Karoo's own header stays
      * over it until its first frame (KE-201).
      */
-    private fun waitingFrame(): FieldFrame? {
+    private fun waitingFrame(ground: Ground): FieldFrame? {
         val slot = slot as? Slot ?: return null
         val cfg = deps.config.field(slot).value
         if (cfg.isEmpty || !cfg.known(deps.catalogue)) return null
@@ -236,7 +241,8 @@ class FieldSession(
                 tokens = FieldTokensGen,
             ),
             palette = FieldPalette.of(
-                FieldAssembler.palette(look, deps.theme.reread()), ColourTableGen, FieldTokensGen,
+                FieldAssembler.palette(look, deps.theme.reread()).copy(ground = ground),
+                ColourTableGen, FieldTokensGen,
             ),
             description = "",
         )
@@ -332,9 +338,11 @@ class FieldSession(
         val record: Record,
         val ambient: Ambient,
         val readings: List<ShownReading?>,
-        val visible: Boolean,
+        val spot: Spot,
         val capture: CaptureState = CaptureState(),
     ) {
+        val visible: Boolean get() = spot.visible
+
         /** The cards with the side each auto-switch value is on: what is drawn as now. */
         val shown: List<FieldConfig> = record.cards.mapIndexed { i, card ->
             card.copy(
@@ -350,8 +358,8 @@ class FieldSession(
     /**
      * The record, and with each record the reading flows of its values, the style, the app
      * settings, the profile, the theme, the language, the time zone and the clock setting, and the
-     * page. The theme, the zone and the clock setting are triggers only: the assembly reads them
-     * again.
+     * place: whether the view is on screen, and what is behind it. The theme, the zone and the
+     * clock setting are triggers only: the assembly reads them again.
      *
      * Where a specialty field has no room for its row, only its first card that pours is drawn,
      * so only that card's values are read. The others would hold up its first frame, and each
@@ -360,7 +368,6 @@ class FieldSession(
      */
     private fun inputs(): Flow<Inputs> {
         val ambient = ambient()
-        val visible = deps.page.visible(BOUND_TYPE_ID, view)
         return record().flatMapLatest { record ->
             val drawn = drawnCards(record)
             val readings = record.values.mapIndexed { i, id ->
@@ -369,8 +376,9 @@ class FieldSession(
             // Only a field whose tap captures the screen is drawn again for a capture.
             val taps = record.cards.first().tap in TapIds.CAPTURES
             val capture = if (taps) deps.capture else flowOf(CaptureState())
-            combine(ambient, combine(readings) { it.toList() }, visible, capture) { a, r, v, c ->
-                Inputs(record, a, r, v, c)
+            val place = deps.place.spot
+            combine(ambient, combine(readings) { it.toList() }, place, capture) { a, r, spot, c ->
+                Inputs(record, a, r, spot, c)
             }
         }
     }
@@ -417,6 +425,7 @@ class FieldSession(
         val theme: Theme,
         val system: String,
         val lang: Lang,
+        val ground: Ground,
     )
 
     /**
@@ -478,8 +487,10 @@ class FieldSession(
         val palette = when (record) {
             is Record.OfBlend -> FieldAssembler.palette(look, theme)
             is Record.OfSpecial -> FieldAssembler.specialPalette(look, theme, record.cfg.kind)
-        }
-        val facts = Facts(record, a.style, a.app, a.profile, theme, a.system, lang)
+        }.copy(ground = inputs.spot.ground)
+        val facts = Facts(
+            record, a.style, a.app, a.profile, theme, a.system, lang, inputs.spot.ground,
+        )
         // By what is drawn: the placeholder opens its own page (KE-119).
         fun tapOn(content: FieldContent): FieldTap? = TapTargets.of(
             first, slot, view.preview, unset = content is FieldContent.Unset,
@@ -862,16 +873,16 @@ class FieldSession(
     /**
      * A still frame of the field's samples, or the unset tile, and a new one each time its look
      * changes: the field's record, the style, the app settings, the profile, the theme or the
-     * language. No readings, no page, no idle resend. The Karoo keeps a page editor's views
-     * while the rider is away in Doppio and stops them when the editor closes (device check
-     * KE-106), so the session lives until then: a colour picked meanwhile reaches the field.
+     * language. No readings and no idle resend, and of the place only what is behind the view. The
+     * Karoo keeps a page editor's views while the rider is away in Doppio and stops them when the
+     * editor closes (device check KE-106), so the session lives until then: a colour picked
+     * meanwhile reaches the field.
      */
     private suspend fun stills() {
         var shown: Key? = null
-        record()
-            .combine(ambient()) { record, a ->
-                Inputs(record, a, record.cards.flatMap { listOf(null, null) }, visible = true)
-            }
+        combine(record(), ambient(), deps.place.spot) { record, a, spot ->
+            Inputs(record, a, record.cards.flatMap { listOf(null, null) }, spot)
+        }
             .collectLatest { inputs ->
                 val a = assemble(inputs, sample = true)
                 if (a.key == shown) {
@@ -900,9 +911,6 @@ class FieldSession(
     }
 
     private companion object {
-        /** `DoppioDataType` binds the page source to the data type id: it ignores this one. */
-        const val BOUND_TYPE_ID = ""
-
         /** A main and a second. */
         const val VALUES_PER_CARD = 2
 

@@ -262,7 +262,9 @@ object TimingLab {
                         for (blend in BLENDS) {
                             val content = contents(blend).first()
                             val plan = ridePlan(engine, FieldSpec(c, content, style, ENV))
-                            bitmap = FieldBitmaps.render(plan, palette, painter, into = bitmap)
+                            bitmap = FieldBitmaps.render(
+                                plan, palette, painter, into = bitmap, ground = true,
+                            )
                         }
                     }
                 }
@@ -311,7 +313,9 @@ object TimingLab {
                     val t0 = System.nanoTime()
                     val plan = ridePlan(v.engine, spec)
                     val t1 = System.nanoTime()
-                    v.bitmap = FieldBitmaps.render(plan, palette, v.painter, into = v.bitmap)
+                    v.bitmap = FieldBitmaps.render(
+                        plan, palette, v.painter, into = v.bitmap, ground = true,
+                    )
                     val t2 = System.nanoTime()
                     val k = i - warmup
                     if (k >= 0) {

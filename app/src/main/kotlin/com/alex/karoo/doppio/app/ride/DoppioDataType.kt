@@ -50,11 +50,12 @@ class DoppioDataType(
     override fun startView(context: Context, config: ViewConfig, emitter: ViewEmitter) {
         val view = viewInfo(config)
         val host = RideFieldHost(context, emitter, graph.fonts, graph.icons, graph.log, slot)
+        val place = graph.page.enter(dataTypeId, view)
         val session = FieldSession(
             slot = slot,
             view = view,
             sink = host,
-            deps = deps(),
+            deps = deps(place),
             now = SystemClock::elapsedRealtime,
             onClose = registry::remove,
         )
@@ -70,15 +71,15 @@ class DoppioDataType(
         }
     }
 
-    /** The graph's members for one session, its page source bound to this data type's id. */
-    private fun deps() = SessionDeps(
+    /** The graph's members for one session, whose view stands at [place]. */
+    private fun deps(place: PlacedView) = SessionDeps(
         config = graph.config,
         values = graph.values,
         link = graph.link,
         engine = graph.engine,
         catalogue = graph.catalogue,
         theme = graph.theme,
-        page = BoundPage(graph.page, dataTypeId),
+        place = place,
         locale = graph.locale,
         policies = graph.policies,
         log = graph.log,
@@ -88,12 +89,6 @@ class DoppioDataType(
         standInMetrics = { AndroidFieldMetrics(graph.fonts, graph.icons) },
         capture = graph.capture.state,
     )
-
-    /** [source]'s answer for [dataTypeId], whatever id the session passes. */
-    private class BoundPage(private val source: PageSource, private val dataTypeId: String) :
-        PageSource {
-        override fun visible(typeId: String, view: ViewInfo) = source.visible(dataTypeId, view)
-    }
 }
 
 /** The permanent type id of a field, as `extension_info.template.xml` names it. */

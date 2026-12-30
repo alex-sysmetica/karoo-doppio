@@ -22,9 +22,12 @@ import kotlin.math.pow
  * of the five of heart rate ([isLast], KE-206). Where white does not read there, all zones of the
  * colour are darker, by as little as it takes ([top]).
  *
- * [page] is the colour behind the field: white in the light theme, black in the dark one. A zone
- * number outside 1 to `of` takes the nearest zone's colour. [grey] is the theme's grey, that of a
- * zone still to come: zones that start from it need a start of their own on white.
+ * [page] is the colour behind the field: white in the light theme, black in the dark one. In a
+ * drawer, whose dark blue or purple is [drawer], it is black too. But the ground is a little
+ * brighter there, and so is what has to stand out from it: zone 1, a zone still to come and what is
+ * still to come of the rider's own (KE-230). A zone number outside 1 to `of` takes the nearest
+ * zone's colour. [grey] is the theme's grey, that of a zone still to come: zones that start from it
+ * need a start of their own on white.
  *
  * A search for a shade asks for dozens of contrasts, and a field paints the same zones every
  * second. So nothing is searched for before it is asked, and the last answers are kept ([Kept]):
@@ -37,6 +40,7 @@ internal class ZoneChipColours(
     private val grey: Int,
     private val lastZones: Boolean,
     tokens: FieldTokens,
+    private val drawer: Int? = null,
 ) {
     private val karoo: List<Int> = tokens.colors.zones.colours.map(::argb)
     private val used: Map<String, List<Int>> = tokens.colors.zones.used
@@ -52,7 +56,11 @@ internal class ZoneChipColours(
 
     /** How much of the top zone is in zone 1 under Shades. */
     private val start: Double by lazy(LazyThreadSafetyMode.PUBLICATION) {
-        if (page == WHITE) startOnWhite() else startOnBlack()
+        when {
+            page == WHITE -> startOnWhite()
+            drawer != null -> max(startOnBlack(), START_IN_DRAWER)
+            else -> startOnBlack()
+        }
     }
 
     /** The answer [colour] of a search for zone [n] of [of]. */
@@ -141,14 +149,23 @@ internal class ZoneChipColours(
             ZoneColours.KAROO -> (if (white) MAIN_ON_WHITE else MAIN_ON_BLACK)[place(zone, of)]
             ZoneColours.ONE -> top(of)
             ZoneColours.SHADES -> {
-                val least = if (white) MAIN_START_ON_WHITE else MAIN_START_ON_BLACK
+                val least = when {
+                    white -> MAIN_START_ON_WHITE
+                    drawer != null -> MAIN_START_IN_DRAWER
+                    else -> MAIN_START_ON_BLACK
+                }
                 shade(top(of), zone, of, max(start, least))
             }
         }
     }
 
     /** A zone still to come: a grey between the page and every fill (KE-206). */
-    val off: Int = if (page == WHITE) OFF_ON_WHITE else OFF_ON_BLACK
+    val off: Int = when {
+        page == WHITE -> OFF_ON_WHITE
+        // Of the drawer's own hue: a plain grey looks brown on the blue.
+        drawer != null -> mix(drawer, GREY_IN_DRAWER, GREY_OVER_DRAWER)
+        else -> OFF_ON_BLACK
+    }
 
     /**
      * What is still to come of zone [n]: its fill, dimmed towards the page until the two can be
@@ -159,21 +176,26 @@ internal class ZoneChipColours(
     fun rest(n: Int, of: Int): Int = lastRests.of(n, of) { findRest(n, of) }
 
     private fun findRest(n: Int, of: Int): Int {
+        val behind = drawer ?: page
         val fill = fill(n, of)
         val fills = luminance(fill)
         val ink = ink(n, of)
         val inks = luminance(ink)
-        val pages = luminance(page)
-        val fromPage = if (page == WHITE) REST_FROM_WHITE else REST_FROM_BLACK
+        val pages = luminance(behind)
+        val fromPage = when {
+            page == WHITE -> REST_FROM_WHITE
+            drawer != null -> REST_FROM_DRAWER
+            else -> REST_FROM_BLACK
+        }
         val shades = (MOST_IN_REST downTo LEAST_IN_REST).asSequence()
-            .map { mix(page, fill, it / 100.0) }.map { it to luminance(it) }
+            .map { mix(behind, fill, it / 100.0) }.map { it to luminance(it) }
         val steps = if (page == WHITE && ink == WHITE) REST_STEPS + REST_PALE_STEPS else REST_STEPS
         for ((apart, reads) in steps) {
             shades.takeWhile { (_, y) -> ratio(inks, y) >= reads && ratio(y, pages) >= fromPage }
                 .firstOrNull { (_, y) -> ratio(fills, y) >= apart }
                 ?.let { return it.first }
         }
-        val least = mix(page, fill, LEAST_IN_REST / 100.0)
+        val least = mix(behind, fill, LEAST_IN_REST / 100.0)
         if (page == WHITE) return least
         val some = shades.firstOrNull { (_, y) -> ratio(fills, y) >= REST_LEAST_APART }
         return some?.first ?: least
@@ -226,6 +248,7 @@ internal class ZoneChipColours(
         ).map(::argb)
         const val MAIN_START_ON_WHITE = 0.5
         const val MAIN_START_ON_BLACK = 0.75
+        const val MAIN_START_IN_DRAWER = 0.9
 
         /** Zone 1 on black, in percent: the least, and the most a colour may ask for. */
         const val LEAST_ON_BLACK = 60
@@ -234,12 +257,19 @@ internal class ZoneChipColours(
         /** Zone 1 on black of a colour that would ask for more: Cobalt, Lavender and others. */
         const val DARK_ON_BLACK = 67
 
+        /** Zone 1 in a drawer has at least this much of the colour. */
+        const val START_IN_DRAWER = 0.8
+
         /** The contrast of a label that reads well. */
         const val LABEL_READS = 4.5
 
         /** A zone still to come (KE-206). */
         const val OFF_ON_WHITE = 0xFFD2D2D2.toInt()
         const val OFF_ON_BLACK = 0xFF3D3D3D.toInt()
+
+        /** The same in a drawer: this grey, and how much of it is over the drawer's ground. */
+        const val GREY_IN_DRAWER = 0xFF858585.toInt()
+        const val GREY_OVER_DRAWER = 0.4
 
         /** How much of a zone's fill is in its rest, in percent: from the most down. */
         const val MOST_IN_REST = 95
@@ -256,6 +286,7 @@ internal class ZoneChipColours(
 
         /** The least contrast of the rest with the page. */
         const val REST_FROM_BLACK = 2.3
+        const val REST_FROM_DRAWER = 1.9
         const val REST_FROM_WHITE = 1.12
 
         /** The entry of a rider with all seven of the Karoo's zones. */

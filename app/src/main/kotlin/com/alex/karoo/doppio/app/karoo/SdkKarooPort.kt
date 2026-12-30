@@ -18,8 +18,10 @@ import io.hammerhead.karooext.internal.KarooSystemListener
 import io.hammerhead.karooext.internal.bundleWithSerializable
 import io.hammerhead.karooext.internal.createConsumer
 import io.hammerhead.karooext.models.ActiveRidePage
+import io.hammerhead.karooext.models.ActiveRideProfile
 import io.hammerhead.karooext.models.KarooEvent
 import io.hammerhead.karooext.models.KarooEventParams
+import io.hammerhead.karooext.models.Lap
 import io.hammerhead.karooext.models.OnNavigationState
 import io.hammerhead.karooext.models.OnNavigationState.NavigationState
 import io.hammerhead.karooext.models.OnStreamState
@@ -81,6 +83,10 @@ class SdkKarooPort(context: Context, private val log: RideLog) : KarooPort {
         EventKind.PAGE -> add<ActiveRidePage>(ActiveRidePage.Params, onEnd) {
             onEvent(PortEvent.Page(it.page.toSnapshot()))
         }
+        EventKind.PAGES -> add<ActiveRideProfile>(ActiveRideProfile.Params, onEnd) { active ->
+            onEvent(PortEvent.Pages(ToldPages(active.profile.pages.map { it.toSnapshot() })))
+        }
+        EventKind.LAP -> add<Lap>(Lap.Params, onEnd) { onEvent(PortEvent.Lap) }
     }
 
     override fun remove(consumerId: String) = service.removeConsumer(consumerId)

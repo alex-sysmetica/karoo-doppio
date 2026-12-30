@@ -13,7 +13,8 @@ object FieldBitmaps {
      * With [into] of the plan's size, clears that bitmap, paints into it and returns it. Else
      * returns a new transparent `ARGB_8888` bitmap of the plan's size, with no density, so
      * nothing scales it. The plan is painted with no background: what it does not cover stays
-     * transparent.
+     * transparent. With [ground] the palette's own ground is behind it, where it has one: for the
+     * picture of a whole field, not for a part that lies over another picture (KE-230).
      *
      * [into] is taken when it is `plan.w × plan.h`, `ARGB_8888`, mutable and not recycled. Any
      * other bitmap is left as it is, and a new one is returned.
@@ -25,6 +26,7 @@ object FieldBitmaps {
         palette: FieldPalette,
         painter: FieldPainter,
         into: Bitmap? = null,
+        ground: Boolean,
     ): Bitmap {
         val bitmap = if (into != null && fits(into, plan)) {
             into.apply { eraseColor(Color.TRANSPARENT) }
@@ -33,7 +35,9 @@ object FieldBitmaps {
                 density = Bitmap.DENSITY_NONE
             }
         }
-        painter.draw(Canvas(bitmap), plan, palette)
+        val canvas = Canvas(bitmap)
+        if (ground) painter.ground(canvas, plan, palette)
+        painter.draw(canvas, plan, palette)
         return bitmap
     }
 

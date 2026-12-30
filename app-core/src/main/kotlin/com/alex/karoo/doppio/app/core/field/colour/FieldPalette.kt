@@ -23,6 +23,10 @@ import com.alex.karoo.doppio.app.core.model.ColourTable
  * - A zone chip starts from the rider's colour, or from the second value's: see [ZoneTint]. So does
  *   a zone bar (KE-206), whose average line is grey under every setting. Heart rate and power zones
  *   have the same colours.
+ * - In a drawer of the ride page a field has the colours of the dark theme, by day too: its ground
+ *   is a dark blue or purple there (KE-230).
+ *
+ * [ground]: what the field paints behind itself. `null`: nothing, it stands on the Karoo's.
  */
 class FieldPalette private constructor(
     private val text: Fill,
@@ -39,6 +43,7 @@ class FieldPalette private constructor(
     private val unsetInk: Fill,
     private val recordDot: Fill,
     private val zones: ZoneChipColours,
+    val ground: Fill?,
 ) {
     fun fill(role: ColourRole): Fill = when (role) {
         ColourRole.Text -> text
@@ -99,17 +104,27 @@ class FieldPalette private constructor(
         private const val RGB = 0xFFFFFF
 
         /**
+         * How much white is in the grey of a drawer; the rest is the drawer's ground. It reads there
+         * nearly as well as the dark theme's grey on black, and stays apart from the white value.
+         */
+        private const val WHITE_IN_GREY = 0.75
+
+        /**
          * The palette of [spec]. A colour that [colours] does not know is drawn as the default,
          * Karoo: a stored one never gets here, and a field must never fail over a colour.
          */
         fun of(spec: PaletteSpec, colours: ColourTable, tokens: FieldTokens): FieldPalette {
-            val light = spec.theme == Theme.LIGHT
+            val day = spec.theme == Theme.LIGHT
+            val drawer = spec.ground.drawer
+            val light = day && drawer == null
             val theme = if (light) tokens.colors.light else tokens.colors.dark
             val def = colours.byId(spec.colour) ?: colours.byId(KAROO)
             checkNotNull(def) { "FieldPalette: no colour ${spec.colour.value}, and no karoo" }
             val rider = argb(if (light) def.light else def.dark)
             val text = argb(theme.text)
-            val grey = argb(theme.secondary)
+            // Of the drawer's own hue there: a plain grey looks brown on the blue.
+            val grey = drawer?.let { mix(argb(it.ground), WHITE, WHITE_IN_GREY) }
+                ?: argb(theme.secondary)
             val onMain = spec.highlight == Highlight.MAIN
             val secondary = if (onMain) grey else rider
             // Main name and icon acts under Highlight Secondary only.
@@ -123,7 +138,7 @@ class FieldPalette private constructor(
                 idleIcon = Fill.Solid(argb(theme.iconIdle)),
                 secondary = Fill.Solid(secondary),
                 cell = Fill.Solid(argb(theme.cell)),
-                cardEdge = Fill.Solid(argb(theme.border)),
+                cardEdge = Fill.Solid(argb(drawer?.line ?: theme.border)),
                 sign = SignColours.of(rider, tokens),
                 piece = if (light) PieceColours.LIGHT else PieceColours.DARK,
                 dialTrack = Fill.Solid(argb(theme.dialTrack)),
@@ -139,7 +154,14 @@ class FieldPalette private constructor(
                     grey = grey,
                     lastZones = spec.lastZones,
                     tokens = tokens,
+                    drawer = drawer?.let { argb(it.ground) },
                 ),
+                // At night a page is as dark as a drawer: the same colours read on both.
+                ground = if (day && !spec.ground.sure) {
+                    Fill.Solid(argb(drawer?.ground ?: theme.cell))
+                } else {
+                    null
+                },
             )
         }
     }

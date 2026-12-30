@@ -42,7 +42,7 @@ In a clone of the repository they are in `.github/ISSUE_TEMPLATE/`. Read the tem
 
 Go through the template section by section and ask the person, in one message, for everything it needs and they have not said yet. Never guess it, and never fill in what is only likely. At the least:
 
-- **For a bug:** the Karoo software version, the Doppio version (on Doppio's Home page), the field's main and second value, its style, how many fields the ride page has, what they did, what they expected, how often it happens, the sensors that take part, and whether the Karoo's own field for the same value shows the same fault.
+- **For a bug:** the Karoo software version, the Doppio version (on Doppio's Home page), the field's main and second value, its style, whether it is on a ride page or in a drawer over it (climb, lap, workout), how many fields the ride page has, what they did, what they expected, how often it happens, the sensors that take part, and whether the Karoo's own field for the same value shows the same fault.
 - **For a bug you can see:** a screenshot or a photo of the Karoo that shows it, and whether the ride theme was light or dark. Without one the issue is closed. If there is none yet, tell the person to take one first.
 - **For a line of text:** the language, the line as it is, and the line as it should be.
 - **For an idea:** when on a ride they would look at it, what they do today instead, the main and the second value, and what to show when there is no number.

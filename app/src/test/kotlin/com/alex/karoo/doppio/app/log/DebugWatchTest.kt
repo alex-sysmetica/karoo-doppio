@@ -25,6 +25,7 @@ import com.alex.karoo.doppio.app.core.values.UnitSystem
 import com.alex.karoo.doppio.app.core.values.ZoneCounts
 import com.alex.karoo.doppio.app.core.values.ZoneLimits
 import com.alex.karoo.doppio.app.karoo.FakeKarooLink
+import com.alex.karoo.doppio.app.karoo.ToldPages
 import com.alex.karoo.doppio.app.ride.FakeDisplay
 import com.alex.karoo.doppio.app.ride.FakeLocale
 import com.alex.karoo.doppio.app.ride.FakeTheme
@@ -60,10 +61,10 @@ class DebugWatchTest {
         assertEquals(Specials.COUNT, lines.count { it.startsWith("set special=") })
         listOf(
             "set StyleSettings(", "set AppSettings(", "set AppState(", "ride IDLE", "profile none",
-            "nav IDLE", "page unknown", "display on", "theme LIGHT",
+            "nav IDLE", "page unknown", "pages unknown", "display on", "theme LIGHT",
             "locale tag=en-US zone=Z offset=Z",
         ).forEach { start -> assertEquals(start, 1, lines.count { it.startsWith(start) }) }
-        assertEquals(Blends.COUNT + Specials.COUNT + 10, lines.size)
+        assertEquals(Blends.COUNT + Specials.COUNT + 11, lines.size)
     }
 
     @Test
@@ -313,8 +314,21 @@ class DebugWatchTest {
         assertTrue(lines.contains("page grids=60x30,30x15 own doppio-3=60x30"))
         link.page.value = PageSnapshot(listOf(60 to 36, 30 to 24), emptyMap(), map = true)
         assertTrue(watch.lines().contains("page map grids=60x36,30x24 own none"))
+        link.pages.value = ToldPages(
+            listOf(
+                PageSnapshot(
+                    all = listOf(60 to 60),
+                    ofType = mapOf("TYPE_EXT::someoneelse::secret" to listOf(60 to 60)),
+                ),
+                PageSnapshot(
+                    all = listOf(30 to 12, 30 to 12, 60 to 48),
+                    ofType = mapOf("TYPE_EXT::doppio::doppio-3" to listOf(30 to 12, 30 to 12)),
+                ),
+            ),
+        )
+        assertTrue(watch.lines().contains("pages 2 own 1=[] 2=[doppio-3=30x12,30x12]"))
         listOf(
             "81234", "15432", "22222", "18765", "777", "812", "someoneelse", "secret",
-        ).forEach { mark -> assertTrue(mark, lines.none { mark in it }) }
+        ).forEach { mark -> assertTrue(mark, (lines + watch.lines()).none { mark in it }) }
     }
 }

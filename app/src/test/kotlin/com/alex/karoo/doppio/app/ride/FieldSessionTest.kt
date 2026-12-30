@@ -23,6 +23,7 @@ import com.alex.karoo.doppio.app.core.field.FieldPlan
 import com.alex.karoo.doppio.app.core.field.Fill
 import com.alex.karoo.doppio.app.core.field.FixtureLoader
 import com.alex.karoo.doppio.app.core.field.FixtureMetrics
+import com.alex.karoo.doppio.app.core.field.Ground
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Line
@@ -36,6 +37,7 @@ import com.alex.karoo.doppio.app.core.field.ViewInfo
 import com.alex.karoo.doppio.app.core.field.WaitingPlan
 import com.alex.karoo.doppio.app.core.field.ZoneBars
 import com.alex.karoo.doppio.app.core.field.ZoneLook
+import com.alex.karoo.doppio.app.core.field.colour.FieldPalette
 import com.alex.karoo.doppio.app.core.field.gen.BaselineIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
@@ -62,6 +64,7 @@ import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.ZoneFields
+import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.core.model.withCard
 import com.alex.karoo.doppio.app.core.values.FieldAssembler
 import com.alex.karoo.doppio.app.core.values.NavKind
@@ -76,6 +79,7 @@ import com.alex.karoo.doppio.app.core.values.ZoneCounts
 import com.alex.karoo.doppio.app.core.values.ZoneLimits
 import com.alex.karoo.doppio.app.core.values.ZoneRule
 import com.alex.karoo.doppio.app.karoo.FakeKarooLink
+import com.alex.karoo.doppio.app.karoo.ToldPages
 import com.alex.karoo.doppio.app.store.ConfigStore
 import com.alex.karoo.doppio.app.store.MemoryKeyValue
 import com.alex.karoo.doppio.app.store.RuntimeStore
@@ -190,22 +194,22 @@ class FieldSessionTest(private val measured: Measured) {
     @Test
     fun aFieldOfAnotherPageHasNoStandInUntilItsPageIsOnScreen() = runTest {
         val rig = rig(HR_PAIR)
-        rig.page.shown.value = false
+        rig.place.shown.value = false
         rig.lane.busy = true
         rig.start()
         advance(5_000)
         assertTrue(rig.sink.standIns.isEmpty())
 
         // A page that is only passed by shows none either.
-        rig.page.shown.value = true
+        rig.place.shown.value = true
         advance(STAND_IN_MS - 1)
-        rig.page.shown.value = false
+        rig.place.shown.value = false
         advance(5_000)
         assertTrue(rig.sink.standIns.isEmpty())
 
         // What it shows is the Blend of now, not of the start.
         rig.store.edit { field(Slot(1)) { it.copy(second = null) } }
-        rig.page.shown.value = true
+        rig.place.shown.value = true
         advance(STAND_IN_MS)
         // The name, an icon and two digits.
         assertEquals(4, rig.sink.standIns.single().frame.plan.ops.size)
@@ -446,10 +450,10 @@ class FieldSessionTest(private val measured: Measured) {
     @Test
     fun theWaitForTheNumbersStartsWhenTheFieldIsOnScreen() = runTest {
         val rig = rig(HR_PAIR, policies = RidePolicies())
-        rig.page.shown.value = false
+        rig.place.shown.value = false
         rig.start()
         advance(60_000)
-        rig.page.shown.value = true
+        rig.place.shown.value = true
         runCurrent()
         assertEquals(emptyList<Long>(), rig.sink.times)
         advance(249)
@@ -725,7 +729,7 @@ class FieldSessionTest(private val measured: Measured) {
         advance(1_000)
         assertEquals(listOf(0L, 920L), rig.sink.times)
 
-        rig.page.shown.value = false
+        rig.place.shown.value = false
         runCurrent()
         rig.send(ValueIds.HEART_RATE, 143.0)
         advance(20_000)
@@ -733,10 +737,9 @@ class FieldSessionTest(private val measured: Measured) {
 
         // Back with the same content as before it left: it goes out all the same.
         rig.send(ValueIds.HEART_RATE, 142.0)
-        rig.page.shown.value = true
+        rig.place.shown.value = true
         runCurrent()
         assertEquals(21_000L, rig.sink.times.last())
-        assertEquals(listOf(""), rig.page.asked.distinct())
         rig.assertHappy()
     }
 
@@ -816,6 +819,95 @@ class FieldSessionTest(private val measured: Measured) {
         lit = true
         advance(1_000)
         assertEquals(2, rig.sink.frames.size)
+    }
+
+    // A drawer of the ride page (KE-230).
+
+    /**
+     * By day, white on the drawer's blue, and no ground of its own: the Karoo's is right. The grey
+     * takes the drawer's tint.
+     */
+    @Test
+    fun inADrawerAFieldHasTheColoursOfTheNight() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.start()
+        val onPage = rig.sink.last.palette
+        rig.place.ground.value = Ground.CLIMB_DRAWER
+        runCurrent()
+        advance(1_000)
+        val inDrawer = rig.sink.last.palette
+        rig.place.ground.value = Ground.PAGE
+        rig.theme.theme.value = Theme.DARK
+        advance(1_000)
+        val atNight = rig.sink.last.palette
+        val roles = listOf(ColourRole.Text, ColourRole.MainIcon)
+        assertEquals(roles.map(atNight::fill), roles.map(inDrawer::fill))
+        val grey = ColourRole.Secondary
+        assertNotEquals(atNight.fill(grey), inDrawer.fill(grey))
+        (roles + grey).forEach { assertNotEquals(onPage.fill(it), inDrawer.fill(it)) }
+        assertNull(inDrawer.ground)
+        rig.assertHappy()
+    }
+
+    /** The ground is told apart a while after the start: the colours follow at once. */
+    @Test
+    fun anotherGroundIsAHardChange() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.place.ground.value = Ground.EITHER
+        rig.start()
+        advance(2_000)
+        val before = rig.sink.frames.size
+        rig.place.ground.value = Ground.LIKELY_CLIMB_DRAWER
+        runCurrent()
+        assertEquals(before + 1, rig.sink.frames.size)
+        assertEquals(2_000L, rig.sink.times.last())
+        rig.assertHappy()
+    }
+
+    /** The field is in no page of the profile, so only a drawer can have it. */
+    @Test
+    fun aFieldOfNoPageDrawsAndGoesOnDrawing() = runTest {
+        val rig = rig(HR_PAIR, display = FakeDisplay())
+        rig.link.page.value = pageOf(shown = false)
+        rig.link.pages.value = ToldPages(listOf(pageOf(shown = false)))
+        rig.start()
+        rig.send(ValueIds.HEART_RATE, 141.0)
+        advance(1_000)
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        advance(1_000)
+        assertEquals("HR, 142, --", rig.sink.last.description)
+        val white = FieldPalette.of(
+            FieldAssembler.palette(StyleSettings(), Theme.DARK), ColourTableGen, FieldTokensGen,
+        ).fill(ColourRole.Text)
+        assertEquals(white, rig.sink.last.palette.fill(ColourRole.Text))
+        rig.assertHappy()
+    }
+
+    /** The shapes before the first frame are light there too. */
+    @Test
+    fun theStandInInADrawerIsLight() = runTest {
+        val rig = rig(HR_PAIR, policies = RidePolicies(firstWaitMs = 10_000))
+        rig.place.ground.value = Ground.CLIMB_DRAWER
+        rig.start()
+        advance(STAND_IN_MS)
+        val shapes = rig.sink.standIns.last().frame.palette.fill(ColourRole.Text)
+        rig.place.ground.value = Ground.PAGE
+        advance(20_000)
+        assertNotEquals(rig.sink.last.palette.fill(ColourRole.Text), shapes)
+    }
+
+    /** The page editor shows a field of a drawer with the page's white behind it, by day. */
+    @Test
+    fun aPreviewThatMayBeInADrawerBringsItsGround() = runTest {
+        val rig = rig(HR_PAIR, view = VIEW.copy(preview = true))
+        rig.place.ground.value = Ground.EITHER
+        rig.start()
+        advance(1_000)
+        val palette = rig.sink.last.palette
+        assertEquals(palette.fill(ColourRole.Cell), palette.ground)
+        rig.theme.theme.value = Theme.DARK
+        advance(1_000)
+        assertNull(rig.sink.last.palette.ground)
     }
 
     // Failures.
@@ -1209,6 +1301,7 @@ class FieldSessionTest(private val measured: Measured) {
         advance(30_000)
         assertEquals(1, rig.sink.frames.size)
         assertEquals(1, rig.closes)
+        assertEquals(1, rig.place.left)
     }
 
     // The clock.
@@ -1403,6 +1496,7 @@ class FieldSessionTest(private val measured: Measured) {
         rig.session.close()
         rig.session.close()
         assertEquals(1, rig.closes)
+        assertEquals(1, rig.place.left)
         rig.send(ValueIds.HEART_RATE, 142.0)
         advance(10_000)
         assertEquals(1, rig.sink.frames.size)
@@ -2890,7 +2984,7 @@ class FieldSessionTest(private val measured: Measured) {
         val link = FakeKarooLink().apply { profile.value = PROFILE }
         val log = RecordingLog()
         val sink = FakeSink { scope.testScheduler.currentTime }
-        val page = FakePage()
+        val place = FakePlace()
         val lane = BusyLane(StandardTestDispatcher(scope.testScheduler))
         val locale = FakeLocale()
         val theme = FakeTheme()
@@ -2922,7 +3016,10 @@ class FieldSessionTest(private val measured: Measured) {
                 engine = engine(metrics),
                 catalogue = catalogue,
                 theme = theme,
-                page = display?.let { KarooPageSource(link, policies, it) } ?: page,
+                place = display?.let {
+                    KarooPageSource(link, policies, it) { scope.testScheduler.currentTime }
+                        .enter(TYPE, view)
+                } ?: place,
                 locale = locale,
                 policies = policies,
                 log = log,
@@ -2992,15 +3089,18 @@ class FieldSessionTest(private val measured: Measured) {
         display: DisplaySource? = null,
     ) = Rig(this, config, view, policies, display, measured)
 
-    /** The page the Karoo tells, with the field on it or not. The session asks with no type id. */
+    /** The page the Karoo tells, with the field on it or not. */
     private fun pageOf(shown: Boolean) = (VIEW.gridW to VIEW.gridH).let { grid ->
-        PageSnapshot(listOf(grid, grid), if (shown) mapOf("" to listOf(grid)) else emptyMap())
+        PageSnapshot(listOf(grid, grid), if (shown) mapOf(TYPE to listOf(grid)) else emptyMap())
     }
 
     companion object {
         @JvmStatic
         @Parameterized.Parameters(name = "{0}")
         fun measured(): List<Measured> = Measured.entries
+
+        /** The full data type id of the field, as a page names it. */
+        const val TYPE = "TYPE_EXT::doppio::doppio-1"
 
         /** The cell 238x126, exact: a half-width cell of the data page. */
         val VIEW = ViewInfo(

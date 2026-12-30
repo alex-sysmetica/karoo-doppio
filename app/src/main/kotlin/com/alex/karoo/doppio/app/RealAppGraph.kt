@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app
 import android.app.Application
 import android.content.Context
 import android.os.Looper
+import android.os.SystemClock
 import com.alex.karoo.doppio.app.capture.ProjectionGrabber
 import com.alex.karoo.doppio.app.capture.ScreenCapture
 import com.alex.karoo.doppio.app.core.catalogue.Catalogue
@@ -122,7 +123,10 @@ class RealAppGraph(app: Application, port: KarooPort?) : AppGraph {
     override val port: KarooPort = port ?: SdkKarooPort(app, log)
 
     override val link: KarooLink =
-        LiveKarooLink(this.port, scope, log, untold = SessionTrace.SUN_STREAMS)
+        LiveKarooLink(
+            this.port, scope, log, untold = SessionTrace.SUN_STREAMS,
+            now = SystemClock::elapsedRealtime,
+        )
 
     override val grabber = ProjectionGrabber(app, log)
 
@@ -155,7 +159,8 @@ class RealAppGraph(app: Application, port: KarooPort?) : AppGraph {
 
     private val display: DisplaySource = AndroidDisplaySource(app, scope)
 
-    override val page: PageSource = KarooPageSource(link, policies, display)
+    override val page: PageSource =
+        KarooPageSource(link, policies, display, now = SystemClock::elapsedRealtime)
 
     override val locale: LocaleSource = AndroidLocaleSource(app)
 

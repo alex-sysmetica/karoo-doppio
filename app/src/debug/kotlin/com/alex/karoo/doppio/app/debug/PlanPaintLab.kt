@@ -317,7 +317,7 @@ object PlanPaintLab {
         fun check(case: PlanCase, plan: FieldPlan, palette: FieldPalette, cell: Int, png: Bitmap) {
             val size = Size(plan.w, plan.h)
             val before = last[size]
-            val ink = FieldBitmaps.render(plan, palette, painter, before)
+            val ink = FieldBitmaps.render(plan, palette, painter, before, ground = true)
             renders++
             if (before == null) {
                 check(ink.config == Bitmap.Config.ARGB_8888) { "${case.case.id}: ${ink.config}" }

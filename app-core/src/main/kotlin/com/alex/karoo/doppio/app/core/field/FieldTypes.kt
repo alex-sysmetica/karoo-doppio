@@ -375,6 +375,39 @@ enum class ZoneKind { HR, POWER }
 
 enum class Theme { LIGHT, DARK }
 
+/**
+ * A drawer that slides over the ride page and has fields (KE-230). The Karoo has them dark in both
+ * themes: [ground] is behind a field, [line] round it.
+ */
+enum class Drawer(val ground: String, val line: String) {
+    CLIMB(ground = "#00294B", line = "#2386D9"),
+
+    /** That of a workout looks the same. */
+    LAP(ground = "#36084D", line = "#EABFFF"),
+}
+
+/** What is behind a field, as far as anybody knows (KE-230). */
+enum class Ground(val drawer: Drawer? = null, val sure: Boolean = true) {
+    /** The ride page: white in the light theme, black in the dark one. */
+    PAGE,
+
+    /** The page or a drawer. By day the field brings the white of the page: it reads on both. */
+    EITHER(sure = false),
+
+    CLIMB_DRAWER(Drawer.CLIMB),
+    LAP_DRAWER(Drawer.LAP),
+
+    /** A drawer in all likelihood. By day the field brings the drawer's ground, for the page. */
+    LIKELY_CLIMB_DRAWER(Drawer.CLIMB, sure = false),
+    LIKELY_LAP_DRAWER(Drawer.LAP, sure = false),
+    ;
+
+    companion object {
+        fun of(drawer: Drawer, sure: Boolean): Ground =
+            entries.first { it.drawer == drawer && it.sure == sure }
+    }
+}
+
 /** The Karoo's alignment setting of the view. */
 enum class Align { LEFT, CENTER, RIGHT }
 
@@ -457,7 +490,8 @@ sealed interface FieldExtra {
 /**
  * Everything that only picks colours. It never reaches the engine. No defaults: every caller
  * decides, so none drops [zoneTint] or [mainTone] by accident. [lastZones]: the last zones have a
- * white number, and every colour is dark enough for it (KE-206).
+ * white number, and every colour is dark enough for it (KE-206). [ground] alone has one: only a
+ * field on the Karoo ever stands anywhere else than on a page.
  */
 data class PaletteSpec(
     val theme: Theme,
@@ -467,6 +501,7 @@ data class PaletteSpec(
     val zoneTint: ZoneTint,
     val mainTone: MainTone,
     val lastZones: Boolean,
+    val ground: Ground = Ground.PAGE,
 )
 
 /** What a screen passes to show a piece of a field. It carries no [Cell]. */

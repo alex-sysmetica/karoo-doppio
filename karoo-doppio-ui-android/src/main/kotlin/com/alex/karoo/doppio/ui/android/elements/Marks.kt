@@ -197,6 +197,11 @@ object Marks {
         ),
         MarkIds.SWITCH_ON to lines(SWITCH, ring(16f, 12f, 1.5f)),
         MarkIds.SWITCH_OFF to lines(SWITCH, ring(8f, 12f, 1.5f)),
+        MarkIds.CLEAR to lines(
+            listOf(22f to 2f, 15f to 9f),
+            loop(12.5f to 6.5f, 17.5f to 11.5f, 11.5f to 22f, 2f to 12.5f),
+            listOf(8.5f to 9f, 15f to 15.5f),
+        ),
         MarkIds.BIN to lines(
             listOf(3f to 6.5f, 21f to 6.5f),
             listOf(9f to 6.5f, 9f to 2.5f, 15f to 2.5f, 15f to 6.5f),

@@ -23,7 +23,7 @@ import kotlin.math.floor
 
 /**
  * The view of [FieldCard], on the kit's card look: a field preview at the left, scaled to the
- * preview's width, at the top of a strip in the middle of the height; the title lines and the sub
+ * preview's width, in the middle of the height, also the lower one of a Trio (KE-221); the title lines and the sub
  * lines beside it and the tags under them, one block in the middle; the chevron at the right when
  * the card has one. The lines come split: the card is as high as they need.
  *
@@ -32,13 +32,14 @@ import kotlin.math.floor
 @SuppressLint("ViewConstructor")
 class FieldCardView(context: Context, fieldDeps: FieldDeps) : ElementView<FieldCard>(context) {
     private val chrome = CardChrome()
-    private val slot = PreviewSlot(fieldDeps, context) {}
+    private val slot = PreviewSlot(fieldDeps, context, ::placeField)
     private val title = TextPen()
     private val sub = TextPen()
     private var tags = emptyList<TagMark>()
     private var card: FieldCard? = null
     private var deps: UiDeps? = null
     private var previewX = PREVIEW_X
+    private var strip = STRIP
     private var radius = CardChrome.LIST_RADIUS
 
     /** The ring follows the card's own corner. */
@@ -67,10 +68,18 @@ class FieldCardView(context: Context, fieldDeps: FieldDeps) : ElementView<FieldC
         radius = if (demo) CardChrome.RADIUS else CardChrome.LIST_RADIUS
         slot.host.layoutParams = childParams(e.previewW.toFloat(), PreviewCell.H * scale)
         slot.host.translationX = previewX
-        // On a whole px, so that the field stays sharp in a card of an odd height.
-        slot.host.translationY = floor((e.rect.h.toFloat() - strip) / 2)
+        this.strip = strip
+        placeField()
         slot.show(e.field, CardLook.CARD, scale, bone = palette.fill)
         invalidate()
+    }
+
+    /** Puts the picture that is shown in the middle of the card. */
+    private fun placeField() {
+        val card = card ?: return
+        // On a whole px, so that the field stays sharp in a card of an odd height.
+        val lower = if (slot.shownH == 0) 0f else (PreviewCell.H - slot.shownH) * slot.shownScale
+        slot.host.translationY = floor((card.rect.h.toFloat() - strip + lower) / 2)
     }
 
     override fun onDraw(canvas: Canvas) {

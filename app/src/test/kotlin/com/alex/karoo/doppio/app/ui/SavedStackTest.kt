@@ -366,7 +366,8 @@ class SavedStackTest {
             "said",
         )
 
-        val WITH_SPECIAL = setOf(ScreenId.SPECIAL, ScreenId.SPECIAL_CARD)
+        val WITH_SPECIAL =
+            setOf(ScreenId.SPECIAL, ScreenId.SPECIAL_CARD, ScreenId.HOUSE_TRIOS)
 
         val WITH_SLOT = setOf(ScreenId.FIELD, ScreenId.BLENDS, ScreenId.PICK_VALUE, ScreenId.ON_TAP)
 

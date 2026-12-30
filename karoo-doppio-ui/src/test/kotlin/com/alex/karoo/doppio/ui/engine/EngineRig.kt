@@ -54,6 +54,7 @@ object FixedTexts : KitTexts {
         PillWord.COLLAPSE -> "Collapse"
         PillWord.EXPAND -> "Expand"
         PillWord.CLEAR -> "Clear"
+        PillWord.DELETE -> "Delete"
         PillWord.SETUP -> "Setup"
         PillWord.HOME -> "Home"
         PillWord.CHANGE -> "Change"

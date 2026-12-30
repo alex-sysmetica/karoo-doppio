@@ -41,12 +41,11 @@ import com.alex.karoo.doppio.app.core.model.SpecialConfig
 import com.alex.karoo.doppio.app.core.model.SpecialId
 import com.alex.karoo.doppio.app.core.model.SpecialIds
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
+import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.asSpecial
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
-import com.alex.karoo.doppio.app.core.model.isEmpty
-import com.alex.karoo.doppio.app.core.model.known
 import com.alex.karoo.doppio.app.core.model.pours
 import com.alex.karoo.doppio.app.core.model.shown
 import com.alex.karoo.doppio.app.core.model.zoneKind
@@ -91,13 +90,14 @@ object FieldAssembler {
 
     /**
      * The live specialty field (KE-201): each card as a Blend of its own, under the name it has on
-     * a card ([SpecialConfig.names]). An empty place, or one this build cannot draw whole
-     * ([pours]), is the same placeholder as an unset Blend.
+     * a card ([SpecialConfig.names]). A card that does not pour is empty, and its place stays blank
+     * (KE-221). An empty place, or a field without a card that pours ([pours]), is the same
+     * placeholder as an unset Blend.
      *
      * [shown]: the cards with the side each auto-switch value is on. [readings]: a main and a
      * second per card, in order. [units]: one per card, kept from one content to the next. Where
-     * the row has no room, the first card has the field's name on a stripe ([RowSign]). [look] is
-     * that of all its cards.
+     * the row has no room, the first card that pours has the field's name on a stripe ([RowSign]).
+     * [look] is that of all its cards.
      *
      * A field of one value ([zoneKind], KE-206) has no cards: it is its value and the average,
      * under the name it has in a Blend.
@@ -116,14 +116,14 @@ object FieldAssembler {
             ?: return unset(ctx.names.special(slot.n), ctx, taps = !preview)
         val zones = config.zoneKind
         if (zones != null) {
-            val pair = cards.first()
+            val pair = checkNotNull(cards.first())
             val values = live(pair, readings[0], readings[1], ctx, units[0], look)
             return values.withZones(zones, ctx.limits, pair, ctx)
         }
         val on = ctx.copy(names = CardFieldNames(ctx.names, config.names))
         return FieldContent.Cards(
             cards.mapIndexed { i, pair ->
-                live(pair, readings[2 * i], readings[2 * i + 1], on, units[i], look)
+                pair?.let { live(it, readings[2 * i], readings[2 * i + 1], on, units[i], look) }
             },
             sign = signOf(ctx, RowSign.Look.STRIPE),
         )
@@ -132,7 +132,8 @@ object FieldAssembler {
     /**
      * [special] with samples. [focus]: the card a page is about, the others are faint. [sign]: how
      * the field says its name where the row has no room. In small it has the short names, whatever
-     * the rider's choice: a long one would be too small to read. [look]: as in [special].
+     * the rider's choice: a long one would be too small to read. [look]: as in [special]. A Trio
+     * whose cards are all empty is the placeholder too, and [emptyTrio] in the app.
      */
     fun specialSample(
         slot: SpecialSlot,
@@ -146,18 +147,22 @@ object FieldAssembler {
             ?: return unset(ctx.names.special(slot.n), ctx, taps = false)
         val zones = config.zoneKind
         if (zones != null) {
-            val pair = cards.first()
+            val pair = checkNotNull(cards.first())
             return sampled(config.shown.first(), pair, ctx, look)
                 .withZones(zones, SAMPLE_LIMITS, pair, ctx)
         }
-        val names = if (sign == RowSign.Look.SMALL_ROW) CardNames.SHORT else config.names
+        val names = if (sign == RowSign.Look.STRIPE) config.names else CardNames.SHORT
         val on = ctx.copy(names = CardFieldNames(ctx.names, names))
         return FieldContent.Cards(
-            cards.mapIndexed { i, pair -> sampled(config.cards[i], pair, on, look) },
+            cards.mapIndexed { i, pair -> pair?.let { sampled(config.cards[i], it, on, look) } },
             focus = focus,
             sign = signOf(ctx, sign),
         )
     }
+
+    /** A Trio without any value, as the app shows it: its three cards, all empty (KE-221). */
+    fun emptyTrio(ctx: AssembleCtx, focus: Int? = null, sign: RowSign.Look): FieldContent =
+        FieldContent.Cards(List(Specials.CARDS) { null }, focus, signOf(ctx, sign))
 
     private fun signOf(ctx: AssembleCtx, look: RowSign.Look) =
         RowSign(ctx.fieldStrings[StringIds.TRIO].uppercase(), look)
@@ -249,6 +254,7 @@ object FieldAssembler {
             averageBar = style.averageBar,
             over1000 = style.over1000,
             barOneColour = style.barInOneColour,
+            zoneMain = style.zoneMain,
         )
         return own.copy(ofAll = plain(others).takeIf { it != own })
     }
@@ -272,6 +278,7 @@ object FieldAssembler {
             averageBar = style.averageBar,
             over1000 = style.over1000,
             barOneColour = style.barInOneColour,
+            zoneMain = style.zoneMain,
         )
     }
 
@@ -414,14 +421,17 @@ private fun sampled(
     )
 }
 
-/** The catalogue rows of each card [shown], or `null` where the place shows no field. */
+/**
+ * The catalogue rows of each card [shown], `null` for an empty one; `null` where the place shows no
+ * field.
+ */
 private fun cardsOf(
     config: SpecialConfig,
     shown: List<FieldConfig>,
     ctx: AssembleCtx,
-): List<ValuePair>? {
+): List<ValuePair?>? {
     if (!config.pours(ctx.catalogue)) return null
-    return shown.map { pairOf(it, ctx.catalogue) ?: return null }
+    return shown.map { pairOf(it, ctx.catalogue) }
 }
 
 /** Whether the second value is a zone, drawn as a bar. */
@@ -440,7 +450,7 @@ private class CardFieldNames(private val names: FieldNames, private val how: Car
 
 /** `null`: the Blend is unset. */
 private fun pairOf(config: FieldConfig, catalogue: Catalogue): ValuePair? {
-    if (config.isEmpty || !config.known(catalogue)) return null
+    if (!config.pours(catalogue)) return null
     val main = config.main?.let(catalogue::byId) ?: return null
     return ValuePair(main, config.second?.let(catalogue::byId))
 }

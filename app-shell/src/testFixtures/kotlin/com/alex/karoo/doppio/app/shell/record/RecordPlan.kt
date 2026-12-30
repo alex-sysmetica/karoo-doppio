@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.shell.record
 
+import com.alex.karoo.doppio.app.core.catalogue.HouseTrios
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Line
@@ -163,6 +164,19 @@ object RecordPlan {
                 names = CardNames.SMALLER,
             ),
         ).let { it + fresh.specials.drop(it.size) },
+    )
+
+    /**
+     * `trio_empty` (KE-221): a Trio as it starts, one with a value in its middle card alone, and
+     * one with the first house Trio.
+     */
+    private val trioEmpty: UiState = filled.copy(
+        specials = SpecialConfig(SpecialIds.TRIO).let { empty ->
+            val speed = FieldConfig(ValueId("SPEED"), ValueId("AVERAGE_SPEED"))
+            listOf(
+                empty, empty.withCard(1) { speed }, HouseTrios.all.first().pouredInto(empty),
+            )
+        }.let { it + fresh.specials.drop(it.size) },
     )
 
     /**
@@ -338,6 +352,15 @@ object RecordPlan {
                 ScreenId.BLENDS, ScreenId.PICK_VALUE, ScreenId.ON_TAP,
             ),
         ),
+        // Trios with empty cards (KE-221), and the house Trios
+        State(
+            TRIO_EMPTY,
+            trioEmpty,
+            only(
+                ScreenId.HOME, ScreenId.SPECIALS, ScreenId.SPECIAL, ScreenId.SPECIAL_CARD,
+                ScreenId.HOUSE_TRIOS,
+            ),
+        ),
         // A style of a Trio's own (KE-209), and its pages
         State(
             TRIO_STYLE,
@@ -356,10 +379,11 @@ object RecordPlan {
                 ScreenId.PRESETS, ScreenId.COLOUR, ScreenId.ON_TAP,
             ),
         ),
-        // The bar without its number, and with the average's bar
+        // The bar without its number, with the average's bar, and the main value in the colour of
+        // its zone (KE-228)
         State(
             "zone_bare",
-            style { it.copy(zoneNumber = false, averageBar = true) },
+            style { it.copy(zoneNumber = false, averageBar = true, zoneMain = true) },
             only(ScreenId.STYLE, ScreenId.SETUP_ZONES),
         ),
         State(
@@ -534,6 +558,16 @@ object RecordPlan {
                 else -> Unit
             }
         }
+        if (state == TRIO_EMPTY) {
+            when (screen) {
+                ScreenId.SPECIAL -> return (1..3).map { Route(screen, special = SpecialSlot(it)) }
+                ScreenId.SPECIAL_CARD ->
+                    return (0..1).map { Route(screen, special = SpecialSlot(2), card = it) }
+                ScreenId.HOUSE_TRIOS ->
+                    return listOf(1, 3).map { Route(screen, special = SpecialSlot(it)) }
+                else -> Unit
+            }
+        }
         if (state == TRIO_STYLE) {
             val both = listOf(first, SpecialSlot(3))
             when (screen) {
@@ -567,7 +601,7 @@ object RecordPlan {
                     .map { Route(screen, Slot(1), it) }
             ScreenId.STYLE, ScreenId.PRESETS, ScreenId.COLOUR ->
                 if (state == OWN_STYLE) slots.map { Route(screen, it) } else listOf(Route(screen))
-            ScreenId.SPECIAL -> listOf(Route(screen, special = first))
+            ScreenId.SPECIAL, ScreenId.HOUSE_TRIOS -> listOf(Route(screen, special = first))
             ScreenId.SPECIAL_CARD -> listOf(Route(screen, special = first, card = 0))
             else -> listOf(Route(screen))
         }
@@ -578,6 +612,8 @@ object RecordPlan {
     private const val TRIO = "trio"
 
     private const val TRIO_STYLE = "trio_style"
+
+    private const val TRIO_EMPTY = "trio_empty"
 
     private const val ZONE_FIELDS = "zone_fields"
 
@@ -800,12 +836,19 @@ object RecordPlan {
                 listOf(select, tap("save"), down, back),
             ScreenId.FIELD,
         ),
-        // From an empty place: ● pours a Trio and the page becomes its own, ● on its left card, on
-        // that card's main value, and back page by page
+        // From an empty place: ● on the last card puts a Trio there and the page becomes its own,
+        // ● on House blend and on the first one pours it, ● on the left card, on its main value,
+        // and back
         Walk(
             "trio", true, "fresh", Route(ScreenId.SPECIALS),
-            listOf(down, select, select, select, down, select, back, back, back),
+            listOf(down, select, down, down, select, select, select, down, select, select) +
+                times(3, back),
             ScreenId.SPECIALS,
+        ),
+        // Clear leaves the page with three empty cards, Delete goes to the list (KE-221)
+        Walk(
+            "trio_clear", false, "trio", Route(ScreenId.SPECIAL, special = SpecialSlot(1)),
+            listOf(tap("clear"), down, tap("delete")), ScreenId.SPECIALS,
         ),
         // A Trio's Style row (KE-209), as own_style
         Walk(
@@ -814,18 +857,18 @@ object RecordPlan {
                 listOf(select, tap("shared"), down, back),
             ScreenId.SPECIAL,
         ),
-        // Heart rate from an empty place (KE-206): past the Trio's card, ● makes its page, whose
-        // Clear goes back to the list; opened again, the place asks
+        // Heart rate from an empty place (KE-206): the first card, ● makes its page, whose Delete
+        // goes back to the list; opened again, the place asks
         Walk(
             "heart_rate", true, "fresh", Route(ScreenId.SPECIALS),
-            listOf(down, select, down, select) + times(9, down) + listOf(select, select, back),
+            listOf(down, select, select) + times(10, down) + listOf(select, select, back),
             ScreenId.SPECIALS,
         ),
-        // Power, the third card: ● lands on its strip, goes in and picks the power of now; then
+        // Power, the second card: ● lands on its strip, goes in and picks the power of now; then
         // its Style and back, Average bar off on its own page, and back to the list
         Walk(
             "power", false, "fresh", Route(ScreenId.SPECIALS),
-            listOf(down, select, down, down, select, select, up, select, down, select, back) +
+            listOf(down, select, down, select, select, up, select, down, select, back) +
                 listOf(tap("ab"), up, up, select, down, back),
             ScreenId.SPECIALS,
         ),

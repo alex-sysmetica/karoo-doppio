@@ -441,7 +441,7 @@ class FieldScreenTest {
         val ctx = HomeFieldChecks.measuredByLength(line.ctx(editor))
         val clear = FieldScreen.build(ctx).at("clear") as Link
         assertEquals(LinkLook.BUTTON, clear.look)
-        assertEquals(MarkIds.BIN, clear.mark)
+        assertEquals(MarkIds.CLEAR, clear.mark)
         assertTrue(clear.outline)
         assertEquals("Clear this field", clear.text)
         val textW = ctx.measure.width(clear.text, TextStyle.SUB)

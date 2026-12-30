@@ -1,12 +1,12 @@
 package com.alex.karoo.doppio.app.shell.screens
 
 import com.alex.karoo.doppio.app.core.model.Blends
-import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.model.gen.ColourIds
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.FieldCard
 import com.alex.karoo.doppio.app.shell.Route
@@ -14,6 +14,7 @@ import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
 import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ctx
+import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.StopId
@@ -150,13 +151,14 @@ class FieldsScreenTest {
 
     /**
      * Every tag of a Blend stands on its card, one under the other: it switches by itself, then
-     * its style is custom (KE-199). The card grows by a line for each, and says them.
+     * its style is custom (KE-199). The card grows by a line for each, and says them. With a
+     * colour of the Blend's own both are in it, as the field beside them is (KE-221).
      */
     @Test
     fun aCardShowsEveryTagOfItsBlend() {
         val line = ScreenFixtures.line(en, "fields__fresh")
         val auto = FieldConfig(ValueId("doppio:AUTO_SUN"))
-        val own = StylePatch(colour = ColourId("cherry"))
+        val own = StylePatch(colour = ColourIds.CHERRY)
         val speed = FieldConfig(ValueId("SPEED"))
         val fields = listOf(
             speed, auto, speed.copy(style = own), auto.copy(style = own),
@@ -176,6 +178,11 @@ class FieldsScreenTest {
         )
         assertTrue(cards.flatMap { it.tags }.all { it.at == TagAt.BELOW })
         assertEquals(MarkIds.PAINT, cards[2].tags.single().mark)
+        val cherry = ColourIds.CHERRY.ref()
+        assertEquals(
+            listOf(listOf(null), listOf(cherry), listOf(cherry, cherry)),
+            cards.slice(1..3).map { card -> card.tags.map { it.colour } },
+        )
         for ((card, tags) in cards.take(fields.size).zip(listOf(0, 1, 1, 2, 0, 0))) {
             assertEquals(Heights.card(card.title.size, card.sub.size, tags), card.rect.h, 0.0)
         }

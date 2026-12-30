@@ -145,29 +145,29 @@ internal object EmptyLayout : FieldLayout {
 
     private fun unset(spec: FieldSpec, content: FieldContent.Unset, le: LayoutEnv): FieldPlan {
         val cell = spec.cell
+        val rules = spec.style.secondaryRules
+        val ink = ColourRole.UnsetInk
+        // The glyph is the header's one icon: its shape centred, its ink at the inset, and the
+        // name clear of it (KE-222).
         val header = NameLines.header(
             cell = cell,
             name = content.name,
-            icons = emptyList(),
+            icons = listOf(HeaderIcon(content.glyph, ink)),
             options = HeaderOptions(
                 NameMode.of(spec.style.longNames),
-                spec.style.secondaryRules.iconPairGap,
+                rules.iconPairGap,
                 noOverflow = true,
+                iconShift = rules.iconDrop(cell.m, spec.style.layout),
+                iconDx = NameLines.inkDx(cell, rules, le),
+                byShape = true,
             ),
             le = le,
         )
-        // The glyph stands where a first icon does: its shape centred, its ink at the inset.
-        val rules = spec.style.secondaryRules
-        val drop = rules.iconDrop(cell.m, spec.style.layout)
-        val box = cell.m.iconBox.toDouble()
-        val dx = NameLines.inkDx(cell, rules, le)
-        val glyphX = NameLines.iconX(cell, listOf(content.glyph), 0, rules.iconPairGap, dx, le)
-        val glyphY =
-            NameLines.iconY(cell, shift = drop - NameLines.shapeOffset(cell, content.glyph, le))
-        val ink = ColourRole.UnsetInk
-        val nameBottom = header.name.lines
+        val name = header.name
+        val glyph = header.ops.filterIsInstance<DrawOp.Icon>().single()
+        val nameBottom = name.lines
             .maxOf { it.capsTop + (cell.m.caps * it.size) / cell.m.labelSize }
-        val top = max(glyphY + box, nameBottom) + HINT_CLEAR
+        val top = max(glyph.y + glyph.box, nameBottom) + HINT_CLEAR
         val key = HintKey(le.metrics.id, cell.m, content.hint, content.hintShort, top)
         val hint = le.cache.of(key) { HintFitter(cell, content, top, le).fit() }
         val base = baseline(cell, le)
@@ -176,8 +176,7 @@ internal object EmptyLayout : FieldLayout {
             val y = JsMath.round(base - (last - i) * (hint.size * HINT_PITCH))
             rightAligned(text, hint.size, y.toDouble(), ink, cell, le)
         }
-        val glyph = DrawOp.Icon(content.glyph, glyphX, glyphY, box, ink)
-        return plan(spec, header.ops + glyph + hintOps, header.name.text, header.name.size)
+        return plan(spec, name.lines.map { it.op() } + glyph + hintOps, name.text, name.size)
     }
 
     /** The hint as it fits its cell: one or two [lines] at [size]. */

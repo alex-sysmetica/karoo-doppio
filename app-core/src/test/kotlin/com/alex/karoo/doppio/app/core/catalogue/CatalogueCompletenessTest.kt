@@ -46,7 +46,7 @@ class CatalogueCompletenessTest {
         assertEquals("offered values", 86, offered.size)
         assertEquals("picker groups", 11, groups.size)
         assertEquals("blend categories", 9, categories.size)
-        assertEquals("house blends", 45, HouseBlendTableGen.rows.size)
+        assertEquals("house blends", 48, HouseBlendTableGen.rows.size)
     }
 
     @Test

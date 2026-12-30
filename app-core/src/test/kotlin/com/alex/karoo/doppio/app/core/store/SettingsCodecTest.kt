@@ -217,6 +217,7 @@ class SettingsCodecTest {
                 over1000 = false,
                 lastZones = true,
                 barOneColour = null,
+                zoneMain = false,
             ),
             fresh.style,
         )
@@ -341,7 +342,8 @@ class SettingsCodecTest {
             """"lapAvgBar":true,"mainBold":"plus_2",""" +
             """"secondBold":"plus_3","headerLapAvgBar":false,""" +
             """"zoneLook":"tenths","zoneNumber":false,"averageBar":true,""" +
-            """"over1000":true,"lastZones":false,"barOneColour":true}"""
+            """"over1000":true,"lastZones":false,"barOneColour":true,""" +
+            """"zoneMain":true}"""
         val expected = fresh.copy(
             fields = fresh.fields.replace(Slot(10), FieldConfig(SPEED, AVERAGE, TapId("swap"))),
             style = StyleSettings(
@@ -366,6 +368,7 @@ class SettingsCodecTest {
                 over1000 = true,
                 lastZones = false,
                 barOneColour = true,
+                zoneMain = true,
             ),
             app = AppSettings(Lang("uk"), true, false, false, false, true, true),
             state = AppState(true, true, "1.2.0", true),
@@ -1165,6 +1168,7 @@ class SettingsCodecTest {
             over1000 = true,
             lastZones = false,
             barOneColour = true,
+            zoneMain = true,
         )
 
         /** [OWN] key by key: each with one setting of it and nothing else. */
@@ -1192,6 +1196,7 @@ class SettingsCodecTest {
                 StylePatch(over1000 = over1000),
                 StylePatch(lastZones = lastZones),
                 StylePatch(barOneColour = barOneColour),
+                StylePatch(zoneMain = zoneMain),
             )
         }
 

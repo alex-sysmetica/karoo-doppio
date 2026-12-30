@@ -43,7 +43,7 @@ object SpecialIds {
     /** The same of the power, over as long a time as the rider picks. */
     val POWER = SpecialId("power")
 
-    val OFFERED: List<SpecialId> = listOf(TRIO, HEART_RATE, POWER)
+    val OFFERED: List<SpecialId> = listOf(HEART_RATE, POWER, TRIO)
 }
 
 /** An app text. The lookup is `Strings[id]`. */

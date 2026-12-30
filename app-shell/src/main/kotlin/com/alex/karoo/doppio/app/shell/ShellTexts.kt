@@ -75,6 +75,7 @@ object PillWords {
         PillWord.COLLAPSE -> StringIds.COLLAPSE
         PillWord.EXPAND -> StringIds.EXPAND
         PillWord.CLEAR -> StringIds.CLEAR
+        PillWord.DELETE -> StringIds.DELETE
         PillWord.SETUP -> StringIds.PILL_SETUP
         PillWord.HOME -> StringIds.HOME
         PillWord.CHANGE -> StringIds.CHANGE

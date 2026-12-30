@@ -153,8 +153,7 @@ class OwnStylePagesTest {
                 val page = Page(config, shared, screen)
                 page.press(card.id.id)
                 val after = Page(page.config, shared)
-                // Those of Bar colour draw the field in one of the last zones.
-                val ofLast = card.id.id.substringBefore('-') == "bc"
+                val ofLast = card.id.id.substringBefore('-') in OF_A_LAST_ZONE
                 val top = after.fieldOnTop()
                 assertEquals(
                     "$screen ${card.id} of ${config.style} over $shared",
@@ -190,13 +189,14 @@ class OwnStylePagesTest {
     fun aBlendWithAZoneHasTheZonesOfItsKind() {
         val page = Page(zone, StyleSettings(layout = Layout.HEADER))
         assertEquals(
-            listOf("rPre", "rCol", "hl", "sty", "sl", "ss", "bm", "zl", "zn", "zc") +
-                listOf("lz", "bc", "zt"),
+            listOf("rPre", "rCol", "hl", "sty", "sl", "ss", "bm", "zl", "zn", "zm") +
+                listOf("zc", "lz", "bc", "zt"),
             page.settings(),
         )
         // No bar, no number to switch off; and no Blend has a bar under an average (KE-206).
         val text = Page(zone, StyleSettings(zoneLook = ZoneLook.TEXT)).settings()
-        assertEquals(listOf("zl", "zc", "zt"), text.filter { it.startsWith("z") || it == "ab" })
+        val left = text.filter { it.startsWith("z") || it == "ab" }
+        assertEquals(listOf("zl", "zm", "zc", "zt"), left)
         val rows = (page["zx"] as ZoneRows).rows
         assertEquals(listOf(ZoneKind.POWER), rows.map { it.kind })
         val heart = Page(FieldConfig(ValueIds.HEART_RATE, ValueIds.HR_ZONE))
@@ -211,9 +211,9 @@ class OwnStylePagesTest {
         val top = page["ex"] as Panel
         assertEquals(RectPx(0.0, Dims.BAR_H.toDouble(), 480.0, 150.0), top.rect)
         assertEquals(top.rect.y + top.rect.h + 20, page["shared"].rect.y, 0.0)
-        // Those of Bar colour have a number of a last zone ([Samples.inALastZone]).
+        // Two settings have a number of a last zone ([Samples.inALastZone]).
         val cards = frame.elements.filterIsInstance<FieldOptionCard>()
-            .filter { it.id.id.substringBefore('-') != "bc" }
+            .filter { it.id.id.substringBefore('-') !in OF_A_LAST_ZONE }
         val drawn = frame.elements.filterIsInstance<Panel>().map { (it.inner as Field).shot } +
             cards.flatMap { it.fields }
         assertTrue("${drawn.size}", drawn.size > 10)

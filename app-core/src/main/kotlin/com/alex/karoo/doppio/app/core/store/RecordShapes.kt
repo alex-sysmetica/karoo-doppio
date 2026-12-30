@@ -404,6 +404,11 @@ private fun styleKeys(colours: ColourTable): List<StyleKey<*>> = listOf(
         StyleSettings::barOneColour, { copy(barOneColour = it) },
         StylePatch::barOneColour, { copy(barOneColour = it) },
     ),
+    StyleKey(
+        "zoneMain", boolean,
+        StyleSettings::zoneMain, { copy(zoneMain = it) },
+        StylePatch::zoneMain, { copy(zoneMain = it) },
+    ),
 )
 
 internal val appShape = RecordShape(

@@ -49,6 +49,7 @@ import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.core.model.isEmpty
 import com.alex.karoo.doppio.app.core.model.known
+import com.alex.karoo.doppio.app.core.model.pours
 import com.alex.karoo.doppio.app.core.model.shown
 import com.alex.karoo.doppio.app.core.model.withOwn
 import com.alex.karoo.doppio.app.core.model.zoneKind
@@ -352,17 +353,19 @@ class FieldSession(
      * page. The theme, the zone and the clock setting are triggers only: the assembly reads them
      * again.
      *
-     * Where a specialty field has no room for its row, only its first card is drawn, so only that
-     * card's values are read. The others would hold up its first frame, and each change of them
-     * would send the same picture again and hold back the next number (KE-201).
+     * Where a specialty field has no room for its row, only its first card that pours is drawn,
+     * so only that card's values are read. The others would hold up its first frame, and each
+     * change of them would send the same picture again and hold back the next number (KE-201). So
+     * would a second value in a card without a main one, which stays blank (KE-221).
      */
     private fun inputs(): Flow<Inputs> {
         val ambient = ambient()
         val visible = deps.page.visible(BOUND_TYPE_ID, view)
         return record().flatMapLatest { record ->
-            val alone = record is Record.OfSpecial && !deps.engine.hasRoomForRow(resolved)
-            val read = if (alone) VALUES_PER_CARD else record.values.size
-            val readings = record.values.mapIndexed { i, id -> reading(id.takeIf { i < read }) }
+            val drawn = drawnCards(record)
+            val readings = record.values.mapIndexed { i, id ->
+                reading(id.takeIf { i / VALUES_PER_CARD in drawn })
+            }
             // Only a field whose tap captures the screen is drawn again for a capture.
             val taps = record.cards.first().tap in TapIds.CAPTURES
             val capture = if (taps) deps.capture else flowOf(CaptureState())
@@ -370,6 +373,21 @@ class FieldSession(
                 Inputs(record, a, r, v, c)
             }
         }
+    }
+
+    /**
+     * The cards of [record] that are drawn, by their places. A failure must not end the session
+     * here, where nothing can stand in: all of them are read, and the assembly fails by itself.
+     */
+    private fun drawnCards(record: Record): List<Int> {
+        val all = record.cards.indices.toList()
+        if (record !is Record.OfSpecial) return all
+        val poured = try {
+            all.filter { record.cards[it].pours(deps.catalogue) }
+        } catch (_: Exception) {
+            return all
+        }
+        return if (deps.engine.hasRoomForRow(resolved)) poured else poured.take(1)
     }
 
     private fun record(): Flow<Record> = when (slot) {
@@ -448,7 +466,7 @@ class FieldSession(
         val lang = LangRule.field(a.app, a.system, deps.locale.zone().id)
         val names = deps.fieldNames(lang)
         val record = inputs.record
-        // A specialty field keeps its On tap and its Bell volume in the first card.
+        // A specialty field keeps its On tap and its Bell volume in the first card, empty or not.
         val first = record.cards.first()
         // The field's own settings over the style of all Blends (KE-199, KE-209).
         val look = a.style.withOwn(record.style)
@@ -657,7 +675,7 @@ class FieldSession(
         is FieldContent.Unset -> content
         is FieldContent.Values ->
             content.copy(second = null, bar = content.bar?.copy(average = null))
-        is FieldContent.Cards -> content.cards.map { it.copy(second = null) }
+        is FieldContent.Cards -> content.cards.map { it?.copy(second = null) }
     }
 
     /** How a send ended. */
@@ -921,21 +939,22 @@ class FieldSession(
 }
 
 /**
- * The spoken text of a frame. A field of cards says each of them, the first one first, and before
- * them the name on its sign where [plan] has one. Of one field it is the name as drawn by [plan],
- * its lines joined by a space, then the shown texts as drawn, joined with ", ". For [content] with
- * values: the main text and the second value as the plan fitted it, none where it was dropped. For
- * the unset tile: its hint lines. Data: no new copy.
+ * The spoken text of a frame. A field of cards says each of them with values, the first one first,
+ * and before them the name on its sign where [plan] has one. Of one field it is the name as drawn
+ * by [plan], its lines joined by a space, then the shown texts as drawn, joined with ", ". For
+ * [content] with values: the main text and the second value as the plan fitted it, none where it
+ * was dropped. For the unset tile: its hint lines. Data: no new copy.
  */
 internal fun spoken(plan: FieldPlan, content: FieldContent): String {
     if (content is FieldContent.Cards) {
         val sign = plan.ops.filterIsInstance<DrawOp.Line>()
             .filter { it.role == ColourRole.SignInk }.map { it.text }
-        // Where the row has no room, the first card is the field.
+        // Where the row has no room, its first card with values is the field.
         val cards = if (plan.cards.isEmpty()) {
-            listOf(spoken(plan, content.cards.first()))
+            listOfNotNull(content.first?.let { content.cards[it] }?.let { spoken(plan, it) })
         } else {
-            plan.cards.zip(content.cards) { card, values -> spoken(card.plan, values) }
+            plan.cards.zip(content.cards)
+                .mapNotNull { (card, values) -> values?.let { spoken(card.plan, it) } }
         }
         return (sign + cards).joinToString(". ")
     }

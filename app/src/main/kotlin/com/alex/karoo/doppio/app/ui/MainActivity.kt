@@ -444,9 +444,9 @@ object SavedStack {
     }
 
     /**
-     * A route. `field` needs the slot of a Blend, `special` and `specialCard` a specialty field,
-     * `blends`, `pickValue` and `onTap` one of the two; `specialCard` needs its card, `pickValue`
-     * a role. A route without them could not be built.
+     * A route. `field` needs the slot of a Blend, `special`, `specialCard` and `houseTrios` a
+     * specialty field, `blends`, `pickValue` and `onTap` one of the two; `specialCard` needs its
+     * card, `pickValue` a role. A route without them could not be built.
      */
     fun routeOf(json: JsonElement): Route {
         val o = json.jsonObject
@@ -499,7 +499,8 @@ object SavedStack {
     /** The screens that read a Blend or, all but its own page, a specialty field. */
     private val WITH_EITHER = setOf(ScreenId.BLENDS, ScreenId.PICK_VALUE, ScreenId.ON_TAP)
     private val WITH_SLOT = WITH_EITHER + ScreenId.FIELD
-    private val WITH_SPECIAL = setOf(ScreenId.SPECIAL, ScreenId.SPECIAL_CARD)
+    private val WITH_SPECIAL =
+        setOf(ScreenId.SPECIAL, ScreenId.SPECIAL_CARD, ScreenId.HOUSE_TRIOS)
 
     private fun JsonObject.text(key: String): String? =
         get(key)?.takeUnless { it is JsonNull }?.jsonPrimitive?.also {

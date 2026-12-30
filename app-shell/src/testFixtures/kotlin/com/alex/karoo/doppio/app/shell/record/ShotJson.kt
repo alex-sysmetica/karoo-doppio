@@ -88,7 +88,8 @@ object ShotJson {
             }
             is FieldContent.Cards -> {
                 put("type", "Cards")
-                put("cards", JsonArray(c.cards.map(::content)))
+                // An empty card is null (KE-221).
+                put("cards", JsonArray(c.cards.map { it?.let(::content) ?: JsonNull }))
                 put("focus", c.focus)
                 c.sign?.let {
                     put("sign", it.name)
@@ -119,7 +120,9 @@ object ShotJson {
                 bar = orNull("bar")?.jsonObject?.let(::bar),
             )
             "Cards" -> FieldContent.Cards(
-                cards = getValue("cards").jsonArray.map { content(it) as FieldContent.Values },
+                cards = getValue("cards").jsonArray.map { card ->
+                    card.takeUnless { it is JsonNull }?.let { content(it) as FieldContent.Values }
+                },
                 focus = orNull("focus")?.jsonPrimitive?.int,
                 sign = textOrNull("sign")?.let { RowSign(it, enumOf(text("signLook"))) },
             )
@@ -252,6 +255,7 @@ object ShotJson {
             if (!s.averageBar) put("averageBar", false)
             if (s.over1000) put("over1000", true)
             if (!s.barOneColour) put("barOneColour", false)
+            if (s.zoneMain) put("zoneMain", true)
             put("dataIcons", s.dataIcons)
             put("lapAvgBar", s.lapAvgBar)
             put("secondaryFit", s.secondaryFit.written)
@@ -274,6 +278,7 @@ object ShotJson {
         averageBar = "averageBar" !in o,
         over1000 = "over1000" in o,
         barOneColour = "barOneColour" !in o,
+        zoneMain = "zoneMain" in o,
         dataIcons = o.flag("dataIcons"),
         lapAvgBar = o.flag("lapAvgBar"),
         secondaryFit = enumOf(o.text("secondaryFit")),

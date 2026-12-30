@@ -64,7 +64,10 @@ object MarkIds {
     /** ◐ Turn off: the switch as it will be. */
     val SWITCH_OFF = MarkId("switch_off")
 
-    /** ⌫ Clear. */
+    /** 🧹 Clear: a broom sweeps the values out, the field stays. */
+    val CLEAR = MarkId("clear")
+
+    /** ⌫ Delete. */
     val BIN = MarkId("bin")
 
     /** ⌂ Home. */

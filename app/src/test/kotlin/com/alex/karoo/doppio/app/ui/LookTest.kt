@@ -5,8 +5,13 @@ import com.alex.karoo.doppio.app.core.model.AppState
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.NightMode
 import com.alex.karoo.doppio.app.core.model.NightNow
+import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.SpecialConfig
+import com.alex.karoo.doppio.app.core.model.SpecialSlot
+import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
+import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.UiState
 import org.junit.Assert.assertEquals
@@ -55,16 +60,53 @@ class LookTest {
         assertEquals(StyleSettings().colour, look(night).colour)
     }
 
+    /**
+     * Every page about a field with a colour of its own wears that colour, so its ✓ is as the
+     * examples beside it (KE-221): a Blend's, a specialty field's and those of one card. A field
+     * whose own style has no colour, and every other page, wears the app's.
+     */
+    @Test
+    fun thePagesOfAFieldWearItsOwnColour() {
+        val cherry = StylePatch(colour = ColourIds.CHERRY)
+        val plain = StylePatch(lapAvgBar = false)
+        val shared = StyleSettings().copy(colour = ColourIds.COBALT)
+        val ui = UiState(
+            listOf(FieldConfig(style = cherry), FieldConfig(style = plain), FieldConfig()),
+            shared, AppSettings(), AppState(),
+            specials = listOf(SpecialConfig(style = cherry), SpecialConfig()),
+        )
+        fun colour(route: Route) = ShellController.look(route, read(ui, NightNow())).colour
+        val blend = listOf(
+            ScreenId.FIELD, ScreenId.STYLE, ScreenId.PRESETS, ScreenId.COLOUR, ScreenId.BLENDS,
+            ScreenId.PICK_VALUE, ScreenId.ON_TAP,
+        )
+        for (screen in blend) {
+            val seen = (1..3).map { colour(Route(screen, slot = Slot(it))) }
+            assertEquals(screen.id, listOf(ColourIds.CHERRY, shared.colour, shared.colour), seen)
+        }
+        for (screen in listOf(ScreenId.SPECIAL, ScreenId.HOUSE_TRIOS, ScreenId.STYLE)) {
+            val seen = (1..2).map { colour(Route(screen, special = SpecialSlot(it))) }
+            assertEquals(screen.id, listOf(ColourIds.CHERRY, shared.colour), seen)
+        }
+        val card = Route(ScreenId.SPECIAL_CARD, special = SpecialSlot(1), card = 2)
+        assertEquals(ColourIds.CHERRY, colour(card))
+        val others = listOf(ScreenId.HOME, ScreenId.FIELDS, ScreenId.SPECIALS, ScreenId.STYLE)
+        for (screen in others) assertEquals(screen.id, shared.colour, colour(Route(screen)))
+    }
+
     private val night = AppSettings(nightMode = NightMode.DARK)
 
     private fun look(
         app: AppSettings,
         screen: ScreenId = ScreenId.HOME,
         now: NightNow = NightNow(),
-    ) = ShellController.look(screen, read(app, now))
+    ) = ShellController.look(Route(screen), read(app, now))
 
-    private fun read(app: AppSettings, now: NightNow) = ShellController.Read(
-        UiState(List(10) { FieldConfig() }, StyleSettings(), app, AppState()),
+    private fun read(app: AppSettings, now: NightNow) =
+        read(UiState(List(10) { FieldConfig() }, StyleSettings(), app, AppState()), now)
+
+    private fun read(ui: UiState, now: NightNow) = ShellController.Read(
+        ui,
         tag = "en-US",
         zone = "Europe/Berlin",
         night = now,

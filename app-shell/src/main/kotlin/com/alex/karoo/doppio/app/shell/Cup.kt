@@ -5,8 +5,6 @@ import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
-import com.alex.karoo.doppio.app.core.model.isEmpty
-import com.alex.karoo.doppio.app.core.model.known
 import com.alex.karoo.doppio.app.core.model.pours
 import com.alex.karoo.doppio.app.core.model.withCard
 import com.alex.karoo.doppio.app.core.model.zoneKind
@@ -43,7 +41,7 @@ internal sealed interface Cup {
 
         override fun shot(ctx: BuildCtx): FieldShot? {
             val config = of(ctx.ui)
-            if (config.isEmpty || !config.known(ctx.catalogue)) return null
+            if (!config.pours(ctx.catalogue)) return null
             return Samples.ofSlot(ctx, slot)
         }
 
@@ -62,7 +60,8 @@ internal sealed interface Cup {
             val config = ctx.ui.specials[slot.n - 1]
             if (!config.pours(ctx.catalogue)) return null
             val field = Samples.ofSpecial(ctx, slot)
-            return if (config.zoneKind == null) field.copy(card = card) else field
+            if (config.zoneKind != null) return field
+            return if (of(ctx.ui).pours(ctx.catalogue)) field.copy(card = card) else null
         }
 
         override fun hasBell(ui: UiState) = ui.specials[slot.n - 1].zoneKind != null

@@ -32,8 +32,11 @@ internal class PreviewHandOff<F>(
 ) {
     /** What a slot draws. */
     interface Face<F> {
-        /** The planned field [frame] on [card], scaled and turned. */
-        fun field(frame: F, card: CardLook, scale: Float, rotationDeg: Float)
+        /**
+         * The planned field [frame] on [card], scaled and turned. [cups]: what stands in its empty
+         * cards ([FieldShot.emptyWords]).
+         */
+        fun field(frame: F, card: CardLook, scale: Float, rotationDeg: Float, cups: String?)
 
         /** The [skeleton] of a field still being planned in [theme], scaled and turned. */
         fun skeleton(
@@ -65,7 +68,7 @@ internal class PreviewHandOff<F>(
         pending = request(shot) { frame ->
             if (this.shot !== shot) return@request
             pending = null
-            face.field(frame, card, scale, rotationDeg)
+            face.field(frame, card, scale, rotationDeg, (shot as? FieldShot)?.emptyWords)
             pictured = shot.theme
         }
         val field = shot as? FieldShot ?: return
@@ -91,20 +94,20 @@ private val Shot.theme: Theme
     }
 
 /**
- * The skeleton for [shot]: its layout's shapes, or those of a row of cards or of one of them,
- * without the parts it does not draw, a Single shot's second value and its icon, and the icons
- * when Data icons is off.
+ * The skeleton for [shot]: its layout's shapes, or those of a row of cards, whole or in small, or
+ * of one of them, without the parts it does not draw: an empty card, a Single shot's second value
+ * and its icon, and the icons when Data icons is off.
  */
 internal fun skeletonOf(shot: FieldShot): FieldSkeleton.Card {
     val icons = shot.style.dataIcons
     val content = shot.content
     if (content is FieldContent.Cards) {
-        val seconds = content.cards.map { it.second != null }
+        val seconds = content.cards.map { card -> card?.let { it.second != null } }
         val alone = shot.card?.let(seconds::getOrNull)
-        return if (alone == null) {
-            FieldSkeleton.row(seconds, icons)
-        } else {
-            FieldSkeleton.rowCard(alone, icons)
+        return when {
+            alone != null -> FieldSkeleton.rowCard(alone, icons)
+            shot.cellKey == PreviewCell.KEY -> FieldSkeleton.smallRow(seconds, icons)
+            else -> FieldSkeleton.row(seconds, icons)
         }
     }
     val second = content !is FieldContent.Values || content.second != null
@@ -120,7 +123,7 @@ internal fun standsIn(shot: Shot, card: CardLook): Boolean {
     if (card != CardLook.CARD || shot !is FieldShot) return false
     return when (shot.content) {
         null -> false
-        is FieldContent.Cards -> shot.cellKey == SpecialCell.KEY
+        is FieldContent.Cards -> shot.cellKey == SpecialCell.KEY || shot.cellKey == PreviewCell.KEY
         else -> shot.cellKey == PreviewCell.KEY
     }
 }

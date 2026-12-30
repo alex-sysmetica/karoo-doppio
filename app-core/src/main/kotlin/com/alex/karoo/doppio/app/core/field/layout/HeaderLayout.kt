@@ -169,7 +169,7 @@ internal object HeaderLayout : FieldLayout {
                 anchor = Anchor.RIGHT,
                 x = cell.valueRight,
                 baseline = cell.baseline.toDouble(),
-                role = ColourRole.Text,
+                role = BarPlace.mainRole(values, spec.style),
                 le = le,
                 bold = RunBold.main(spec.style, fit.main),
             )

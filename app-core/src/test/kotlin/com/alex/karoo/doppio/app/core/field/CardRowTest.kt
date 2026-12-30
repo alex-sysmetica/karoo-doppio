@@ -213,6 +213,47 @@ class CardRowTest {
     }
 
     /** What the field is asked for in any other cell, and what it then draws. */
+    /** An empty card leaves its place blank, and the others are as beside a full one (KE-221). */
+    @Test
+    fun anEmptyCardIsBlankAndMovesNothing() {
+        for (i in 0..2) {
+            val some = FieldContent.Cards(cards.mapIndexed { n, card -> card.takeIf { n != i } })
+            val plans = full.map { engine.plan(spec(it)) to engine.plan(spec(it, some)) } +
+                high.map { (w, h) ->
+                    engine.plan(highSpec(w, h)) to engine.plan(highSpec(w, h, some))
+                }
+            for ((whole, part) in plans) {
+                val at = "card $i, ${whole.w} x ${whole.h}"
+                assertEquals(at, whole.ops, part.ops)
+                assertEquals(at, whole.headerBandPx, part.headerBandPx)
+                for ((n, card) in part.cards.withIndex()) {
+                    val same = whole.cards[n]
+                    if (n == i) {
+                        assertTrue(at, card.plan.ops.isEmpty())
+                        assertEquals(at, listOf(same.x, same.y), listOf(card.x, card.y))
+                        assertEquals(at, same.plan.w to same.plan.h, card.plan.w to card.plan.h)
+                    } else {
+                        assertEquals(at, same, card)
+                    }
+                }
+                // The fit of the row is that of its first card with values.
+                assertEquals(at, part.cards[if (i == 0) 1 else 0].plan.fit, part.fit)
+            }
+        }
+    }
+
+    /** Without room for the row the first card with values is the field, if there is one. */
+    @Test
+    fun theFirstCardWithValuesStandsAlone() {
+        for (key in CellTableGen.all.map { it.key } - full.toSet()) {
+            if (engine.cell(key).m.w >= 400) continue
+            val some = FieldContent.Cards(listOf(null) + cards.drop(1))
+            assertEquals(key, engine.plan(spec(key, cards[1])), engine.plan(spec(key, some)))
+            val none = engine.plan(spec(key, FieldContent.Cards(List(3) { null })))
+            assertTrue(key, none.ops.isEmpty() && none.cards.isEmpty())
+        }
+    }
+
     @Test
     fun aCellWithoutRoomShowsTheFirstCardAsAField() {
         val narrow = CellTableGen.all.filter { it.w < 400 }.map { it.key }

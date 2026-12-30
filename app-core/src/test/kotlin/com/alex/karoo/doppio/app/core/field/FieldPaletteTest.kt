@@ -213,18 +213,22 @@ class FieldPaletteTest {
         }
     }
 
-    /** The hills beside a sign are its colour, paler: the sign is seen first, they are seen. */
+    /** The page and the fields round a row in small are greys, not the row's ground (KE-221). */
     @Test
-    fun theHillsStayBehindTheSign() {
-        for (def in ColourTableGen.rows) for (theme in Theme.entries) {
-            val palette = palette(theme, def.id)
-            val (sign, hills, cell) =
-                listOf(ColourRole.Sign, ColourRole.SignHills, ColourRole.Cell)
-                    .map { argb(palette.hex(it)) }
-            val at = "${def.id.value} $theme"
-            assertEquals(at, mix(sign, cell, 0.6), hills)
-            assertTrue(at, contrast(hills, cell) < contrast(sign, cell))
-            assertTrue("$at ${contrast(hills, cell)}", contrast(hills, cell) >= 1.15)
+    fun thePageRoundARowInSmallIsGreyInEveryColour() {
+        for (theme in Theme.entries) {
+            val roles = listOf(ColourRole.PiecePage, ColourRole.PieceField, ColourRole.Cell)
+            val seen = ColourTableGen.rows.map { def ->
+                roles.map { palette(theme, def.id).hex(it) }
+            }.distinct().single()
+            val (page, field, cell) = seen.map(::argb)
+            for (grey in listOf(page, field)) {
+                val parts = (0..2).map { grey shr 8 * it and 0xFF }
+                assertEquals("$theme $seen", 1, parts.distinct().size)
+            }
+            assertEquals("$theme $seen", 3, seen.distinct().size)
+            // The row stands out most, then the fields: the page is the ground of both.
+            assertTrue("$theme $seen", contrast(page, cell) > contrast(field, cell))
         }
     }
 

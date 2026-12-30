@@ -122,8 +122,9 @@ internal class PreviewSlot(
                 card: CardLook,
                 scale: Float,
                 rotationDeg: Float,
+                cups: String?,
             ) {
-                host.show(frame, card, scale, rotationDeg)
+                host.show(frame, card, scale, rotationDeg, cups)
                 shown(frame.plan.w, frame.plan.h, scale, rotationDeg)
             }
 

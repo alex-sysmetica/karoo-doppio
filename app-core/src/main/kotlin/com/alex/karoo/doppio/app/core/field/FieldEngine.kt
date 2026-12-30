@@ -13,9 +13,11 @@ import com.alex.karoo.doppio.app.core.field.layout.HeaderOptions
 import com.alex.karoo.doppio.app.core.field.layout.LayoutEnv
 import com.alex.karoo.doppio.app.core.field.layout.NameLines
 import com.alex.karoo.doppio.app.core.field.layout.NameMode
+import com.alex.karoo.doppio.app.core.field.layout.PagePiece
 import com.alex.karoo.doppio.app.core.field.layout.RowSigns
 import com.alex.karoo.doppio.app.core.field.layout.SafePlan
 import com.alex.karoo.doppio.app.core.field.layout.SingleLayout
+import com.alex.karoo.doppio.app.core.field.layout.SmallRow
 import com.alex.karoo.doppio.app.core.field.layout.TapIconPlace
 import com.alex.karoo.doppio.app.core.field.layout.WindDial
 import com.alex.karoo.doppio.app.core.field.layout.ZoneChip
@@ -110,31 +112,35 @@ class FieldEngine(
      * [one] of [spec], or a row of cards with [one] of each ([CardRow]). A card's cell has the
      * numbers of a half-width one, and no card has a tap icon: its number fills it. Cards one
      * under the other are fields as any other, each in the style and the cell of a row of the
-     * page. Where the row has no room the first card is the field, tap icon and all, or what the
-     * row's sign makes of it ([RowSigns]).
+     * page. Where the row has no room its first card with values is the field, tap icon and all,
+     * or what the row's sign makes of it ([RowSigns], [small]). An empty card is a plan
+     * without ops, so its place stays blank (KE-221).
      */
     private fun each(spec: FieldSpec, one: (FieldSpec) -> FieldPlan): FieldPlan {
         val row = spec.content as? FieldContent.Cards ?: return one(spec)
         val stacked = CardRow.stacked(spec.cell.m, row.cards.size, le)
         val style = (spec.style.inRows?.takeIf { stacked } ?: spec.style).copy(inRows = null)
         val places = CardRow.places(spec.cell.m, row.cards.size, le) ?: run {
-            val first = spec.copy(content = row.cards.first(), style = style)
-            return when (row.sign?.look) {
-                null -> one(first)
-                RowSign.Look.STRIPE -> RowSigns.striped(row.sign.name, first, le, one)
-                RowSign.Look.SMALL_ROW -> small(spec, row, row.sign.name, one)
-            }
+            val sign = row.sign
+            if (sign != null && sign.look != RowSign.Look.STRIPE) return small(spec, row, one)
+            val alone = row.first?.let { row.cards[it] } ?: return blank(spec.cell.m)
+            val first = spec.copy(content = alone, style = style)
+            return if (sign == null) one(first) else RowSigns.striped(sign.name, first, le, one)
         }
         // As the cards are fitted: one still without its number makes the room it will need.
-        val slash = row.cards.any { hasSlash(fitSecond(it)) }
+        val slash = row.cards.any { card -> card != null && hasSlash(fitSecond(card)) }
         val rules =
             style.secondaryRules.let { if (stacked) it else SecondaryRules.inCard(it, slash) }
         val cards = places.mapIndexed { i, place ->
-            val card = spec.copy(
-                cell = Cells.of(place.cell, spec.cell.exact, le), content = row.cards[i],
-                style = style.copy(secondaryRules = rules), tapIcon = null,
-            )
-            PlacedCard(place.x, one(card), y = place.y)
+            val plan = row.cards[i]?.let { values ->
+                one(
+                    spec.copy(
+                        cell = Cells.of(place.cell, spec.cell.exact, le), content = values,
+                        style = style.copy(secondaryRules = rules), tapIcon = null,
+                    ),
+                )
+            }
+            PlacedCard(place.x, plan ?: blank(place.cell), y = place.y)
         }
         return CardRow.plan(
             spec.cell.m.w, spec.cell.m.h, cards, lines = !spec.env.cardsOff, focus = row.focus,
@@ -149,16 +155,24 @@ class FieldEngine(
         is Second.Zone, is Second.Missing, null -> false
     }
 
-    /** The [row] as the app shows it, in small under its [name]. */
+    /** An empty card of [cell]'s size: nothing in it. */
+    private fun blank(cell: CellMetrics) =
+        FieldPlan(cell.w, cell.h, emptyList(), FitInfo.NONE, headerBandPx = 0)
+
+    /** The [row] in small, alone for the app or as a piece of a page for the Karoo's list. */
     private fun small(
         spec: FieldSpec,
         row: FieldContent.Cards,
-        name: String,
         one: (FieldSpec) -> FieldPlan,
     ): FieldPlan {
         val cell = Cells.of(checkNotNull(cells.byKey(SpecialCell.KEY)), spec.cell.exact, le)
         val whole = spec.copy(cell = cell, content = row.copy(sign = null), tapIcon = null)
-        return RowSigns.small(spec.cell.m, name, each(whole, one), le)
+        val plan = each(whole, one)
+        return if (row.sign?.look == RowSign.Look.PAGE_PIECE) {
+            PagePiece.plan(spec.cell.m, plan, le)
+        } else {
+            SmallRow.plan(plan, spec.cell.m.w, le)
+        }
     }
 
     private fun planned(spec: FieldSpec): FieldPlan {
@@ -355,9 +369,9 @@ class FieldEngine(
                 nameLines--
                 val descent = metrics.text(op.face, op.size, op.text).descent
                 bottom = maxOf(bottom, op.baseline + descent)
-            } else if (op is DrawOp.Glyph && op.role == ColourRole.Text) {
+            } else if (op is DrawOp.Glyph && op.role.isMain) {
                 mainTop = minOf(mainTop, op.baseline - glyph(op).ascent - op.stroke / 2)
-            } else if (op is DrawOp.Box && op.role == ColourRole.Text) {
+            } else if (op is DrawOp.Box && op.role.isMain) {
                 mainTop = minOf(mainTop, op.t)
             } else if (secondInHeader && op is DrawOp.Glyph) {
                 val outline = op.stroke * op.scaleY / 2

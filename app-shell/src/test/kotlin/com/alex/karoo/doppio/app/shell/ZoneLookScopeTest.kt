@@ -58,7 +58,7 @@ class ZoneLookScopeTest {
     private fun lookOf(shot: FieldShot): ZoneLook {
         val zones = when (val content = checkNotNull(shot.content)) {
             is FieldContent.Values -> listOf(content.second)
-            is FieldContent.Cards -> content.cards.map { it.second }
+            is FieldContent.Cards -> content.cards.map { it?.second }
             is FieldContent.Unset -> emptyList()
         }.filterIsInstance<Second.Zone>()
         val bar = shot.style.zoneBar

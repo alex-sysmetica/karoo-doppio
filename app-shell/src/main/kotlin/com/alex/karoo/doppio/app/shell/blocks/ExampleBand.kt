@@ -11,7 +11,7 @@ import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
-import com.alex.karoo.doppio.app.core.model.pours
+import com.alex.karoo.doppio.app.core.model.isThere
 import com.alex.karoo.doppio.app.core.model.zoneKind
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Field
@@ -128,7 +128,7 @@ internal fun exampleLabel(ctx: BuildCtx, shot: FieldShot, config: FieldConfig): 
  */
 internal fun exampleLabel(ctx: BuildCtx, slot: SpecialSlot): String {
     val config = ctx.ui.specials[slot.n - 1]
-    if (!config.pours(ctx.catalogue)) return ctx.t[StringIds.FIELD_EXAMPLE_EMPTY_LABEL]
+    if (!config.isThere(ctx.catalogue)) return ctx.t[StringIds.FIELD_EXAMPLE_EMPTY_LABEL]
     if (config.zoneKind != null) {
         return exampleLabel(ctx, Samples.ofSpecial(ctx, slot), config.cards.first())
     }

@@ -64,7 +64,7 @@ class ShotJsonTest {
             .copy(zoneBar = false, averageBar = true, barOneColour = true)
         val style = chips.copy(
             zoneBar = true, zoneNumber = false, averageBar = false, over1000 = true,
-            barOneColour = false,
+            barOneColour = false, zoneMain = true,
         )
         val plain = FieldShot(card("HR", "142"), chips, palette)
         val spot = ZoneSpot(3, 9)
@@ -77,7 +77,7 @@ class ShotJsonTest {
         val written = ShotJson.write(plain).toString()
         val keys = listOf(
             "widest", "bar", "zones", "zoneBar", "zoneNumber", "averageBar", "over1000",
-            "barOneColour",
+            "barOneColour", "zoneMain",
         )
         for (key in keys) assertFalse(key, "\"$key\"" in written)
     }

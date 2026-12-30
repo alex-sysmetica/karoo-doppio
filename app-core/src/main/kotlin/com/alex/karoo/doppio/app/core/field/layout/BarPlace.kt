@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.app.core.field.layout
 
 import com.alex.karoo.doppio.app.core.field.BoldStroke
 import com.alex.karoo.doppio.app.core.field.Cell
+import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.Face
 import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldPlan
@@ -10,6 +11,7 @@ import com.alex.karoo.doppio.app.core.field.FieldStyle
 import com.alex.karoo.doppio.app.core.field.FitKey
 import com.alex.karoo.doppio.app.core.field.ICON_UNITS
 import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.ZoneBar
 import com.alex.karoo.doppio.app.core.field.ZoneKind
@@ -129,6 +131,24 @@ internal object BarPlace {
     }
 
     private const val WHOLE_ZONE = 10
+
+    /**
+     * What the main value is drawn in: with [FieldStyle.zoneMain] the colour of the field's zone,
+     * that of its bar or its chip, also where the cell has no room for either; else the text colour
+     * (KE-228). So it is without a number, and while the zone is not known.
+     */
+    fun mainRole(values: FieldContent.Values, style: FieldStyle): ColourRole {
+        if (!style.zoneMain || values.main !is MainText.Text) return ColourRole.Text
+        val bar = values.bar
+        val zone = values.second as? Second.Zone
+        val (n, of, kind) = when {
+            bar != null -> Triple(bar.now?.n, bar.of, bar.kind)
+            zone != null -> Triple(zone.n, zone.of, zone.kind)
+            else -> return ColourRole.Text
+        }
+        if (n == null || of < 1) return ColourRole.Text
+        return ColourRole.ZoneMain(n.coerceIn(1, of), of, kind)
+    }
 
     /**
      * Baseline, in place of a zone's chip: it ends as far before the widest main as a second value

@@ -16,7 +16,6 @@ import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.UiState
-import com.alex.karoo.doppio.app.shell.WideFieldCard
 import com.alex.karoo.doppio.app.shell.ZoneRows
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
 import com.alex.karoo.doppio.app.shell.harness.StateJson
@@ -169,11 +168,6 @@ object LineWriter {
             put("sub", texts(e.sub))
             if (e.tags.isNotEmpty()) put("tags", texts(e.tags.map { it.text }))
         }
-        is WideFieldCard -> buildJsonObject {
-            put("title", texts(e.title))
-            put("sub", texts(e.sub))
-            if (e.tags.isNotEmpty()) put("tags", texts(e.tags.map { it.text }))
-        }
         is PictureCard -> buildJsonObject {
             put("title", texts(e.name))
             if (e.examples.isNotEmpty()) put("lines", JsonArray(e.examples.map(::texts)))
@@ -230,7 +224,6 @@ object LineWriter {
             DEMO_PREVIEW_W -> "democ"
             else -> error("${e.id.id}: no word for a card with a preview of ${e.previewW} px")
         }
-        is WideFieldCard -> "card.wide"
         is ZoneRows -> "zones"
         is KeyTabs -> "keytabs"
         is NoticePreview -> "notice"
@@ -268,7 +261,6 @@ object LineWriter {
         is PictureCard -> e.name + e.examples.flatten()
         is NightCard -> e.name + e.line + e.label
         is FieldCard -> e.title + e.sub + e.tags.map { it.text }
-        is WideFieldCard -> e.title + e.sub + e.tags.map { it.text }
         is ZoneRows -> e.rows.map { it.label }
         else -> emptyList()
     }
@@ -278,7 +270,6 @@ object LineWriter {
     private fun JsonObjectBuilder.more(e: Element) {
         val tag = (e as? Row)?.tag ?: (e as? Option)?.tag
             ?: (e as? FieldCard)?.tags?.firstOrNull()
-            ?: (e as? WideFieldCard)?.tags?.firstOrNull()
         tag?.let { put("tagAt", it.at.written) }
         when (e) {
             is Text -> if (e.align != TextAlign.START) put("align", e.align.written)
@@ -352,7 +343,6 @@ object LineWriter {
                 put("selected", e.selected)
                 put("f", shots(listOf(e.field)))
             }
-            is WideFieldCard -> put("f", shots(listOf(e.field)))
             is PictureCard -> {
                 put("selected", e.selected)
                 put("picture", picture(e.picture, animated = false))

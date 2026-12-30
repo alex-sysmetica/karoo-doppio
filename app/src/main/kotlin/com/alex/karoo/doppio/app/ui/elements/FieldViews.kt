@@ -11,7 +11,6 @@ import com.alex.karoo.doppio.app.shell.IconLeads
 import com.alex.karoo.doppio.app.shell.NightCard
 import com.alex.karoo.doppio.app.shell.NoticePreview
 import com.alex.karoo.doppio.app.shell.PictureCard
-import com.alex.karoo.doppio.app.shell.WideFieldCard
 import com.alex.karoo.doppio.app.shell.ZoneRows
 import com.alex.karoo.doppio.app.ui.FieldPreviews
 import com.alex.karoo.doppio.ui.android.elements.ElementViewFactory
@@ -35,7 +34,6 @@ object FieldViews {
         factory.register(FieldPair::class.java) { c, _ -> FieldPairView(c, deps) }
         factory.register(FieldOptionCard::class.java) { c, _ -> FieldOptionCardView(c, deps) }
         factory.register(FieldCard::class.java) { c, _ -> FieldCardView(c, deps) }
-        factory.register(WideFieldCard::class.java) { c, _ -> WideFieldCardView(c, deps) }
         factory.register(ZoneRows::class.java) { c, _ -> ZoneRowsView(c, deps) }
         factory.register(IconLeads::class.java) { c, _ -> IconLeadsView(c, deps) }
         factory.register(NoticePreview::class.java) { c, _ -> NoticePreviewView(c) }

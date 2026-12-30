@@ -133,18 +133,44 @@ internal fun openRow(
     }
 
 /**
- * Clear: [empty] empties the field, the page stays and says so, then [next]. Gone after it, so the
- * focus falls back. A pill with the bin and its word ([buttonLink]), a look chosen on the Karoo
- * itself.
+ * Clear: [empty] empties the field, the page stays and says so, [next] being where. Gone after it,
+ * so the focus falls back. A pill with its mark and its words ([buttonLink]), a look chosen on the
+ * Karoo itself.
  */
 internal fun clearPill(
     col: Column<BuildCtx>,
     ctx: BuildCtx,
-    next: Outcome = Outcome(),
+    next: Outcome,
     empty: (BuildCtx) -> Unit,
-) {
-    buttonLink(col, "clear", ctx.t[StringIds.CLEAR_THIS_FIELD], PillWord.CLEAR, MarkIds.BIN) { c ->
-        empty(c)
-        next.copy(say = Said(StringIds.SAID_CLEARED))
+) = buttonLinks(
+    col, listOf(clearButton(ctx, ctx.t[StringIds.CLEAR_THIS_FIELD], next, empty)),
+)
+
+/** The pill Clear with [text] on it, or Clear alone where that has no room: [empty], then [next]. */
+internal fun clearButton(
+    ctx: BuildCtx,
+    text: String,
+    next: Outcome,
+    empty: (BuildCtx) -> Unit,
+) = PageButton("clear", text, PillWord.CLEAR, MarkIds.CLEAR, ctx.t[StringIds.CLEAR]) { c ->
+    empty(c)
+    next.copy(say = Said(StringIds.SAID_CLEARED))
+}
+
+/**
+ * The pill Delete (KE-221): [free] frees the field's place, then [next], which leaves the page. It
+ * says Delete this field where it stands [alone], as Clear does on a Blend's page, and Delete field
+ * beside Clear, or Delete where that has no room.
+ */
+internal fun deleteButton(
+    ctx: BuildCtx,
+    alone: Boolean,
+    next: Outcome,
+    free: (BuildCtx) -> Unit,
+): PageButton {
+    val text = ctx.t[if (alone) StringIds.DELETE_THIS_FIELD else StringIds.DELETE_FIELD]
+    return PageButton("delete", text, PillWord.DELETE, MarkIds.BIN, ctx.t[StringIds.DELETE]) { c ->
+        free(c)
+        next.copy(say = Said(StringIds.SAID_DELETED))
     }
 }

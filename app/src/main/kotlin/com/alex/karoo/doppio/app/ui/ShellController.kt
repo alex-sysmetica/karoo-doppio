@@ -39,6 +39,7 @@ import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.ShellTexts
 import com.alex.karoo.doppio.app.shell.UiState
+import com.alex.karoo.doppio.app.shell.ownColour
 import com.alex.karoo.doppio.app.store.ConfigStore
 import com.alex.karoo.doppio.app.store.PrefsKeyValue
 import com.alex.karoo.doppio.app.ui.elements.FieldDeps
@@ -85,7 +86,8 @@ import timber.log.Timber
  * `reduce`.
  *
  * The page wears the colour of its top entry: Doppio's own on `welcome` and `intro1` … `intro4`
- * until the rider has reached Match your kit or finished the first run, else the rider's. When
+ * until the rider has reached Match your kit or finished the first run, that of a field on the
+ * pages about it when its style has one of its own (KE-221), else the rider's. When
  * that colour changes, the host gets a new [UiDeps] with the frame and binds its views again; the
  * page that leaves keeps its own colour on its way out (KE-163). So it is with night mode, which
  * is the other half of what a page wears ([Look], KE-176): when it comes or goes, by the rider's
@@ -145,7 +147,7 @@ class ShellController(
         private set
 
     /** What the page on screen wears. */
-    private var look: Look = look(top.screen, read())
+    private var look: Look = look(top, read())
 
     /** What the host's views draw with, in [look]. */
     private var deps: UiDeps = deps(look)
@@ -367,7 +369,7 @@ class ShellController(
 
     /** What the page of the top entry draws with: new when it wears another look. */
     private fun dressed(read: Read): UiDeps {
-        val now = look(top.screen, read)
+        val now = look(top, read)
         if (now != look) {
             val turned = now.night != look.night
             look = now
@@ -533,8 +535,8 @@ class ShellController(
         }?.let { ShellState(listOf(Entry(Route(it)))) }
 
         /**
-         * The colour the page of [screen] wears: Doppio's own on the introduction until the
-         * rider has reached Match your kit or finished the first run, else the stored one.
+         * The colour of the app on the page of [screen]: Doppio's own on the introduction until
+         * the rider has reached Match your kit or finished the first run, else the stored one.
          */
         internal fun shownColour(screen: ScreenId, ui: UiState): ColourId =
             if (screen in INTRODUCTION && !ui.state.kitSeen && !ui.state.introDone) {
@@ -544,11 +546,13 @@ class ShellController(
             }
 
         /**
-         * What the page of [screen] wears: its colour ([shownColour]), and the night as the one
-         * rule gives it.
+         * What the page of [route] wears: the own colour of the field it is about ([ownColour]),
+         * else the app's ([shownColour]), and the night as the one rule gives it.
          */
-        internal fun look(screen: ScreenId, read: Read) =
-            Look(shownColour(screen, read.ui), NightRule.night(read.ui.app, read.night))
+        internal fun look(route: Route, read: Read) = Look(
+            read.ui.ownColour(route) ?: shownColour(route.screen, read.ui),
+            NightRule.night(read.ui.app, read.night),
+        )
 
         /** The pages before the first choice. */
         private val INTRODUCTION = setOf(

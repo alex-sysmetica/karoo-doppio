@@ -104,10 +104,10 @@ internal class ZoneChipColours(
         }
     }
 
-    /** The shade of [zone] where the top zone is [top]. */
-    private fun shade(top: Int, zone: Int, of: Int): Int {
+    /** The shade of [zone] where the top zone is [top], and zone 1 has [from] of it. */
+    private fun shade(top: Int, zone: Int, of: Int, from: Double = start): Int {
         val below = if (of > 1) (of - zone).toDouble() / (of - 1) else 0.0
-        return mix(top, page, (1 - start) * below)
+        return mix(top, page, (1 - from) * below)
     }
 
     /** [base] with the least black, in percent, that lets white read on its [zone]. */
@@ -127,6 +127,25 @@ internal class ZoneChipColours(
 
     /** The chip's word, and the number in a bar. */
     fun ink(n: Int, of: Int): Int = if (isLast(n, of)) WHITE else BLACK
+
+    /**
+     * The main value in the colour of zone [n] (KE-228). A big number needs more contrast with the
+     * page than a part of a bar: under Shades zone 1 starts nearer to the colour itself, and of the
+     * Karoo's colours the pale ones are deeper on white, the dark ones brighter on black. None has
+     * black in it, which would turn the yellow into an olive.
+     */
+    fun main(n: Int, of: Int): Int {
+        val zone = n.coerceIn(1, max(1, of))
+        val white = page == WHITE
+        return when (mode) {
+            ZoneColours.KAROO -> (if (white) MAIN_ON_WHITE else MAIN_ON_BLACK)[place(zone, of)]
+            ZoneColours.ONE -> top(of)
+            ZoneColours.SHADES -> {
+                val least = if (white) MAIN_START_ON_WHITE else MAIN_START_ON_BLACK
+                shade(top(of), zone, of, max(start, least))
+            }
+        }
+    }
 
     /** A zone still to come: a grey between the page and every fill (KE-206). */
     val off: Int = if (page == WHITE) OFF_ON_WHITE else OFF_ON_BLACK
@@ -197,6 +216,16 @@ internal class ZoneChipColours(
          */
         const val WHITE_ON_BLACK = 2.6
         const val WHITE_ON_WHITE = 3.1
+
+        /** The main value in the Karoo's seven colours, and how much of a colour is in zone 1. */
+        val MAIN_ON_WHITE = listOf(
+            "#45D79C", "#00B284", "#EBC400", "#F98158", "#FE581F", "#D60404", "#B700A2",
+        ).map(::argb)
+        val MAIN_ON_BLACK = listOf(
+            "#60EEB2", "#00B988", "#FFF500", "#FB8C65", "#FE581F", "#E21A1A", "#C41FB0",
+        ).map(::argb)
+        const val MAIN_START_ON_WHITE = 0.5
+        const val MAIN_START_ON_BLACK = 0.75
 
         /** Zone 1 on black, in percent: the least, and the most a colour may ask for. */
         const val LEAST_ON_BLACK = 60

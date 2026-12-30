@@ -7,7 +7,6 @@ import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
 import com.alex.karoo.doppio.app.core.field.PreviewCell
-import com.alex.karoo.doppio.app.core.field.SpecialCell
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.values.RideStep
@@ -196,55 +195,6 @@ data class FieldCard(
          */
         const val LIST_TEXT_W =
             Dims.LIST_W - 2.0 * Dims.LIST_PAD - LIST_PREVIEW_W - 16 - 8 - 12
-    }
-}
-
-/**
- * A card of a list with a full-width field over its two texts (KE-201), and a chevron at the right
- * in the middle of its height, as on every [FieldCard]: the field ends before it (KE-206). [title]
- * and [sub]: already split. [tags]: under the texts, as on a [FieldCard] (KE-211).
- */
-data class WideFieldCard(
-    override val id: ElementId,
-    override val rect: RectPx,
-    override val fixed: Boolean = false,
-    val field: FieldShot,
-    val title: List<String>,
-    val sub: List<String>,
-    override val spoken: Spoken? = null,
-    val tags: List<Tag> = emptyList(),
-) : Element {
-    override fun at(rect: RectPx): Element = copy(rect = rect)
-
-    companion object {
-        /**
-         * The field's width, 349: at the scale of the preview on every [FieldCard] of the list, so
-         * that a number is as large on all of them (KE-206).
-         */
-        const val FIELD_W = SpecialCell.W * FieldCard.LIST_PREVIEW_W / PreviewCell.W
-
-        /** The scale of the field, which is laid out in [SpecialCell]. */
-        const val SCALE = FIELD_W.toDouble() / SpecialCell.W
-
-        /** Where the texts break: 8 px before the chevron, which is 12 px wide. */
-        const val TEXT_W = Dims.LIST_W - 2.0 * Dims.LIST_PAD - 8 - 12
-
-        /** Between the field and the title, and between the title's lines and the second lines. */
-        const val TEXTS_DOWN = 10.0
-        const val LINES_GAP = 2.0
-
-        /**
-         * Under the second lines and the tags: 2 px less than round the field, as the letters end
-         * higher. A tag has the room of a line round it ([Heights.TAG_LINE]).
-         */
-        private const val BOTTOM = Dims.LIST_PAD - 2
-
-        /** The card's height with [titleLines] and [subLines] lines and [tags] tags under them. */
-        fun height(titleLines: Int, subLines: Int, tags: Int = 0): Double = ceil(
-            Dims.LIST_PAD + SpecialCell.H * SCALE + TEXTS_DOWN +
-                TextStyle.TITLE.pitchPx * titleLines + LINES_GAP +
-                TextStyle.SUB.pitchPx * subLines + Heights.tags(tags) + BOTTOM,
-        )
     }
 }
 

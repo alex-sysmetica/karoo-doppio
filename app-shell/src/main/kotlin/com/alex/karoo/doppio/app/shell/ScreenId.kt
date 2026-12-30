@@ -31,6 +31,7 @@ enum class ScreenId(val id: String) {
     SPECIALS("specials"),
     SPECIAL("special"),
     SPECIAL_CARD("specialCard"),
+    HOUSE_TRIOS("houseTrios"),
     STYLE("style"),
     PRESETS("presets"),
     COLOUR("colour"),

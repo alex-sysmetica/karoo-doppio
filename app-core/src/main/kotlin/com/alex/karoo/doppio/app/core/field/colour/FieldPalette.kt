@@ -34,6 +34,7 @@ class FieldPalette private constructor(
     private val cell: Fill,
     private val cardEdge: Fill,
     private val sign: SignColours,
+    private val piece: PieceColours,
     private val dialTrack: Fill,
     private val unsetInk: Fill,
     private val zones: ZoneChipColours,
@@ -56,12 +57,14 @@ class FieldPalette private constructor(
         ColourRole.Sign -> sign.fill
         ColourRole.SignRim -> sign.rim
         ColourRole.SignInk -> sign.ink
-        ColourRole.SignHills -> sign.hills
+        ColourRole.PiecePage -> piece.page
+        ColourRole.PieceField -> piece.field
         ColourRole.DialTrack -> dialTrack
         ColourRole.UnsetInk -> unsetInk
         is ColourRole.ZoneFill -> Fill.Solid(zones.fill(role.n, role.of))
         is ColourRole.ZoneRim -> Fill.Solid(zones.rim(role.n, role.of))
         is ColourRole.ZoneInk -> Fill.Solid(zones.ink(role.n, role.of))
+        is ColourRole.ZoneMain -> Fill.Solid(zones.main(role.n, role.of))
         is ColourRole.ZoneRest -> Fill.Solid(zones.rest(role.n, role.of))
         ColourRole.ZoneOff -> Fill.Solid(zones.off)
         // The grey as it is under both Highlights: the line must not pass for a zone.
@@ -110,7 +113,8 @@ class FieldPalette private constructor(
                 secondary = Fill.Solid(secondary),
                 cell = Fill.Solid(argb(theme.cell)),
                 cardEdge = Fill.Solid(argb(theme.border)),
-                sign = SignColours.of(rider, argb(theme.cell), tokens),
+                sign = SignColours.of(rider, tokens),
+                piece = if (light) PieceColours.LIGHT else PieceColours.DARK,
                 dialTrack = Fill.Solid(argb(theme.dialTrack)),
                 unsetInk = Fill.Solid(grey),
                 zones = ZoneChipColours(
@@ -130,16 +134,20 @@ class FieldPalette private constructor(
 }
 
 /** The colours of a [com.alex.karoo.doppio.app.core.field.RowSign]. */
-private class SignColours(val fill: Fill, val rim: Fill, val ink: Fill, val hills: Fill) {
+private class SignColours(val fill: Fill, val rim: Fill, val ink: Fill) {
     companion object {
-        /** How much of the card is in the hills' colour: they stay behind the name. */
-        private const val PALE = 0.6
-
-        fun of(rider: Int, cell: Int, tokens: FieldTokens) = SignColours(
+        fun of(rider: Int, tokens: FieldTokens) = SignColours(
             fill = Fill.Solid(rider),
             rim = Fill.Solid(mix(rider, BLACK, tokens.proposal.zoneChip.edgeDarken)),
             ink = Fill.Solid(inkOn(rider)),
-            hills = Fill.Solid(mix(rider, cell, PALE)),
         )
+    }
+}
+
+/** The greys of the page round a row of cards in small, and of the fields on it (KE-221). */
+private class PieceColours(val page: Fill, val field: Fill) {
+    companion object {
+        val LIGHT = PieceColours(Fill.Solid(argb("#DDDDDD")), Fill.Solid(argb("#EFEFEF")))
+        val DARK = PieceColours(Fill.Solid(argb("#484848")), Fill.Solid(argb("#2B2B2B")))
     }
 }

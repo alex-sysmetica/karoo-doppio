@@ -104,6 +104,8 @@ class PanelMappingTest {
         assertTrue(set("Over 1000 W", "Often", watts).fieldStyle().over1000)
         assertFalse(set("Colour of numbers", "Black").palette().lastZones)
         assertTrue(set("Bar colour", "Your zone").fieldStyle().barOneColour)
+        assertFalse(fresh.fieldStyle().zoneMain)
+        assertTrue(set("Main value in zone colour", "On").fieldStyle().zoneMain)
         assertFalse(row("Bar colour").shown(tenths))
         assertFalse(row("Over 1000 W").shown(set("Secondary", "Header", watts)))
         val speed = fresh.copy(slots = listOf(SlotPick(ValueIds.SPEED, ValueIds.AVERAGE_SPEED)))

@@ -124,6 +124,9 @@ class ValueHub(
     /** The way back the rider is on, and the distance to the end when it was worked out. */
     @Volatile private var firstOfWayBack: Pair<NavSnapshot.WayBack, Double>? = null
 
+    /** The POI the rider has left ([DerivedCalc.leftPoiM]), for fields that are opened later. */
+    @Volatile private var lastLeftPoi: Double? = null
+
     /** The last number of each of [SUN_COUNTDOWNS]: it outlives the fields that show it. */
     private val countdowns = ConcurrentHashMap<ValueId, Countdown>()
 
@@ -732,6 +735,9 @@ class ValueHub(
         /** Since when a part of the inputs is late. */
         private var lateFromMs: Long? = null
 
+        /** The POI the rider has left, as every value of the way to a POI sees it. */
+        private var leftPoi: Double? = lastLeftPoi
+
         override val current: Reading get() = prev
 
         override fun deadline(): Long? = hold.deadline(prev)
@@ -794,7 +800,13 @@ class ValueHub(
             }
             var inputs = DerivedInputs(
                 samples.toMap(), nav, phase, memory.ride.value, nowMs, sinceBoot(), firstLeft(),
+                leftPoi,
             )
+            if (wayLeft != null) {
+                leftPoi = calc.leftPoiM(inputs)
+                lastLeftPoi = leftPoi
+                inputs = inputs.copy(leftPoiM = leftPoi)
+            }
             if (calc.keepsMemory && rideSeen) {
                 val kept = calc.memory(inputs)
                 if (kept != inputs.memory) {

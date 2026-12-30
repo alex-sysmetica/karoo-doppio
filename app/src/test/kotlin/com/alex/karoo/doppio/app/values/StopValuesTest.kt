@@ -23,6 +23,7 @@ import com.alex.karoo.doppio.app.store.RuntimeStore
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -372,6 +373,28 @@ class StopValuesTest {
         advanceTimeBy(150)
         runCurrent()
         assertShows(seen, TO_DEST to 30.0, CLIMB_LEFT to 450.0)
+    }
+
+    /**
+     * What an auto-switch value reads of the way knows as well which POI the rider has left. It
+     * hands that on to the fields that are opened later, as every value of the way does.
+     */
+    @Test
+    fun aFieldThatIsOpenedBesideOneKnowsWhichPoiWasLeft() = runTest {
+        start(ROUTE)
+        val hub = hub()
+        val fixed = watchReading(hub, TO_POI)
+        for (m in listOf(15_040.0, 15_052.0)) left(80_000.0 - m)
+        backgroundScope.launch { hub.shown(WAY).collect() }
+        runCurrent()
+        left(80_000.0 - 15_046.0)
+        assertEquals("left", Reading.Live(17_554.0), fixed.last())
+        for (m in listOf(15_020.0, 15_040.0)) left(80_000.0 - m)
+        assertEquals("there again", Reading.Live(0.0), fixed.last())
+        val later = watchReading(hub, ValueIds.DOPPIO_TIME_TO_POI)
+        send(ValueIds.AVERAGE_SPEED, 8.0)
+        left(80_000.0 - 15_040.0)
+        assertEquals("opened there", Reading.Live(0.0), later.last())
     }
 
     /**

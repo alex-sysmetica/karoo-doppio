@@ -741,6 +741,60 @@ class ValueHubTest {
         }
     }
 
+    /**
+     * The café stands 50 m past its place on the route, and the rider's place shakes there. A POI
+     * that was left stays left, for all its values alike, also for one that is opened later.
+     */
+    @Test
+    fun aStopPastAPoiDoesNotTurnToTheNextOneAndBack() = runTest {
+        link.ride.value = RidePhase.RECORDING
+        link.nav.value = PROFILED_ROUTE
+        val hub = hub()
+        fun at(m: Double) {
+            link.send(DESTINATION.typeId, destination(80_000.0 - m, onRoute = 1.0))
+            runCurrent()
+        }
+        val ids = listOf(ValueIds.DOPPIO_TO_POI, ValueIds.DOPPIO_TIME_TO_POI)
+        val seen = ids.associateWith { watch(hub, it) }
+        send(ValueIds.AVERAGE_SPEED, 8.0)
+        at(15_040.0)
+        for (id in ids) assertEquals("$id, there", 0.0, seen.getValue(id).number(), 0.0)
+        for (m in listOf(15_052.0, 15_048.0, 15_053.0, 15_047.0, 15_051.0, 15_046.0)) {
+            at(m)
+            for (id in ids) assertTrue("$id, $m", seen.getValue(id).number() > 0.0)
+        }
+        val later = watch(hub, ValueIds.DOPPIO_ASCENT_TO_POI)
+        at(15_046.0)
+        assertTrue("opened there: ${later.last()}", later.number() > 0.0)
+        at(15_020.0)
+        for (id in ids) assertEquals("$id, back", 0.0, seen.getValue(id).number(), 0.0)
+        assertEquals(0.0, later.number(), 0.0)
+    }
+
+    /**
+     * The place drifts off the route and on again while the rider stands. The distance holds the
+     * way back at once, and the navigation says a moment before or after it that there is one.
+     */
+    @Test
+    fun aPoiThatWasLeftStaysLeftOffTheRouteToo() = runTest {
+        link.ride.value = RidePhase.RECORDING
+        val offRoute = ROUTE.copy(wayBack = NavSnapshot.WayBack(30.0, listOf(15_040.0)))
+        fun at(m: Double, onRoute: Double) = {
+            link.send(DESTINATION.typeId, destination(80_000.0 - m, onRoute))
+        }
+        val off = listOf(at(15_010.0, onRoute = 0.0), { link.nav.value = offRoute })
+        val on = listOf(at(15_040.0, onRoute = 1.0), { link.nav.value = ROUTE })
+        for (leaves in listOf(off, off.reversed())) for (returns in listOf(on, on.reversed())) {
+            link.nav.value = ROUTE
+            val toPoi = watch(hub(), ValueIds.DOPPIO_TO_POI)
+            for (step in listOf(at(15_060.0, onRoute = 1.0)) + on.first() + leaves + returns) {
+                step()
+                runCurrent()
+                assertTrue("${toPoi.last()}", toPoi.number() > 17_000.0)
+            }
+        }
+    }
+
     /** The clock, the distance and the speed come one after the other, each second. */
     @Test
     fun anArrivalTimeDoesNotShakeBetweenTwoMinutes() = runTest {

@@ -309,7 +309,7 @@ class RowSignTest {
         val low = engine.cell(CellResolver.resolve(PREVIEW.copy(w = 238, h = 100), CellTableGen))
         var near = 0
         for (reading in listOf(Reading.NoSensor, Reading.Searching)) {
-            for (lang in listOf("en", "de", "pl", "uk", "ja")) {
+            for (lang in LANGS) {
                 val heart = FieldConfig(ValueIds.HEART_RATE)
                 val content = live(heart, reading, lang = lang)
                 val number = live(heart, Reading.Live(142.0), lang = lang)
@@ -333,10 +333,11 @@ class RowSignTest {
 
     @Test
     fun theSignSaysTheNameInTheFieldsLanguage() {
-        val said = listOf("en", "de", "pl", "uk", "ja").map { lang ->
+        val said = LANGS.map { lang ->
             RowSign.Look.entries.map { content(sign = it, lang = lang).sign?.name }.distinct()
         }
-        assertEquals(listOf("TRIO", "TRIO", "TRIO", "ТРІО", "トリオ").map(::listOf), said)
+        val names = List(5) { "TRIO" } + "ТРІО" + "トリオ"
+        assertEquals(names.map(::listOf), said)
     }
 
     /** Where the row has its room it says itself which field it is. */
@@ -361,7 +362,7 @@ class RowSignTest {
                 .map { StyleSettings(secondaryLine = line, secondarySize = it) }
         } + StyleSettings(secondarySize = SecondarySize.PLUS_3, secondBold = Bold.entries.last())
         val names = CardNames.entries.flatMap { how ->
-            listOf("en", "de", "pl", "uk", "ja").map { how to it }
+            LANGS.map { how to it }
         }
         var plans = 0
         val mains = shipped.values.filter { it.role != Role.SECOND_ONLY }.map { it.id }
@@ -420,7 +421,7 @@ class RowSignTest {
 
     @Test
     fun theNameFitsTheStripeInEveryLanguage() {
-        for (lang in listOf("en", "de", "pl", "uk", "ja")) for (key in narrow) {
+        for (lang in LANGS) for (key in narrow) {
             val plan = engine.plan(spec(key, content(sign = RowSign.Look.STRIPE, lang = lang)))
             assertOnTheStripe(plan.ops[2] as DrawOp.Line)
         }
@@ -595,6 +596,9 @@ class RowSignTest {
     }
 
     private companion object {
+        /** The languages of the tables. */
+        val LANGS = StringTables.langs.map { it.value }
+
         /** The stripe lies between the lines x + y = these. */
         const val STRIPE_FROM = 46.0
         const val STRIPE_TO = 84.0

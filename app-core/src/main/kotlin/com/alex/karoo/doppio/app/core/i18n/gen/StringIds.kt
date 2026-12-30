@@ -184,6 +184,7 @@ object StringIds {
     val FONT = StringId("font")
     val FONT_HEADER = StringId("font_header")
     val FONT_VALUE = StringId("font_value")
+    val FRENCH = StringId("french")
     val GERMAN = StringId("german")
     val GOT_IT = StringId("got_it")
     val GRADE = StringId("grade")
@@ -248,6 +249,7 @@ object StringIds {
     val INTRO4_FOOTER = StringId("intro4_footer")
     val INTRO4_HEADING = StringId("intro4_heading")
     val INTRODUCTION = StringId("introduction")
+    val ITALIAN = StringId("italian")
     val JAPANESE = StringId("japanese")
     val JOIN_COMMA = StringId("join_comma")
     val JOIN_DOT = StringId("join_dot")
@@ -257,6 +259,9 @@ object StringIds {
     val LANG_DESC = StringId("lang_desc")
     val LANG_HEADING = StringId("lang_heading")
     val LANG_HEADING_LABEL = StringId("lang_heading_label")
+    val LANG_NEW_DESC = StringId("lang_new_desc")
+    val LANG_NEW_HEADING = StringId("lang_new_heading")
+    val LANG_NEW_LATER = StringId("lang_new_later")
     val LANGUAGE = StringId("language")
     val LAP = StringId("lap")
     val LAP_ASCENT = StringId("lap_ascent")
@@ -790,6 +795,7 @@ object StringIds {
         FONT,
         FONT_HEADER,
         FONT_VALUE,
+        FRENCH,
         GERMAN,
         GOT_IT,
         GRADE,
@@ -842,12 +848,16 @@ object StringIds {
         INTRO4_BODY,
         INTRO4_FOOTER,
         INTRO4_HEADING,
+        ITALIAN,
         JAPANESE,
         JOIN_DOT,
         KAROO_WRAP,
         KAROO_WRAP_DESC,
         LANG_DESC,
         LANG_HEADING,
+        LANG_NEW_DESC,
+        LANG_NEW_HEADING,
+        LANG_NEW_LATER,
         LANGUAGE,
         LAP,
         LAP_ASCENT,

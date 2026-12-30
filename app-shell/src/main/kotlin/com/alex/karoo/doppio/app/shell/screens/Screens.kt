@@ -20,6 +20,7 @@ object Screens : ScreenRegistry<BuildCtx> {
         ScreenId.INTRO3 -> Intro3Screen
         ScreenId.INTRO4 -> Intro4Screen
         ScreenId.LANG -> LanguageScreen
+        ScreenId.LANG_NEW -> NewLanguagesScreen
         ScreenId.NIGHT -> NightScreen
         ScreenId.NIGHT_NEW -> NightScreen
         ScreenId.NIGHT_SET -> NightScreen

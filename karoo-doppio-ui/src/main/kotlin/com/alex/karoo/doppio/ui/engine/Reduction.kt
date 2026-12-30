@@ -154,8 +154,9 @@ internal class Reduction<C : UiCtx>(
      *   the ring on the focus.
      *
      * The stop it lands on is kept whole: one that shows whole moves by the band's margin at
-     * most, 16 px at the top or 19 px over the pills. ▲ ▼ set `moved` (rule 20). It is never an
-     * option inside a switch, but the whole switch (rule 28).
+     * most, 16 px at the top or 19 px over the pills, but for the first and the last of a page
+     * with blurred edges, which show its top and its end ([Page.focusScroll]). ▲ ▼ set `moved`
+     * (rule 20). It is never an option inside a switch, but the whole switch (rule 28).
      */
     private fun land(page: Page<C>, focus: Stop<C>, key: Key) {
         if (key != Key.SELECT) top = top.copy(moved = true)
@@ -392,7 +393,8 @@ internal class Reduction<C : UiCtx>(
     /**
      * Keep [stop] whole (rules 13, 14): a chip scrolls the strip, a fixed element nothing, any
      * other stop the page, by its own rect (a segmented option's, not its box's), as a move
-     * [from] a page scroll. The focus is placed, so `dragged` is cleared (rule 27).
+     * [from] a page scroll ([Page.focusScroll]). The focus is placed, so `dragged` is cleared
+     * (rule 27).
      */
     private fun keepWhole(page: Page<C>, stop: Stop<C>, from: Int = top.scroll) {
         val element = page.element(stop)
@@ -401,7 +403,7 @@ internal class Reduction<C : UiCtx>(
                 view = top.view.copy(stripScroll = page.stripFor(element, top.view.stripScroll)),
             )
             element.fixed -> Unit
-            else -> top = top.copy(scroll = page.scrollFor(page.rectOf(stop), from))
+            else -> top = top.copy(scroll = page.focusScroll(stop, from))
         }
         top = top.copy(dragged = false)
     }

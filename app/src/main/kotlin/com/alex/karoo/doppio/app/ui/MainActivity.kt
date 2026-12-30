@@ -441,6 +441,7 @@ object SavedStack {
         putJsonArray("folded") { view.folded.sorted().forEach { add(it) } }
         put("stripScroll", view.stripScroll)
         view.example?.let { put("example", it) }
+        view.before?.let { put("before", it) }
     }
 
     /**
@@ -487,6 +488,7 @@ object SavedStack {
                 .orEmpty(),
             stripScroll = o.number("stripScroll") ?: 0,
             example = o.text("example"),
+            before = o.text("before"),
         )
     }
 

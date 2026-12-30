@@ -13,6 +13,7 @@ import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Presets
 import com.alex.karoo.doppio.app.core.model.StyleSettings
+import com.alex.karoo.doppio.app.core.model.gen.LanguageTableGen
 import com.alex.karoo.doppio.app.core.model.gen.PresetIds
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.FieldOptionCard
@@ -140,9 +141,9 @@ class SetupFlowTest {
         assertEquals("SUNSET IN", shown.name.shorts.first())
         assertEquals(MainText.Text("2:51", live = true), shown.main)
         assertEquals("0:48", (shown.second as Second.Text).text)
-        for (lang in listOf("en", "de", "pl", "uk", "ja")) {
-            val name = StringTables.fieldNames(Lang(lang)).name(FieldNameIds.TIME_TO_SUNSET)
-            assertTrue(lang, name.shorts.isNotEmpty())
+        for (lang in LanguageTableGen.rows.map { it.id }) {
+            val name = StringTables.fieldNames(lang).name(FieldNameIds.TIME_TO_SUNSET)
+            assertTrue(lang.value, name.shorts.isNotEmpty())
         }
     }
 

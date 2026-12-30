@@ -49,9 +49,9 @@ import com.alex.karoo.doppio.ui.kit.Speak
  *   pictures wear the rider's colour.
  * - `voiceNew` asks a rider who is set up already, once, at the first start after the update that
  *   brought the voices to their language. It stands alone: an eyebrow with the version in place of
- *   the dots, no Skip, and no back pill unless it came after `nightNew` (KE-176); its Home pill
- *   goes on to Home. ◀ closes Doppio, or goes back to that page. Doppio asks again at the next
- *   start.
+ *   the dots, no Skip, and no back pill unless it came after another page of the update; its
+ *   Home pill goes on to Home. ◀ closes Doppio, or goes back to that page. Doppio asks again at
+ *   the next start.
  * - `voiceSet` is its Settings twin under a title bar, from the row How Doppio talks in
  *   Settings › Accessibility. The page stays on a pick, as Language does.
  *

@@ -15,6 +15,7 @@ import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ScreenLine
 import com.alex.karoo.doppio.app.shell.harness.ScreenParity
 import com.alex.karoo.doppio.app.shell.harness.ctx
+import com.alex.karoo.doppio.app.shell.record.RecordPlan
 import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.ui.Effect
 import com.alex.karoo.doppio.ui.Element
@@ -33,8 +34,6 @@ import com.alex.karoo.doppio.ui.ShellEvent
 import com.alex.karoo.doppio.ui.ShellState
 import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.SwitchBox
-import com.alex.karoo.doppio.ui.Text
-import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.engine.ShellEngine
 import com.alex.karoo.doppio.ui.kit.Dims
 import org.junit.Assert.assertEquals
@@ -68,7 +67,7 @@ class LanguageScreenTest {
         lines.forEach { line ->
             val ctx = HomeFieldChecks.measuredByLength(line.ctx())
             val frame = Screens.screen(line.route).build(ctx)
-            (0..4).map { frame.element("L$it") as Option }.forEach { option ->
+            ROWS.map { frame.element("L$it") as Option }.forEach { option ->
                 val where = "${line.where}: ${option.id.id}"
                 assertEquals(where, 1, option.title.size)
                 assertEquals(where, if (option.selected) 0 else 1, option.sub.size)
@@ -78,34 +77,30 @@ class LanguageScreenTest {
     }
 
     /**
-     * `lang` fits one screen (KE-105): the switch has no On / Off word, and its help stays put,
-     * its lines beside the Next pill short of the pill's ring.
+     * `lang` scrolls since it lists seven languages (KE-205): its help is the last of the content
+     * and scrolls with it, at full width, and the switch has no On / Off word (KE-105).
      */
     @Test
-    fun langFitsOneScreenWithItsHelpClearOfNext() {
+    fun langScrollsWithItsHelpAtTheEnd() {
         val lines = ScreenFixtures.lines(Lang("en")).filter { it.screen == ScreenId.LANG }
         assertTrue(lines.isNotEmpty())
         lines.forEach { line ->
             val ctx = HomeFieldChecks.measuredByLength(line.ctx())
             val frame = Screens.screen(line.route).build(ctx)
-            assertEquals(line.where, Dims.SCREEN_H, frame.contentHeight)
+            assertTrue(line.where, frame.contentHeight > Dims.SCREEN_H && frame.blursEdges)
             assertEquals(line.where, "", (frame.element("sEn") as SwitchBox).toggleWord)
-            val help = frame.element("sEnH") as Text
-            assertTrue(line.where, help.fixed)
-            help.lines.forEachIndexed { i, text ->
-                val bottom = help.rect.y + (i + 1) * help.pitchPx
-                val right = help.rect.x + ctx.measure.width(text, TextStyle.BODY)
-                if (bottom > Dims.PILL_Y) {
-                    assertTrue("${line.where}: $text", right <= Dims.NEXT_X - Dims.RING - 16)
-                }
-            }
+            val help = frame.element("sEnH")
+            assertFalse(line.where, help.fixed)
+            val last = frame.elements.filter { !it.fixed }.maxOf { it.rect.y + it.rect.h }
+            assertEquals(line.where, last, help.rect.y + help.rect.h, 0.0)
+            assertEquals(line.where, StopId("L${ROWS.last}"), frame.endStop)
         }
     }
 
     @Test
     fun theOptionsAreLanguagesWithTheirFlags() =
         eachLine(ScreenId.LANG, ScreenId.LANG_SET) { _, frame ->
-            val options = (0..4).map { frame.element("L$it") as Option }
+            val options = ROWS.map { frame.element("L$it") as Option }
             assertTrue(options.all { it.variant == OptionVariant.LANGUAGE })
             assertEquals(LanguageTableGen.rows.map { it.flagSlot.ref() }, options.map { it.flag })
             assertEquals("flag_en", options.first().flag?.name)
@@ -128,8 +123,8 @@ class LanguageScreenTest {
         val german = ScreenFixtures.line(Lang("de"), id)
         assertStartsOnTheSelectedRow("L1", german.ctx(FakeEditor(german.withLanguage(null))))
         // A language a later build stored, which this one does not have: not in effect.
-        assertStartsOnTheSelectedRow("L1", german.ctx(FakeEditor(german.withLanguage(Lang("fr")))))
-        // A fresh install on a Karoo in none of the five languages: English, as the app builds it.
+        assertStartsOnTheSelectedRow("L1", german.ctx(FakeEditor(german.withLanguage(Lang("es")))))
+        // A fresh install on a Karoo in none of the app's languages: English, as the app builds it.
         val english = ScreenFixtures.line(Lang("en"), id)
         val ctx = english.ctx(FakeEditor(english.withLanguage(null)))
         assertStartsOnTheSelectedRow("L0", ctx.with(env = ctx.env.copy(systemLang = null)))
@@ -145,12 +140,12 @@ class LanguageScreenTest {
     fun nextAndSkipKeepTheLanguageInEffect() = listOf("next", "skip").forEach { way ->
         val polish = ScreenFixtures.line(Lang("pl"), "lang__fresh")
         val pl = Lang("pl")
-        val fr = Lang("fr")
+        val es = Lang("es")
         // Stored language and switch, the Karoo in English, then what is stored after the press.
         val cases = listOf(
             Case(null, null, karooEnglish = true, keptLang = pl, keptEnglish = true),
             Case(null, null, karooEnglish = false, keptLang = pl, keptEnglish = false),
-            Case(fr, false, karooEnglish = true, keptLang = fr, keptEnglish = false),
+            Case(es, false, karooEnglish = true, keptLang = es, keptEnglish = false),
             Case(pl, true, karooEnglish = false, keptLang = pl, keptEnglish = true),
         )
         for (case in cases) {
@@ -184,6 +179,11 @@ class LanguageScreenTest {
             assertFalse(id, on(karooEnglish = true))
             assertFalse(id, on(karooEnglish = false))
         }
+
+    private companion object {
+        /** The languages' rows. */
+        val ROWS = LanguageTableGen.rows.indices
+    }
 
     private data class Case(
         val language: Lang?,
@@ -236,7 +236,7 @@ class LanguageScreenTest {
     /** Field names in English, greyed while the language is English: a tap says why. */
     @Test
     fun theGreyedSwitchWalkPassesOverTheRealScreen() {
-        assertEquals(5, replayWalks("greyed_language_switch"))
+        assertEquals(RecordPlan.LANGS.size, replayWalks("greyed_language_switch"))
     }
 
     private fun ScreenLine.withLanguage(language: Lang?) =

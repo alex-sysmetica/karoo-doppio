@@ -266,8 +266,10 @@ class GeneratedFilesTest {
         val PLAIN: Set<String> = mapOf(
             "app-core/src/main/kotlin/com/alex/karoo/doppio/app/core/i18n/gen" to listOf(
                 "FieldNameChars", "FieldNameIds", "FieldNames_de", "FieldNames_en",
-                "FieldNames_ja", "FieldNames_pl", "FieldNames_uk", "PluralIds", "StringIds",
+                "FieldNames_fr", "FieldNames_it", "FieldNames_ja", "FieldNames_pl",
+                "FieldNames_uk", "PluralIds", "StringIds",
                 "Strings_de", "Strings_de_mechanic", "Strings_en", "Strings_en_mechanic",
+                "Strings_fr", "Strings_fr_mechanic", "Strings_it", "Strings_it_mechanic",
                 "Strings_ja", "Strings_ja_mechanic", "Strings_pl", "Strings_pl_mechanic",
                 "Strings_uk", "Strings_uk_mechanic",
             ),

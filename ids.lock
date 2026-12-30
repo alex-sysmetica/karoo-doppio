@@ -456,6 +456,8 @@ key update_check/next_check
 key update_check/notified_code
 lang de
 lang en
+lang fr
+lang it
 lang ja
 lang pl
 lang uk
@@ -467,6 +469,7 @@ picture look_dark
 picture look_light
 picture menu_a
 picture menu_b
+picture new_languages
 picture step_1
 picture step_2
 picture step_3

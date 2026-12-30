@@ -48,8 +48,9 @@ import com.alex.karoo.doppio.ui.kit.Speak
  * - `night` is the setup's page after the colour.
  * - `nightNew` asks a rider who is set up already, once, at the first start after the update that
  *   brought the night. It stands alone, as `voiceNew` does: an eyebrow with the version in place
- *   of the dots, no Skip and no back pill. Its pill goes on to How should Doppio talk? where that
- *   is still to be asked, else to Home. ◀ closes Doppio, which then asks at the next start.
+ *   of the dots, no Skip, and no back pill unless it came after `langNew` (KE-205). Its pill goes
+ *   on to How should Doppio talk? where that is still to be asked, else to Home. ◀ closes Doppio,
+ *   or goes back to that page. Doppio asks again at the next start.
  * - `nightSet` is its Settings twin under a title bar. The page stays on a pick.
  *
  * On the first two a pick of a light or of a dark app moves the focus to the static pill. A pick
@@ -92,7 +93,7 @@ object NightScreen : Screen<BuildCtx> {
             }
         }
         val start = startOf(ctx)
-        return firstRunPage(ctx, skip = null, next, start, back = false, version = null) {
+        return firstRunPage(ctx, skip = null, next, start, back = !ctx.root, version = null) {
             newInEyebrow()
             question()
         }

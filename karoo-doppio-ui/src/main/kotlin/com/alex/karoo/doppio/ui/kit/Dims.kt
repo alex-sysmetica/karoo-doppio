@@ -1,5 +1,7 @@
 package com.alex.karoo.doppio.ui.kit
 
+import com.alex.karoo.doppio.ui.engine.EngineDims
+
 /**
  * The sizes that two or more screens or blocks share, in px, and the scale an example field is
  * drawn at. A view takes its outer size from its rect; a size only one screen uses stays in that
@@ -143,10 +145,17 @@ object Dims {
     const val VER_H = 24
 
     /**
-     * On a first-run page that scrolls, the version this far under the content: at the end of the
-     * scroll it rests at [VER_Y], where it stays on a page that fits.
+     * The blurred edges of a first-run page that scrolls (KE-205): the head, from the screen's top
+     * down to [HEAD_H], and the foot, from [FOOT_Y] down to the screen's edge. A focused element is
+     * never in one: the page scrolls it clear of [INTRO_TOP] and the 16 px over a focus, which is
+     * [HEAD_H], and it ends at [BOTTOM].
      */
-    const val VER_UNDER = VER_Y - BOTTOM
+    const val HEAD_H = INTRO_TOP + EngineDims.FOCUS_MARGIN
+    const val FOOT_Y = BOTTOM
+    const val FOOT_H = SCREEN_H - FOOT_Y
+
+    /** From here down the page in the foot is too soft to read, so a tap there presses nothing. */
+    const val FOOT_BLIND_Y = FOOT_Y + FOOT_H / 2
 
     /** The top of a text page's body, under its title bar. */
     const val TEXT_TOP = 76

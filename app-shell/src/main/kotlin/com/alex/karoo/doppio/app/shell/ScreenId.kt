@@ -12,6 +12,7 @@ enum class ScreenId(val id: String) {
     INTRO3("intro3"),
     INTRO4("intro4"),
     LANG("lang"),
+    LANG_NEW("langNew"),
     NIGHT("night"),
     NIGHT_NEW("nightNew"),
     VOICE("voice"),

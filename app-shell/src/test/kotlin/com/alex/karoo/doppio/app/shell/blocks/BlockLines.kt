@@ -18,7 +18,7 @@ import org.junit.Assert.assertTrue
 // What the block tests share: the fixture lines of the screens a block serves, a line's own parts
 // to stand in for what a screen adds around a block, and one failure for all differences.
 
-/** The lines of [screens] in the five languages. They skip without the fixtures. */
+/** The lines of [screens] in every language. They skip without the fixtures. */
 internal fun linesOf(vararg screens: ScreenId): List<ScreenLine> {
     val lines = ScreenFixtures.lines().filter { it.screen in screens }
     assertTrue("no fixture line of ${screens.map { it.id }}", lines.isNotEmpty())

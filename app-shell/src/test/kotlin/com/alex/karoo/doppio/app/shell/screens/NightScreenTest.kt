@@ -181,6 +181,16 @@ class NightScreenTest {
         }
     }
 
+    /** After Two new languages the page has that one under it, so it has a back pill (KE-205). */
+    @Test
+    fun afterTheNewLanguagesItGoesBackToThem() {
+        val line = ScreenFixtures.line(Lang("en"), "${ScreenId.NIGHT_NEW.id}__fresh")
+        val own = line.ctx(FakeEditor(line.ui), root = false)
+        val frame = NightScreen.build(HomeFieldChecks.measuredByLength(own, PX))
+        assertEquals(MarkIds.BACK, (frame.element("back") as Pill).icon)
+        assertTrue(frame.elements.none { it.id.id == "skip" })
+    }
+
     /** Skip setup counts as asked: the setup has the page in every language. */
     @Test
     fun skippingTheSetupCountsAsAsked() {

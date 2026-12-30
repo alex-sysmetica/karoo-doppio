@@ -40,21 +40,21 @@ class LangRuleTest {
         check(AppSettings(fieldNamesEnglish = true), "pl", pl, en)
 
     @Test
-    fun noPickAndAKarooLanguageOutsideTheFiveGivesEnglish() {
-        check(AppSettings(), "fr-FR", en, en)
-        check(AppSettings(fieldNamesEnglish = true), "fr-FR", en, en)
+    fun noPickAndAKarooLanguageTheAppLacksGivesEnglish() {
+        check(AppSettings(), "es-ES", en, en)
+        check(AppSettings(fieldNamesEnglish = true), "es-ES", en, en)
     }
 
     @Test
     fun aPickedLanguageWinsOverTheKaroo() {
-        for (system in listOf("pl", "uk-UA", "fr", "")) {
+        for (system in listOf("pl", "uk-UA", "es", "")) {
             check(AppSettings(language = de), system, de, de)
         }
     }
 
     @Test
     fun aPickedLanguageWithFieldNamesInEnglish() {
-        for (system in listOf("pl", "fr")) {
+        for (system in listOf("pl", "es")) {
             check(AppSettings(language = de, fieldNamesEnglish = true), system, de, en)
         }
     }
@@ -63,7 +63,7 @@ class LangRuleTest {
     fun englishPickedIsEnglishBothWays() {
         for (fieldsEnglish in listOf(false, true)) {
             val app = AppSettings(language = en, fieldNamesEnglish = fieldsEnglish)
-            for (system in listOf("pl", "ja-JP", "fr")) check(app, system, en, en)
+            for (system in listOf("pl", "ja-JP", "es")) check(app, system, en, en)
         }
     }
 
@@ -75,8 +75,8 @@ class LangRuleTest {
     }
 
     @Test
-    fun aStoredLanguageOutsideTheFiveIsNeverReturned() =
-        check(AppSettings(language = Lang("fr")), "pl", pl, pl)
+    fun aStoredLanguageTheAppLacksIsNeverReturned() =
+        check(AppSettings(language = Lang("es")), "pl", pl, pl)
 
     @Test
     fun ofIsTheTagRuleAlone() {
@@ -171,6 +171,6 @@ class LangRuleTest {
         assertEquals(pl, LangRule.karoo("en", "Europe/Warsaw"))
         assertEquals(en, LangRule.karoo("en", "Europe/Paris"))
         assertEquals(de, LangRule.karoo("de", "Europe/Warsaw"))
-        assertNull(LangRule.karoo("fr", "Europe/Warsaw"))
+        assertNull(LangRule.karoo("es", "Europe/Warsaw"))
     }
 }

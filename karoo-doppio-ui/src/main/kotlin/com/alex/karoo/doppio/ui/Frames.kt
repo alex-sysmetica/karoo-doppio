@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.ui
 
 import com.alex.karoo.doppio.ui.engine.PillSpec
+import com.alex.karoo.doppio.ui.kit.Dims
 
 // Screens and frames: what a screen builds from the app's context C, and what the engine hands
 // the host. C is the app's own build context; the kit reads it only through UiCtx.
@@ -53,6 +54,10 @@ interface UiCtx {
  * down, read on a `go` to this frame only. [showsRing] `false`: the page never shows the focus
  * ring, as the Karoo's own pages whose only stops are pills (rule 25). [onGrey]: the page lies
  * on the light grey the Karoo has under the white cards of its own lists (KE-146).
+ * [blursEdges]: the page scrolls under a blur at the top of the screen, down to `Dims.HEAD_H`, and
+ * at its foot, from `Dims.FOOT_Y`; what stays in place there lies over it (KE-205). There the
+ * focus on the first stop that scrolls shows the page from its top, and from [endStop] on, by
+ * default the last stop that scrolls, down to its end.
  */
 data class ScreenFrame<C>(
     val id: String,
@@ -67,7 +72,17 @@ data class ScreenFrame<C>(
     val centreStart: Boolean = false,
     val showsRing: Boolean = true,
     val onGrey: Boolean = false,
+    val blursEdges: Boolean = false,
+    val endStop: StopId? = null,
 )
+
+/**
+ * Whether the page at [y] on the screen, scrolled by [scroll], is under so much blur that it
+ * cannot be read ([ScreenFrame.blursEdges]): a tap there means nothing on the page. The head is
+ * there once the page has scrolled; the foot always is, and its upper half can still be read.
+ */
+fun ScreenFrame<*>.hidesAt(y: Int, scroll: Int): Boolean =
+    blursEdges && (scroll > 0 && y < Dims.HEAD_H || y >= Dims.FOOT_BLIND_Y)
 
 /** The part of a stop that sits on its element as a whole, with other stops inside it. */
 const val WHOLE = -1

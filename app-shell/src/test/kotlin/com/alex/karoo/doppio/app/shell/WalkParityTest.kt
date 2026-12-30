@@ -55,7 +55,7 @@ class WalkParityTest {
         assertTrue("some build nothing", counts[1] < counts[0])
     }
 
-    /** Every walk of the record plan, each in the five languages, each event a step. */
+    /** Every walk of the record plan, each in every language, each event a step. */
     @Test
     fun theWalksAreThePlansInEveryLanguage() {
         val walks = ScreenFixtures.walks

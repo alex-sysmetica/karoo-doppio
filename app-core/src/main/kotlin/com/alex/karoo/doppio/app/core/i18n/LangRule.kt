@@ -7,7 +7,7 @@ import com.alex.karoo.doppio.app.core.model.Lang
  * The one rule for the two languages that are live at once: the app language and the
  * field-names language. `system` is the Karoo's language tag as the process sees it, `zone` the
  * id of the Karoo's time zone. No other class compares language tags or reads a zone for a
- * language, and no answer is a [Lang] outside the five of [StringTables].
+ * language, and no answer is a [Lang] outside those of [StringTables].
  */
 object LangRule {
     /** The picked language, else the Karoo's ([karoo]), else English. */
@@ -34,7 +34,7 @@ object LangRule {
     fun karooEnglish(system: String): Boolean = of(system) == StringTables.english
 
     /**
-     * The Karoo's language as one of the five, else `null`. The Karoo offers no Polish and no
+     * The Karoo's language as one of the app's, else `null`. The Karoo offers no Polish and no
      * Ukrainian, so a rider of either runs it in English: while it is in English, a time zone of
      * Poland or Ukraine gives that country's language (KE-112). The zone is the Karoo's own, set
      * automatically: no permission and no network. A Karoo in German or Japanese keeps its
@@ -47,7 +47,7 @@ object LangRule {
     }
 
     /**
-     * The tag as one of the five languages, else `null`: the text before the first `-` or `_`,
+     * The tag as one of the app's languages, else `null`: the text before the first `-` or `_`,
      * lower-cased. `uk-UA` gives `uk`, `en-US` gives `en`.
      */
     fun of(tag: String): Lang? {

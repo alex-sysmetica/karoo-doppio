@@ -24,7 +24,7 @@ import com.alex.karoo.doppio.ui.kit.Dims
 import kotlin.math.max
 
 /**
- * The screens `lang` and `langSet`: the five languages and Field names in English, through
+ * The screens `lang` and `langSet`: the languages and Field names in English, through
  * [languageList]. `lang` is the first page of the setup, without a back pill: ◀ alone acts. Its
  * Next keeps the language in effect as the picked one, marks the rider's kit as seen, which ends
  * the introduction's own colour, and goes on to `tint`. `langSet` is its Settings twin under a

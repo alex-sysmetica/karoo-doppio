@@ -426,6 +426,13 @@ object StringsUkMechanic : Strings {
                 "Готові пари. Усі оновлення",
             "release_1_0_0_tag" to "• Foundation",
             "release_1_0_0_tagline" to "Foundation",
+            "release_1_1_0_card_item_2" to "Нові: пульс, потужність і тріо",
+            "release_1_1_0_card_label" to "Версія {0}. Поля, що змінюються самі. Нові: пульс, " +
+                "потужність і тріо. Усі оновлення",
+            "release_1_1_0_card_label_new" to "Версія {0}, нова. Поля, що змінюються самі. Нові: " +
+                "пульс, потужність і тріо. Усі оновлення",
+            "release_1_1_0_tag" to "• Mechanic notes",
+            "release_1_1_0_tagline" to "Mechanic notes",
             "ride_time" to "Час заїзду",
             "row_house_blend" to "Готова пара",
             "row_house_trio" to "Готові пари",
@@ -693,7 +700,7 @@ object StringsUkMechanic : Strings {
             "voice_later" to "Зміниш потім: Налаштування\u00A0› Спеціальні\u00A0можливості.",
             "voice_mechanic" to "Механік",
             "voice_new" to "Нове в {0}",
-            "voice_new_desc" to "Обидва голоси кращі, ніж у 1.0.0.",
+            "voice_new_desc" to "Обидва голоси кращі, ніж був у 1.0.0.",
             "voice_row" to "Як говорить Doppio",
             "w_kg" to "Вт/кг",
             "welcome_body" to "Від тих, хто сам їздить із Karoo, щоб твій умів більше. Налаштуєш " +

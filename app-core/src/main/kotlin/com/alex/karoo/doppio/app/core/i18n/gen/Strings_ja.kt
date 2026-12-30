@@ -400,6 +400,12 @@ object StringsJa : Strings {
             "release_1_0_0_card_label_new" to "バージョン {0}、新着。フィールド10個、設定は自由。ハウスブレンド。すべての更新情報を見る",
             "release_1_0_0_tag" to "• Foundation",
             "release_1_0_0_tagline" to "Foundation",
+            "release_1_1_0_card_item_2" to "心拍数、パワー、トリオを追加",
+            "release_1_1_0_card_label" to "バージョン {0}。自動で切り替わるフィールド。心拍数、パワー、トリオを追加。すべての更新情報を見る",
+            "release_1_1_0_card_label_new" to "バージョン " +
+                "{0}、新着。自動で切り替わるフィールド。心拍数、パワー、トリオを追加。すべての更新情報を見る",
+            "release_1_1_0_tag" to "• Mechanic notes",
+            "release_1_1_0_tagline" to "Mechanic notes",
             "ride_time" to "走行時間",
             "row_house_blend" to "ハウスブレンド",
             "row_house_trio" to "ハウスブレンド",

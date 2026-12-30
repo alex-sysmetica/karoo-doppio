@@ -436,6 +436,13 @@ object StringsPlMechanic : Strings {
                 "Gotowe pary. Zobacz wszystkie wersje",
             "release_1_0_0_tag" to "• Foundation",
             "release_1_0_0_tagline" to "Foundation",
+            "release_1_1_0_card_item_2" to "Nowe: tętno, moc i Trio",
+            "release_1_1_0_card_label" to "Wersja {0}. Pola, które zmieniają się same. Nowe: " +
+                "tętno, moc i Trio. Zobacz wszystkie wersje",
+            "release_1_1_0_card_label_new" to "Wersja {0}, nowa. Pola, które zmieniają się same. " +
+                "Nowe: tętno, moc i Trio. Zobacz wszystkie wersje",
+            "release_1_1_0_tag" to "• Mechanic notes",
+            "release_1_1_0_tagline" to "Mechanic notes",
             "ride_time" to "Czas jazdy",
             "row_house_blend" to "Gotowa para",
             "row_house_trio" to "Gotowe pary",
@@ -706,7 +713,7 @@ object StringsPlMechanic : Strings {
             "voice_later" to "Zmienisz to potem: Ustawienia\u00A0› Ułatwienia\u00A0dostępu.",
             "voice_mechanic" to "Mechanik",
             "voice_new" to "Nowość w {0}",
-            "voice_new_desc" to "Oba brzmią lepiej niż w wersji 1.0.0.",
+            "voice_new_desc" to "Oba brzmią lepiej niż wersja 1.0.0.",
             "voice_row" to "Jak mówi Doppio",
             "w_kg" to "W/kg",
             "welcome_body" to "Od kolarzy z Karoo, by twój Karoo umiał więcej. Konfiguracja trwa " +

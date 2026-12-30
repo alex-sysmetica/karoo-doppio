@@ -435,6 +435,13 @@ object StringsFr : Strings {
                 "composer. Blends maison. Voir toutes les versions",
             "release_1_0_0_tag" to "• Foundation",
             "release_1_0_0_tagline" to "Foundation",
+            "release_1_1_0_card_item_2" to "Nouveau\u00A0: FC, puissance et Trio",
+            "release_1_1_0_card_label" to "Version {0}. Des champs qui basculent seuls. " +
+                "Nouveau\u00A0: FC, puissance et Trio. Voir toutes les versions",
+            "release_1_1_0_card_label_new" to "Nouvelle version {0}. Des champs qui basculent " +
+                "seuls. Nouveau\u00A0: FC, puissance et Trio. Voir toutes les versions",
+            "release_1_1_0_tag" to "• Mechanic notes",
+            "release_1_1_0_tagline" to "Mechanic notes",
             "ride_time" to "Durée de la sortie",
             "row_house_blend" to "Blend maison",
             "row_house_trio" to "Blend maison",

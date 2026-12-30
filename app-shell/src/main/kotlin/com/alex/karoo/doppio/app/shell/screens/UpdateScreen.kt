@@ -6,11 +6,9 @@ import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.UpdatePages
 import com.alex.karoo.doppio.app.shell.blocks.NEXT
 import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
+import com.alex.karoo.doppio.app.shell.blocks.tickList
 import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.ui.ElementId
-import com.alex.karoo.doppio.ui.MarkIds
-import com.alex.karoo.doppio.ui.MarkLook
-import com.alex.karoo.doppio.ui.MarkText
 import com.alex.karoo.doppio.ui.Picture
 import com.alex.karoo.doppio.ui.Screen
 import com.alex.karoo.doppio.ui.ScreenFrame
@@ -52,20 +50,7 @@ object UpdateScreen : Screen<BuildCtx> {
         val notes = ctx.t.format(StringIds.UPDATE_NOTES, UpdatePages.VERSION)
         line(ctx, "notes", notes, TextStyle.LEAD, accent = true)
         y += OVER_LIST
-        ITEMS.forEachIndexed { i, item ->
-            val room = Dims.COL_W - MarkText.TEXT_X
-            val lines = Lines.split(ctx.t[item], TextStyle.BODY, room, ctx.measure)
-            add(
-                MarkText(
-                    id = ElementId("li$i"),
-                    rect = Column.rect(Heights.bodyText(lines.size)),
-                    mark = MarkIds.TICK,
-                    look = MarkLook.LIST,
-                    lines = lines,
-                ),
-                gapAfter = ITEM_GAP,
-            )
-        }
+        tickList(ctx, "li", ITEMS.map { ctx.t[it] })
     }
 
     /** The text [id] on its own line or lines, as high as they are. */
@@ -86,7 +71,8 @@ object UpdateScreen : Screen<BuildCtx> {
         )
     }
 
-    private val ITEMS = listOf(
+    /** What's new says the same of this release. */
+    internal val ITEMS = listOf(
         StringIds.UPDATE_ITEM_SWITCH,
         StringIds.UPDATE_ITEM_SPECIALS,
         StringIds.UPDATE_ITEM_TAP,
@@ -97,5 +83,4 @@ object UpdateScreen : Screen<BuildCtx> {
     private val PICTURE = introRect(24.0, 180.0)
     private const val UNDER_PICTURE = 12
     private const val OVER_LIST = 10
-    private const val ITEM_GAP = 6
 }

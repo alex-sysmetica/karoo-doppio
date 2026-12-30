@@ -391,6 +391,11 @@ object StringIds {
     val RELEASE_1_0_0_CARD_LABEL_NEW = StringId("release_1_0_0_card_label_new")
     val RELEASE_1_0_0_TAG = StringId("release_1_0_0_tag")
     val RELEASE_1_0_0_TAGLINE = StringId("release_1_0_0_tagline")
+    val RELEASE_1_1_0_CARD_ITEM_2 = StringId("release_1_1_0_card_item_2")
+    val RELEASE_1_1_0_CARD_LABEL = StringId("release_1_1_0_card_label")
+    val RELEASE_1_1_0_CARD_LABEL_NEW = StringId("release_1_1_0_card_label_new")
+    val RELEASE_1_1_0_TAG = StringId("release_1_1_0_tag")
+    val RELEASE_1_1_0_TAGLINE = StringId("release_1_1_0_tagline")
     val RIDE_TIME = StringId("ride_time")
     val ROW_HOUSE_BLEND = StringId("row_house_blend")
     val ROW_HOUSE_TRIO = StringId("row_house_trio")
@@ -1011,6 +1016,9 @@ object StringIds {
         RELEASE_1_0_0_CARD_ITEM_2,
         RELEASE_1_0_0_TAG,
         RELEASE_1_0_0_TAGLINE,
+        RELEASE_1_1_0_CARD_ITEM_2,
+        RELEASE_1_1_0_TAG,
+        RELEASE_1_1_0_TAGLINE,
         RIDE_TIME,
         ROW_HOUSE_BLEND,
         ROW_HOUSE_TRIO,
@@ -1282,6 +1290,8 @@ object StringIds {
         POSITION_OPTION_IN,
         RELEASE_1_0_0_CARD_LABEL,
         RELEASE_1_0_0_CARD_LABEL_NEW,
+        RELEASE_1_1_0_CARD_LABEL,
+        RELEASE_1_1_0_CARD_LABEL_NEW,
         SAID_CLEARED,
         SAID_COLLAPSED,
         SAID_EXPANDED,

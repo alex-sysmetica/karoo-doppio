@@ -435,6 +435,13 @@ object StringsItMechanic : Strings {
                 "impostare. Coppie pronte. Vedi tutte le versioni",
             "release_1_0_0_tag" to "• Foundation",
             "release_1_0_0_tagline" to "Foundation",
+            "release_1_1_0_card_item_2" to "Nuovi: FC, potenza e Trio",
+            "release_1_1_0_card_label" to "Versione {0}. Campi che cambiano da soli. Nuovi: " +
+                "FC, potenza e Trio. Vedi tutte le versioni",
+            "release_1_1_0_card_label_new" to "Versione {0}, nuova. Campi che cambiano da soli. " +
+                "Nuovi: FC, potenza e Trio. Vedi tutte le versioni",
+            "release_1_1_0_tag" to "• Mechanic notes",
+            "release_1_1_0_tagline" to "Mechanic notes",
             "ride_time" to "Tempo in movimento",
             "row_house_blend" to "Coppia pronta",
             "row_house_trio" to "Coppie pronte",

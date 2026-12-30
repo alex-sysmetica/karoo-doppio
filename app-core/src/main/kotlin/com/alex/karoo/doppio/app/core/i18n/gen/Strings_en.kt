@@ -436,6 +436,13 @@ object StringsEn : Strings {
                 "up. House blends. See all updates",
             "release_1_0_0_tag" to "• Foundation",
             "release_1_0_0_tagline" to "Foundation",
+            "release_1_1_0_card_item_2" to "New: heart rate, power and Trio",
+            "release_1_1_0_card_label" to "Version {0}. Fields that switch by themselves. New: " +
+                "heart rate, power and Trio. See all updates",
+            "release_1_1_0_card_label_new" to "Version {0}, new. Fields that switch by " +
+                "themselves. New: heart rate, power and Trio. See all updates",
+            "release_1_1_0_tag" to "• Mechanic notes",
+            "release_1_1_0_tagline" to "Mechanic notes",
             "ride_time" to "Ride time",
             "row_house_blend" to "House blend",
             "row_house_trio" to "House blend",
@@ -704,7 +711,7 @@ object StringsEn : Strings {
             "voice_later" to "You can switch later in Settings\u00A0›\u00A0Accessibility.",
             "voice_mechanic" to "Mechanic",
             "voice_new" to "New in {0}",
-            "voice_new_desc" to "Both read better than in version 1.0.0.",
+            "voice_new_desc" to "Both read better than version 1.0.0.",
             "voice_row" to "How Doppio talks",
             "w_kg" to "W/kg",
             "welcome_body" to "Built by Karoo riders, to get even more out of yours. Set up " +

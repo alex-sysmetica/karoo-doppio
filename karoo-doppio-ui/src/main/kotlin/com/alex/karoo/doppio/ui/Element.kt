@@ -460,6 +460,16 @@ data class OptionGroup(
     override fun at(rect: RectPx): Element = copy(rect = rect)
 }
 
+/** A line across the page between two parts of it, as high as its rect. Not a stop (KE-197). */
+data class Divider(
+    override val id: ElementId,
+    override val rect: RectPx,
+    override val fixed: Boolean = false,
+    override val spoken: Spoken? = null,
+) : Element {
+    override fun at(rect: RectPx): Element = copy(rect = rect)
+}
+
 /** The band behind the category chips of a picker. Not a stop. */
 data class ChipBand(
     override val id: ElementId,

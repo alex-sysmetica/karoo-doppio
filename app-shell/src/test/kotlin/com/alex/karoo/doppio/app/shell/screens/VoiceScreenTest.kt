@@ -150,7 +150,7 @@ class VoiceScreenTest {
     fun onlyThePageAfterTheUpdateComparesWithTheFirstVersion() {
         fun desc(screen: ScreenId, state: String = "fresh") =
             (page(screen, state).first.element("desc") as Text).lines.joinToString(" ")
-        assertEquals("Both read better than in version 1.0.0.", desc(ScreenId.VOICE_NEW))
+        assertEquals("Both read better than version 1.0.0.", desc(ScreenId.VOICE_NEW))
         val same = "Same app, two ways of saying it."
         assertEquals(same, desc(ScreenId.VOICE))
         assertEquals(same, desc(ScreenId.VOICE_SET))

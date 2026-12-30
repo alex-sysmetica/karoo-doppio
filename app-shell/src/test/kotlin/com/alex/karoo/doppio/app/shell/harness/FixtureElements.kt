@@ -26,6 +26,7 @@ import com.alex.karoo.doppio.ui.Card
 import com.alex.karoo.doppio.ui.CardKind
 import com.alex.karoo.doppio.ui.Chip
 import com.alex.karoo.doppio.ui.ChipBand
+import com.alex.karoo.doppio.ui.Divider
 import com.alex.karoo.doppio.ui.Dots
 import com.alex.karoo.doppio.ui.Element
 import com.alex.karoo.doppio.ui.ElementId
@@ -205,6 +206,7 @@ private fun ScreenLine.toElement(e: ElementLine, ctx: BuildCtx): Element {
         )
         "group" -> OptionGroup(id, rect, e.fixed, spoken)
         "chips" -> ChipBand(id, rect, e.fixed, spoken)
+        "divider" -> Divider(id, rect, e.fixed, spoken)
         "chip", "chip.x" -> {
             val stripX = e.stripX ?: error("$where.${id.id} has no stripX")
             Chip(

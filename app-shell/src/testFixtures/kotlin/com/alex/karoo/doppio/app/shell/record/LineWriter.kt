@@ -24,6 +24,7 @@ import com.alex.karoo.doppio.ui.Card
 import com.alex.karoo.doppio.ui.CardKind
 import com.alex.karoo.doppio.ui.Chip
 import com.alex.karoo.doppio.ui.ChipBand
+import com.alex.karoo.doppio.ui.Divider
 import com.alex.karoo.doppio.ui.Destination
 import com.alex.karoo.doppio.ui.Dots
 import com.alex.karoo.doppio.ui.Element
@@ -215,6 +216,7 @@ object LineWriter {
         is Option -> "opt"
         is OptionGroup -> "group"
         is ChipBand -> "chips"
+        is Divider -> "divider"
         is Chip -> if (e.isClear) "chip.x" else "chip"
         is Swatch -> "sw"
         is Panel -> "bp"

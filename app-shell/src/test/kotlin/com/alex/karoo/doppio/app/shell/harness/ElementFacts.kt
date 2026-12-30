@@ -21,6 +21,7 @@ import com.alex.karoo.doppio.ui.Card
 import com.alex.karoo.doppio.ui.CardKind
 import com.alex.karoo.doppio.ui.Chip
 import com.alex.karoo.doppio.ui.ChipBand
+import com.alex.karoo.doppio.ui.Divider
 import com.alex.karoo.doppio.ui.Dots
 import com.alex.karoo.doppio.ui.Element
 import com.alex.karoo.doppio.ui.KeyTabs
@@ -138,6 +139,7 @@ internal fun Element.facts(): Map<String, Any?> = when (this) {
     )
     is OptionGroup -> facts("group", emptyList())
     is ChipBand -> facts("chips", emptyList())
+    is Divider -> facts("divider", emptyList())
     is Chip -> facts(
         if (isClear) "chip.x" else "chip", emptyList(), "selected" to picked, "stripX" to stripX,
     )

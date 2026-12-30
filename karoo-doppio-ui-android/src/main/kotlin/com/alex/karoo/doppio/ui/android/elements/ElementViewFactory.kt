@@ -8,6 +8,7 @@ import com.alex.karoo.doppio.ui.Callout
 import com.alex.karoo.doppio.ui.Card
 import com.alex.karoo.doppio.ui.Chip
 import com.alex.karoo.doppio.ui.ChipBand
+import com.alex.karoo.doppio.ui.Divider
 import com.alex.karoo.doppio.ui.Dots
 import com.alex.karoo.doppio.ui.Element
 import com.alex.karoo.doppio.ui.KeyTabs
@@ -95,6 +96,7 @@ class ElementViewFactory {
             register(Segmented::class.java) { c, _ -> SegmentedView(c) }
             register(OptionGroup::class.java) { c, _ -> OptionGroupView(c) }
             register(ChipBand::class.java) { c, _ -> ChipBandView(c) }
+            register(Divider::class.java) { c, _ -> DividerView(c) }
             register(Chip::class.java) { c, _ -> ChipView(c) }
             register(Swatch::class.java) { c, _ -> SwatchView(c) }
             register(Panel::class.java) { c, f -> PanelView(c, f) }

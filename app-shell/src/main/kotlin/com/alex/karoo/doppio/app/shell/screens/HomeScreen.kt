@@ -171,8 +171,10 @@ object HomeScreen : Screen<BuildCtx> {
                 rect = Column.rect(NEWS_H),
                 kind = CardKind.NEWS,
                 title = listOf(ctx.t[release.tag]),
-                // Drawn by the card at its own sizes, and each fits one line: never split.
-                lines = release.cardItems.map { listOf(ctx.t[it]) },
+                // Each fits one line in every language, as the card grows with none of them.
+                lines = release.cardItems.map {
+                    Lines.split(ctx.t[it], TextStyle.BODY, NEWS_ITEM_W, ctx.measure)
+                },
                 version = release.version,
                 badge = if (unread) ctx.t[StringIds.BADGE_NEW] else null,
                 more = ctx.t[StringIds.NEWS_ALL_UPDATES],
@@ -270,5 +272,9 @@ private const val HINT_SUB_W = 367.828125
 private const val HEADING_H = 40.0
 private const val AFTER_HEADING = 14
 
-/** The news card. */
+/**
+ * The news card, and the room of one of its items: the card's 432 px less its border, padding and
+ * bullet column on the left (44) and its padding and border on the right (20).
+ */
 private const val NEWS_H = 190.0
+internal const val NEWS_ITEM_W = Dims.COL_W - 44.0 - 20.0

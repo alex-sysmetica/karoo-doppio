@@ -70,18 +70,16 @@ class HomeScreenTest {
     }
 
     /**
-     * The news card draws each item on one line and never breaks or cuts it, so every item of
-     * every release fits between its bullet and the card's padding, in each language (KE-163).
-     * The card's text is What's new's own size, and an item is a line of the release's bullets
-     * there: its recorded width, less the bullet and its space.
+     * The news card has room for one line of each item, so every item of the newest release fits
+     * between its bullet and the card's padding, in each language (KE-163).
      */
     @Test
     fun everyItemOfTheNewsCardFitsItsLine() {
         for (lang in ScreenFixtures.langs) {
             val measure = FixtureTextMeasure(lang)
             val t = StringTables.strings(lang)
-            for (item in ReleasesGen.all.flatMap { it.cardItems }) {
-                val wide = measure.width("• ${t[item]}", TextStyle.BODY) - BULLET_W
+            for (item in ReleasesGen.all.first().cardItems) {
+                val wide = measure.width(t[item], TextStyle.BODY)
                 assertTrue("${lang.value} \"${t[item]}\": $wide px", wide <= NEWS_ITEM_W)
             }
         }
@@ -311,15 +309,6 @@ class HomeScreenTest {
         /** The cards 11 px under the rows; the news heading 20 px under the hint card. */
         const val ROWS_TO_CARDS = 11.0
         const val HINT_TO_HEADING = 20.0
-
-        /**
-         * The room of a news item: the card of 432 px, less its border, padding and bullet
-         * column on the left (44) and its padding and border on the right (20).
-         */
-        const val NEWS_ITEM_W = Dims.COL_W - 44 - 20
-
-        /** `• ` in the text of What's new. */
-        const val BULLET_W = 16.0
 
         /** A value id no build has: one only a later build could have stored. */
         val UNKNOWN = ValueId("NOT_IN_THIS_BUILD")

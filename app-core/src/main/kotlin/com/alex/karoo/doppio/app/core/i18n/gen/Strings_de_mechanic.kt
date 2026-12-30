@@ -430,6 +430,13 @@ object StringsDeMechanic : Strings {
                 "Fertige Paare. Alle Updates ansehen",
             "release_1_0_0_tag" to "• Foundation",
             "release_1_0_0_tagline" to "Foundation",
+            "release_1_1_0_card_item_2" to "Neu: Herzfrequenz, Leistung, Trio",
+            "release_1_1_0_card_label" to "Version {0}. Felder, die von selbst wechseln. Neu: " +
+                "Herzfrequenz, Leistung, Trio. Alle Updates ansehen",
+            "release_1_1_0_card_label_new" to "Version {0}, neu. Felder, die von selbst " +
+                "wechseln. Neu: Herzfrequenz, Leistung, Trio. Alle Updates ansehen",
+            "release_1_1_0_tag" to "• Mechanic notes",
+            "release_1_1_0_tagline" to "Mechanic notes",
             "ride_time" to "Fahrzeit",
             "row_house_blend" to "Fertiges Paar",
             "row_house_trio" to "Fertige Paare",
@@ -706,7 +713,7 @@ object StringsDeMechanic : Strings {
             "voice_later" to "Später ändern: Einstellungen\u00A0› Bedienungshilfen.",
             "voice_mechanic" to "Mechaniker",
             "voice_new" to "Neu in {0}",
-            "voice_new_desc" to "Beide lesen sich besser als in 1.0.0.",
+            "voice_new_desc" to "Beide lesen sich besser als 1.0.0.",
             "voice_row" to "So redet Doppio",
             "w_kg" to "W/kg",
             "welcome_body" to "Gebaut von Karoo-Fans. So holst du mehr aus deinem Karoo. " +

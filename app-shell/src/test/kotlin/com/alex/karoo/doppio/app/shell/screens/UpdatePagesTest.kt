@@ -235,6 +235,8 @@ class UpdatePagesTest {
         val card = frame.elements.filterIsInstance<Option>().single()
         assertEquals(OptionVariant.NOTE, card.variant)
         assertEquals(TapIcons.WARNING.ref(), card.icon)
+        val paper = frame.element("panel").rect
+        assertEquals("as wide as the card", card.rect.x to card.rect.w, paper.x to paper.w)
         assertEquals(setOf("skip", "next"), frame.stops.map { it.id.id }.toSet())
     }
 

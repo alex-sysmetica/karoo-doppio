@@ -242,16 +242,16 @@ object NewSpecialsScreen : Screen<BuildCtx> {
 object NewDrawerScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> =
         newFieldPage(ctx, StringIds.DRAWER_NEW_HEADING, StringIds.DRAWER_NEW_BODY) {
-            val paper = paper(PAPER_H)
+            val paper = paper(PAPER_H, asCards = true)
             val trio = HouseTrios.all.first { it.name == StringIds.TRIO_CLIMB }.pouredInto(Trio.EMPTY)
             onPaper(
                 paper, "dr-trio", Samples.special(ctx, EXAMPLE, trio).on(Ground.CLIMB_DRAWER),
-                PAIR_X, PAD_Y, 2 * PAIR_W + PAIR_GAP, Specialty.title(ctx, SpecialIds.TRIO),
+                PAD, PAD, TRIO_W, Specialty.title(ctx, SpecialIds.TRIO),
             )
             FIELDS.forEachIndexed { i, (config, ground) ->
                 val shot = Samples.ofPair(ctx, config).on(ground)
                 onPaper(
-                    paper, "dr-$i", shot, PAIR_X + i * PAIR_STEP, ROW_Y, PAIR_W,
+                    paper, "dr-$i", shot, PAD + i * (FIELD_W + PAD), ROW_Y, FIELD_W,
                     exampleLabel(ctx, shot, config),
                 )
             }
@@ -289,10 +289,12 @@ object NewDrawerScreen : Screen<BuildCtx> {
         FieldConfig(ValueIds.ELAPSED_TIME_LAP, ValueIds.ELAPSED_TIME_LAST_LAP) to Ground.LAP_DRAWER,
     )
 
-    /** The Trio, `404 × 125`, 12 px, and the two fields. */
-    private const val PAD_Y = 14.0
-    private const val ROW_Y = PAD_Y + 125 + 12
-    private const val PAPER_H = ROW_Y + 104 + PAD_Y
+    /** 12 px round and between the Trio, `432 × 134`, and the two fields, `210 × 112`. */
+    private const val PAD = 12.0
+    private const val TRIO_W = Dims.LIST_W - 2 * PAD
+    private const val FIELD_W = (TRIO_W - PAD) / 2
+    private const val ROW_Y = PAD + 134 + PAD
+    private const val PAPER_H = ROW_Y + 112 + PAD
     private const val NOTE_H = 84
 
     /** The card less its icon and the padding: on the page On tap a tick has 42 px of it. */
@@ -419,7 +421,6 @@ private fun Column<BuildCtx>.tag(
 /** Two fields side by side on a paper: `14 + 196 + 12 + 196 + 14`. */
 private const val PAIR_X = 14.0
 private const val PAIR_W = 196.0
-private const val PAIR_GAP = 12.0
-private const val PAIR_STEP = PAIR_W + PAIR_GAP
+private const val PAIR_STEP = PAIR_W + 12
 
 private const val UNDER_PAPER = 16

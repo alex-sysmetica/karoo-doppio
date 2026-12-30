@@ -757,6 +757,16 @@ object RecordPlan {
             times(2, down) + listOf(select, down, select) + times(6, down) + select,
             ScreenId.SWITCH_NEW,
         ),
+        // The same without the way down: ◀ lets go of the ring, and ● is Next again (KE-214)
+        Walk(
+            "update_zones_out", true, "fresh", Route(ScreenId.ZONES_NEW),
+            listOf(down, down, back, select), ScreenId.SWITCH_NEW,
+        ),
+        // And by ▲ past the first setting
+        Walk(
+            "update_zones_up", true, "fresh", Route(ScreenId.ZONES_NEW),
+            listOf(down, up, select), ScreenId.SWITCH_NEW,
+        ),
         // From the top row, as the ring starts lower in French and Italian: the second row picked,
         // then the first, which the next page then speaks
         Walk(

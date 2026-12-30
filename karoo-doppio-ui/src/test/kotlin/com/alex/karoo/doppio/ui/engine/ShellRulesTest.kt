@@ -1034,6 +1034,78 @@ class ShellRulesTest {
     }
 
     /** Options that are elements of their own, in a group round them (KE-147). */
+    /** Beside a static Next ◀ first lets go of a switch, and ● is Next again (KE-214). */
+    @Test
+    fun rule30BackLetsGoOfASwitchSoSelectGoesOn() {
+        val rig = Rig(
+            "first" to { stop("x", 100.0) },
+            "page" to {
+                group("a", 100.0, n = 2, start = 0)
+                group("b", 300.0, n = 2, start = 0)
+                stop("row", 500.0)
+                next()
+            },
+        )
+        rig.open("first", "page", ring = true)
+        rig.press(DOWN)
+        assertEquals("b", rig.focus)
+        val let = rig.press(BACK).frame
+        assertFalse(let.ring)
+        assertEquals("page", rig.screen)
+        rig.press(SELECT)
+        assertEquals(listOf("next"), rig.store.pressed)
+        assertTrue("▼ takes it up again", rig.press(DOWN).frame.ring)
+        assertEquals("b", rig.focus)
+        rig.press(BACK, BACK)
+        assertEquals("the second one leaves", "first", rig.screen)
+    }
+
+    /** ▲ past the first stop lets go of the ring too, once the page is at its top (KE-214). */
+    @Test
+    fun rule30UpPastTheFirstStopLetsGoOfTheRing() {
+        for (hasNext in listOf(true, false)) {
+            val rig = Rig(
+                "page" to {
+                    stop("a", 100.0)
+                    stop("b", 700.0)
+                    stop("c", 1300.0)
+                    if (hasNext) next()
+                },
+            )
+            rig.open("page", ring = true).press(DOWN, DOWN, UP, UP)
+            assertEquals("a", rig.focus)
+            while (rig.top.scroll > 0) assertTrue(rig.press(UP).frame.ring)
+            assertEquals(!hasNext, rig.press(UP).frame.ring)
+            if (!hasNext) continue
+            rig.press(SELECT)
+            assertEquals(listOf("next"), rig.store.pressed)
+            assertTrue("▼ takes it up again", rig.press(DOWN).frame.ring)
+            assertEquals("a", rig.focus)
+        }
+    }
+
+    @Test
+    fun rule30FromAnyOtherStopAndWithoutNextBackLeavesAtOnce() {
+        for (hasNext in listOf(true, false)) {
+            val rig = Rig(
+                "first" to { stop("x", 100.0) },
+                "page" to {
+                    group("a", 100.0, n = 2, start = 0)
+                    stop("row", 300.0)
+                    if (hasNext) next()
+                },
+            )
+            rig.open("first", "page", ring = true)
+            rig.press(DOWN)
+            assertEquals("row", rig.focus)
+            rig.press(BACK)
+            assertEquals("first", rig.screen)
+            rig.open("first", "page", ring = true)
+            rig.press(BACK)
+            assertEquals(if (hasNext) "page" else "first", rig.screen)
+        }
+    }
+
     @Test
     fun rule28AGroupOfCardsIsOneStopToo() {
         val rig = Rig(

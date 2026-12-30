@@ -52,9 +52,12 @@ internal fun newFieldPage(
     content()
 }
 
-/** The drafting paper `panel` at the column's y, [h] high: its rect. The column stays. */
-internal fun Column<BuildCtx>.paper(h: Double): RectPx {
-    val rect = RectPx(Dims.COL_X.toDouble(), y, Dims.COL_W.toDouble(), h)
+/**
+ * The drafting paper `panel` at the column's y, [h] high: its rect. The column stays. [asCards]: as
+ * wide as the cards of a list, for a page that has one under it.
+ */
+internal fun Column<BuildCtx>.paper(h: Double, asCards: Boolean = false): RectPx {
+    val rect = (if (asCards) Column.listRect(h) else Column.rect(h)).copy(y = y)
     put(Panel(id = ElementId("panel"), rect = rect, inner = null))
     return rect
 }

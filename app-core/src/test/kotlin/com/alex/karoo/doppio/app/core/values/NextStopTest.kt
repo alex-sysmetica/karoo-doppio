@@ -72,6 +72,63 @@ class NextStopTest {
         assertEquals("past its last POI", DESTINATION, stop.take(ROUTE, 33_100.0))
     }
 
+    /** Left in its last kilometre: the finish is still what comes next. */
+    @Test
+    fun theLastStretchComesBackAfterAPlaceOnTheWay() {
+        val shared = PLACE.copy(onTheWay = true)
+        val back = NavSnapshot.WayBack(300.0, listOf(79_400.0))
+        for (leftM in listOf(78_500.0, 79_100.0, 79_300.0, 79_850.0)) {
+            val stop = NextStop()
+            for (at in listOf(30_000.0, 60_000.0, leftM)) stop.take(ROUTE, at)
+            stop.take(shared, null)
+            // The Karoo says that there is a route a moment before Doppio knows its POIs.
+            stop.take(ROUTE.copy(poiDistancesM = emptyList()), null)
+            assertEquals("$leftM, no place yet", POI, stop.take(ROUTE, null))
+            val home = ROUTE.copy(wayBack = back)
+            assertEquals("$leftM, the way back", DESTINATION, stop.take(home, 79_400.0))
+        }
+    }
+
+    /**
+     * The way back can end at the finish, or in the last kilometre for a rider who left the route
+     * long before that. Or the place itself is at the finish, and there is no way back.
+     */
+    @Test
+    fun aWayBackToTheFinishCountsAtOnce() {
+        val shared = PLACE.copy(onTheWay = true)
+        for ((leftM, endM) in listOf(78_800 to 80_000, 48_000 to 80_000, 24_000 to 79_400)) {
+            for (way in listOf(ROUTE.copy(wayBack = back(endM)), ROUTE)) {
+                // With no way back, half a route further on is no place to believe at once.
+                if (way == ROUTE && leftM < 40_000) continue
+                val stop = NextStop()
+                for (at in 12_000..leftM step 400) stop.take(ROUTE, at.toDouble())
+                stop.take(shared, null)
+                assertEquals("$leftM to $endM", POI, stop.take(ROUTE, null))
+                assertEquals("$leftM to $endM", DESTINATION, stop.take(way, endM.toDouble()))
+            }
+        }
+    }
+
+    /** Once a place on the route counted, the very end is far from there again. */
+    @Test
+    fun theEndIsBelievedOnlyWhenTheRouteComesBackThere() {
+        val late = ROUTE.copy(poiDistancesM = listOf(79_990.0))
+        sides(late, listOf(30_000.0, 50_000.0))
+        stop.take(PLACE.copy(onTheWay = true), null)
+        assertEquals("PPP", sides(late, listOf(null, 50_100.0, 80_000.0)))
+    }
+
+    private fun back(endM: Int) = NavSnapshot.WayBack(300.0, listOf(endM.toDouble()))
+
+    /** The way back to a loop's start is none to its end, also after a place on the way. */
+    @Test
+    fun aLoopThatWasHardlyBegunComesBackAtItsStart() {
+        val toStart = ROUTE.copy(wayBack = NavSnapshot.WayBack(300.0, listOf(0.0, 80_000.0)))
+        stop.take(ROUTE, 3_000.0)
+        stop.take(PLACE.copy(onTheWay = true), null)
+        assertEquals(POI, stop.take(toStart, 79_900.0))
+    }
+
     // The start of a loop, which the Karoo can take for its end.
 
     @Test

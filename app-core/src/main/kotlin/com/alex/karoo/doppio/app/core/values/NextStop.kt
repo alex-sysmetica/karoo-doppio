@@ -16,11 +16,14 @@ import kotlin.math.min
  * - A way without POIs has the destination next at once: a route that has none, a reversed one, a
  *   destination without a route.
  * - A place the rider chose while a route was loaded is a POI itself ([NavSnapshot.onTheWay]).
+ *   The route that comes back after it goes on from the rider's last place on it, also from its
+ *   last stretch.
  * - While the rider's place is not known the side stays. Another way starts on the POI side.
  * - The Karoo can take the start of a loop for its end. So a place that lies far on from the last
  *   one ([isFar]) counts only once the rider has ridden [SURE_M] on from it. The end of a way back
  *   counts at once, as it stands still while the rider rides to it: but not one in the last
- *   stretch for a rider who has not left the start yet.
+ *   stretch for a rider who has not left the start yet. After a place on the way they have, if
+ *   that way back cannot lead to the start.
  */
 class NextStop {
     enum class Side { POI, DESTINATION }
@@ -36,6 +39,9 @@ class NextStop {
     /** The rider was more than [END_M] along the route since it started. */
     private var hasLeft = false
 
+    /** The route came back after a place on the way, and no place on it counted since. */
+    private var isBack = false
+
     /** The nearest of the places that lie far on and do not count yet. */
     private var farM: Double? = null
 
@@ -48,8 +54,12 @@ class NextStop {
         way = nav
         // Without a way the last side stays, and shows what it has without a route.
         if (nav.kind == NavKind.IDLE) return side
-        // The POIs of a route can come a moment after the route itself.
-        if (before?.leadsWhere(nav) != true || !before.hasPois && nav.hasPois) starts(nav)
+        if (before?.leadsWhere(nav) != true) {
+            starts(nav, comesBack = before?.onTheWay == true)
+        } else if (!before.hasPois && nav.hasPois) {
+            // The POIs of a route can come a moment after the route itself.
+            side = Side.POI
+        }
         when {
             nav.onTheWay -> Unit
             !nav.hasPois -> side = Side.DESTINATION
@@ -63,15 +73,20 @@ class NextStop {
         way = null
     }
 
-    private fun starts(nav: NavSnapshot) {
+    /** [comesBack]: after a place on the way, and not from its start. */
+    private fun starts(nav: NavSnapshot, comesBack: Boolean) {
         side = Side.POI
         farM = null
         hasLeft = false
+        isBack = false
         if (nav.kind != NavKind.ROUTE) return
         val isSame = route?.leadsWhere(nav) == true
         route = nav
         // A route that was ridden to its end starts at its start.
-        placeM = placeM?.takeIf { isSame && it < (nav.routeDistanceM ?: 0.0) - END_M }
+        placeM = placeM?.takeIf {
+            isSame && (comesBack || it < (nav.routeDistanceM ?: 0.0) - END_M)
+        }
+        isBack = comesBack && placeM != null
     }
 
     private fun sideAt(alongM: Double, nav: NavSnapshot): Side {
@@ -94,6 +109,7 @@ class NextStop {
             if (alongM - from < SURE_M) return false
         }
         farM = null
+        isBack = false
         placeM = alongM
         if (alongM > END_M) hasLeft = true
         return true
@@ -102,12 +118,16 @@ class NextStop {
     /**
      * More than half the route on from the last place, or from the start before there is one. The
      * very end, which the Karoo also gives when it has no distance any more, is far from anywhere
-     * but the last [END_M].
+     * but the last [END_M]: the rider rode along the route, unless it only came back now.
      */
     private fun isFar(alongM: Double, nav: NavSnapshot): Boolean {
         val routeM = nav.routeDistanceM ?: return true
-        if (nav.wayBack != null && (hasLeft || alongM < routeM - END_M)) return false
-        val limitM = if (alongM >= routeM) min(END_M, routeM / 2) else routeM / 2
+        val back = nav.wayBack
+        if (back != null) {
+            val isNotToStart = isBack && back.endsM.none { it <= END_M }
+            if (hasLeft || alongM < routeM - END_M || isNotToStart) return false
+        }
+        val limitM = if (alongM >= routeM && !isBack) min(END_M, routeM / 2) else routeM / 2
         return alongM - (placeM ?: 0.0) > limitM
     }
 

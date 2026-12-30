@@ -374,6 +374,30 @@ class StopValuesTest {
         assertShows(seen, TO_DEST to 30.0, CLIMB_LEFT to 450.0)
     }
 
+    /**
+     * The place on the way is chosen in the last kilometre of the route: on the way back to it the
+     * destination is still what comes next, not a POI that is long behind.
+     */
+    @Test
+    fun theWayBackToTheLastKilometreLeadsToTheDestination() = runTest {
+        start(LOOP)
+        val seen = watch(hub())
+        for (m in listOf(60_000.0, 30_000.0, 5_000.0, 700.0)) left(m)
+        link.nav.value = PLACE.copy(onTheWay = true)
+        left(null)
+        ride(fromM = 5_000.0, seconds = 660)
+        // The route comes back 600 m before its end, 300 m away.
+        val back = NavSnapshot.WayBack(300.0, listOf(79_400.0))
+        link.nav.value = LOOP.copy(wayBack = back)
+        left(null)
+        sendLeft(900.0, onRoute = 0.0)
+        advanceTimeBy(250)
+        send(ValueIds.ELEVATION_REMAINING, 12.0)
+        advanceTimeBy(150)
+        runCurrent()
+        assertShows(seen, TO_DEST to 900.0, CLIMB_LEFT to 12.0)
+    }
+
     /** The last distance of a route before it says nothing of the loop. */
     @Test
     fun aLoopAfterAnotherRouteIsWhole() = runTest {
@@ -525,10 +549,10 @@ class StopValuesTest {
         runCurrent()
     }
 
-    private fun TestScope.sendLeft(m: Double?) {
+    private fun TestScope.sendLeft(m: Double?, onRoute: Double = 1.0) {
         val keys = listOfNotNull(
             m?.let { LEFT.fieldId to it },
-            DerivedSdkIds.FIELD_ON_ROUTE to 1.0,
+            DerivedSdkIds.FIELD_ON_ROUTE to onRoute,
         )
         link.send(LEFT.typeId, StreamSample.Streaming(keys.toMap()))
         runCurrent()

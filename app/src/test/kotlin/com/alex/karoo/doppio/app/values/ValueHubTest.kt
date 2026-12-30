@@ -829,7 +829,10 @@ class ValueHubTest {
         assertEquals(Reading.Live(1_100_000.0), time.last())
     }
 
-    /** What the rider rides on the way to a new place was not of the way to the one before. */
+    /**
+     * What the rider rides on the way to a new place was not of the way to the one before, and the
+     * number from there is not shown on the new way (KE-224).
+     */
     @Test
     fun theWayToAnotherPlaceIsNotCountedFromTheOldOne() = runTest {
         link.nav.value = DESTINATION_NAV
@@ -838,17 +841,221 @@ class ValueHubTest {
         send(ValueIds.DISTANCE, 1_000.0)
         send(ValueIds.DISTANCE_TO_DESTINATION, 10_000.0)
         link.nav.value = DESTINATION_NAV.copy(target = 2)
+        runCurrent()
+        assertEquals(NOT_YET, seen.last())
         // The Karoo gives the old number once more before it works on the new way.
         send(ValueIds.DISTANCE_TO_DESTINATION, 9_990.0)
+        assertEquals(NOT_YET, seen.last())
         link.send(DESTINATION.typeId, point(DerivedSdkIds.FIELD_ON_ROUTE to 1.0))
         send(ValueIds.DISTANCE, 1_500.0)
-        assertEquals(9_990.0, seen.number(), 0.0)
+        assertEquals(NOT_YET, seen.last())
         send(ValueIds.DISTANCE_TO_DESTINATION, 3_000.0)
         assertEquals(Reading.Live(3_000.0), seen.last())
         // From here on it is the new way's number that counts down.
         link.send(DESTINATION.typeId, point(DerivedSdkIds.FIELD_ON_ROUTE to 1.0))
         send(ValueIds.DISTANCE, 1_700.0)
         assertEquals(2_800.0, seen.number(), 1e-6)
+    }
+
+    /** The numbers of one way, by value. */
+    private fun TestScope.sendWay(numbers: Map<ValueId, Double>) =
+        numbers.forEach { (id, number) -> send(id, number) }
+
+    private fun TestScope.sendNone(ids: Collection<ValueId>) =
+        ids.forEach { sendState(it, point(DerivedSdkIds.FIELD_ON_ROUTE to 1.0)) }
+
+    /**
+     * Another way starts as the Karoo starts one: the old numbers once more, a point without them
+     * from some of the streams, and the new ones a second later, those of the time first. No value
+     * of the way shows an old number on the new one, whether the rider ended the old one before
+     * that or not (KE-224).
+     */
+    @Test
+    fun noNumberOfTheOldWayIsShownOnTheNewOne() = runTest {
+        for (endsFirst in listOf(true, false)) for (next in listOf(ROUTE, DESTINATION_NAV)) {
+            link.nav.value = if (next == ROUTE) DESTINATION_NAV else ROUTE
+            link.ride.value = RidePhase.RECORDING
+            val hub = hub()
+            val seen = OLD_WAY.keys.associateWith { watch(hub, it) }
+            send(ValueIds.DISTANCE, 20_000.0)
+            sendWay(OLD_WAY)
+            for ((id, number) in OLD_WAY) assertEquals(Reading.Live(number), seen[id]?.last())
+            if (endsFirst) {
+                link.nav.value = NO_ROUTE_NAV
+                for (id in OLD_WAY.keys) sendState(id, StreamSample.NotAvailable)
+                advanceTimeBy(10_000)
+            }
+            val before = seen.mapValues { it.value.size }
+
+            link.nav.value = next
+            runCurrent()
+            sendWay(OLD_WAY)
+            sendNone(listOf(ValueIds.DISTANCE_TO_DESTINATION))
+            // The arrival has no gap: one more of the old way comes.
+            send(ValueIds.TIME_OF_ARRIVAL, OLD_WAY.getValue(ValueIds.TIME_OF_ARRIVAL) + 1_000)
+            sendNone(listOf(ValueIds.ELEVATION_REMAINING, ValueIds.DESCENT_REMAINING))
+            send(ValueIds.DISTANCE, 20_007.0)
+            advanceTimeBy(1_000)
+            for (id in OLD_WAY.keys) assertTrue("$id", seen.getValue(id).last() is Reading.NoData)
+            // What had its gap counts at once, also before the new distance.
+            val down = NEW_WAY.getValue(ValueIds.DESCENT_REMAINING)
+            send(ValueIds.DESCENT_REMAINING, down)
+            assertEquals(Reading.Live(down), seen.getValue(ValueIds.DESCENT_REMAINING).last())
+            // The time has no gap either, and its new number is there before the distance's.
+            send(ValueIds.TIME_TO_DESTINATION, NEW_WAY.getValue(ValueIds.TIME_TO_DESTINATION))
+            sendWay(NEW_WAY - ValueIds.TIME_TO_DESTINATION)
+            advanceTimeBy(1_000)
+            sendWay(NEW_WAY)
+
+            for ((id, number) in NEW_WAY) {
+                val after = seen.getValue(id).drop(before.getValue(id))
+                assertEquals("$id", Reading.Live(number), after.last())
+                val numbers = after.filterNot { it is Reading.NoData }.distinct()
+                assertEquals("$id", listOf(Reading.Live(number)), numbers)
+            }
+            // From here on a gap is one of this way: they keep their numbers in it.
+            sendNone(NEW_WAY.keys)
+            for (id in NEW_WAY.keys) assertTrue("$id", seen.getValue(id).last() is Reading.Held)
+        }
+    }
+
+    /**
+     * The rider leaves the ride view, loads another way and comes back while they stand. The fields
+     * are new and never heard of the start. The old numbers are none of theirs either, not even
+     * where a value that stays open heard them on the new way.
+     */
+    @Test
+    fun aFieldThatIsOpenedAfterTheStartKnowsTheOldNumbers() = runTest {
+        for (stays in listOf(false, true)) {
+            link.nav.value = DESTINATION_NAV
+            link.ride.value = RidePhase.RECORDING
+            val hub = hub()
+            if (stays) hub.pin(setOf(ValueIds.DOPPIO_AUTO_TO_POI_OR_DEST))
+            val first = backgroundScope.launch {
+                for (id in OLD_WAY.keys) launch { hub.reading(id).collect() }
+            }
+            runCurrent()
+            send(ValueIds.DISTANCE, 20_000.0)
+            sendWay(OLD_WAY)
+            first.cancel()
+            advanceTimeBy(30_000)
+            link.nav.value = ROUTE
+            runCurrent()
+            sendWay(OLD_WAY)
+            advanceTimeBy(1_000)
+            val seen = OLD_WAY.keys.associateWith { watch(hub, it) }
+            val poi = watch(hub, ValueIds.DOPPIO_TO_POI)
+            repeat(60) {
+                sendWay(OLD_WAY)
+                advanceTimeBy(1_000)
+            }
+            sendNone(OLD_WAY.keys)
+            send(ValueIds.DISTANCE, 20_290.0)
+            for ((id, readings) in seen + (ValueIds.DOPPIO_TO_POI to poi)) {
+                assertTrue("$id $readings", readings.all { it is Reading.NoData })
+            }
+            sendWay(NEW_WAY)
+            for ((id, readings) in seen) {
+                assertEquals("$id", Reading.Live(NEW_WAY.getValue(id)), readings.last())
+            }
+        }
+    }
+
+    /** Opened in the middle of a way that nobody saw start, a field takes what the Karoo gives. */
+    @Test
+    fun aFieldThatIsOpenedFurtherOnTakesTheNewNumbers() = runTest {
+        link.nav.value = DESTINATION_NAV
+        link.ride.value = RidePhase.RECORDING
+        val hub = hub()
+        val first = backgroundScope.launch {
+            hub.reading(ValueIds.DISTANCE_TO_DESTINATION).collect()
+        }
+        runCurrent()
+        sendWay(OLD_WAY)
+        first.cancel()
+        link.nav.value = ROUTE
+        advanceTimeBy(30_000)
+        val seen = NEW_WAY.keys.associateWith { watch(hub, it) }
+        sendWay(NEW_WAY)
+        val distance = seen.getValue(ValueIds.DISTANCE_TO_DESTINATION)
+        assertEquals(Reading.Live(73_000.0), distance.last())
+        advanceTimeBy(1_000)
+        sendWay(NEW_WAY)
+        for ((id, readings) in seen) {
+            assertEquals("$id", Reading.Live(NEW_WAY.getValue(id)), readings.last())
+        }
+    }
+
+    /** The Karoo goes on with the old numbers for as long as the rider stands: so does `--`. */
+    @Test
+    fun theOldNumbersNeverCountWhileTheRiderStands() = runTest {
+        link.nav.value = DESTINATION_NAV
+        link.ride.value = RidePhase.PAUSED
+        val hub = hub()
+        val seen = OLD_WAY.keys.associateWith { watch(hub, it) }
+        val turns = watchShown(hub, ValueIds.DOPPIO_AUTO_TO_POI_OR_DEST)
+        send(ValueIds.DISTANCE, 20_000.0)
+        sendWay(OLD_WAY)
+        link.nav.value = ROUTE.copy(poiDistancesM = emptyList())
+        repeat(120) {
+            advanceTimeBy(1_000)
+            sendWay(OLD_WAY)
+            // The arrival goes on with the clock.
+            send(ValueIds.TIME_OF_ARRIVAL, OLD_WAY.getValue(ValueIds.TIME_OF_ARRIVAL) + it * 1_000)
+            for (id in OLD_WAY.keys) assertTrue("$id", seen.getValue(id).last() is Reading.NoData)
+            assertTrue("$it s: ${turns.last()}", turns.last().reading is Reading.NoData)
+        }
+        // No gap at all: they count once the rider is well on.
+        send(ValueIds.DISTANCE_TO_DESTINATION, OLD_WAY.values.first() - 250)
+        assertTrue(seen.getValue(ValueIds.DISTANCE_TO_DESTINATION).last() is Reading.Live)
+    }
+
+    /** A field on a page that is opened between two ways never saw the old number itself. */
+    @Test
+    fun aFieldThatIsOpenedBetweenTwoWaysKnowsTheOldNumbers() = runTest {
+        link.nav.value = DESTINATION_NAV
+        link.ride.value = RidePhase.RECORDING
+        val hub = hub()
+        watch(hub, ValueIds.DISTANCE_TO_DESTINATION)
+        sendWay(OLD_WAY)
+        link.nav.value = NO_ROUTE_NAV
+        runCurrent()
+        val seen = (OLD_WAY.keys - ValueIds.DISTANCE_TO_DESTINATION).associateWith {
+            watch(hub, it)
+        }
+        link.nav.value = ROUTE
+        runCurrent()
+        sendWay(OLD_WAY)
+        for ((id, readings) in seen) assertTrue("$id", readings.last() is Reading.NoData)
+        sendNone(listOf(ValueIds.DISTANCE_TO_DESTINATION))
+        sendWay(NEW_WAY)
+        sendWay(NEW_WAY)
+        for ((id, readings) in seen) {
+            assertEquals("$id", Reading.Live(NEW_WAY.getValue(id)), readings.last())
+        }
+    }
+
+    /**
+     * The first way since the app started: nobody knows whether the first number is an old one. It
+     * is shown, but nothing counts on from it when the Karoo starts to work out the way.
+     */
+    @Test
+    fun aFirstNumberIsShownAndNotHeldInTheGapOfItsStart() = runTest {
+        link.ride.value = RidePhase.RECORDING
+        val hub = hub()
+        val seen = OLD_WAY.keys.associateWith { watch(hub, it) }
+        send(ValueIds.DISTANCE, 20_000.0)
+        link.nav.value = ROUTE
+        runCurrent()
+        sendWay(OLD_WAY)
+        for ((id, number) in OLD_WAY) assertEquals("$id", Reading.Live(number), seen[id]?.last())
+        sendNone(OLD_WAY.keys)
+        send(ValueIds.DISTANCE, 20_100.0)
+        for (id in OLD_WAY.keys) assertTrue("$id", seen.getValue(id).last() is Reading.NoData)
+        sendWay(NEW_WAY)
+        // From here on a gap is one of this way: they keep their numbers in it.
+        sendNone(NEW_WAY.keys)
+        for (id in NEW_WAY.keys) assertTrue("$id", seen.getValue(id).last() is Reading.Held)
     }
 
     /** On a page just opened the streams come in any order, and the gap can follow at once. */
@@ -2037,6 +2244,22 @@ class ValueHubTest {
             ValueIds.SMOOTHED_10S_AVERAGE_POWER,
             ValueIds.POWER_TO_WEIGHT,
             ValueIds.CADENCE,
+        )
+
+        /** The values of the way to its end, on one way and on the next. */
+        val OLD_WAY = mapOf(
+            ValueIds.DISTANCE_TO_DESTINATION to 14_000.0,
+            ValueIds.TIME_TO_DESTINATION to 2_000_000.0,
+            ValueIds.TIME_OF_ARRIVAL to 1_800_002_000_000.0,
+            ValueIds.ELEVATION_REMAINING to 5.0,
+            ValueIds.DESCENT_REMAINING to 9.0,
+        )
+        val NEW_WAY = mapOf(
+            ValueIds.DISTANCE_TO_DESTINATION to 73_000.0,
+            ValueIds.TIME_TO_DESTINATION to 9_000_000.0,
+            ValueIds.TIME_OF_ARRIVAL to 1_800_009_000_000.0,
+            ValueIds.ELEVATION_REMAINING to 640.0,
+            ValueIds.DESCENT_REMAINING to 610.0,
         )
 
         /** The two sides of what is left to climb. */

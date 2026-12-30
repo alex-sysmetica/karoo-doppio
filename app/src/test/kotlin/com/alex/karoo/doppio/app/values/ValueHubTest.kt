@@ -1754,6 +1754,46 @@ class ValueHubTest {
         assertEquals(12.0, (drain.last() as Reading.Live).value, 1e-9)
     }
 
+    /**
+     * The average on a climb (KE-233) counts from the foot, also where its field starts higher up,
+     * as in the climb drawer: the pin saw the foot. Between two climbs the last one's stays.
+     */
+    @Test
+    fun aClimbsAverageCountsFromItsFootBeforeItsFieldIsThere() = runTest {
+        val hub = hub()
+        hub.pin(setOf(ValueIds.DOPPIO_CLIMB_AVG_SPEED))
+        link.nav.value = ROUTE
+        link.ride.value = RidePhase.RECORDING
+        runCurrent()
+        fun ride(metres: Double, seconds: Int, onClimb: Double?) {
+            val foot = point(DerivedSdkIds.FIELD_DISTANCE_FROM_BOTTOM to (onClimb ?: 0.0))
+            link.send(
+                DerivedSdkIds.TYPE_CLIMB,
+                if (onClimb == null) StreamSample.NotAvailable else foot,
+            )
+            send(ValueIds.ELAPSED_TIME, seconds * 1_000.0)
+            send(ValueIds.DISTANCE, metres)
+        }
+        ride(9_000.0, seconds = 1_200, onClimb = null)
+        assertNull(runtime.climb)
+        ride(10_000.0, seconds = 1_400, onClimb = 0.0)
+        ride(11_000.0, seconds = 1_600, onClimb = 1_000.0)
+
+        val seen = watch(hub, ValueIds.DOPPIO_CLIMB_AVG_SPEED)
+        assertEquals(5.0, (seen.last() as Reading.Live).value, 0.05)
+        ride(14_000.0, seconds = 1_700, onClimb = null)
+        val held = seen.last() as Reading.Held
+        assertEquals(5.0, held.last.value, 0.05)
+        ride(15_000.0, seconds = 1_800, onClimb = 0.0)
+        ride(15_400.0, seconds = 2_000, onClimb = 400.0)
+        assertEquals(2.0, (seen.last() as Reading.Live).value, 0.05)
+
+        link.ride.value = RidePhase.IDLE
+        runCurrent()
+        assertNull(runtime.climb)
+        assertTrue(seen.last() is Reading.NoData)
+    }
+
     @Test
     fun aPinKeepsTheMemoryInputsOpenWithNoReader() = runTest {
         link.ride.value = RidePhase.RECORDING

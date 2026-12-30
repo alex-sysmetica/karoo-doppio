@@ -43,7 +43,7 @@ class CatalogueCompletenessTest {
 
     @Test
     fun theCatalogueHoldsTheOfferedSet() {
-        assertEquals("offered values", 87, offered.size)
+        assertEquals("offered values", 88, offered.size)
         assertEquals("picker groups", 11, groups.size)
         assertEquals("blend categories", 9, categories.size)
         assertEquals("house blends", 48, HouseBlendTableGen.rows.size)
@@ -212,8 +212,8 @@ class CatalogueCompletenessTest {
         val derived = offered.mapNotNull { row ->
             (row.source as? SourceDef.Derived)?.let { row to it.calc }
         }
-        assertEquals(11, derived.size)
-        assertEquals("a calculation is read twice", 11, derived.map { it.second }.toSet().size)
+        assertEquals(12, derived.size)
+        assertEquals("a calculation is read twice", 12, derived.map { it.second }.toSet().size)
         for ((row, calc) in derived) {
             assertNotNull(row.id.value, DerivedTable.of(calc))
             assertTrue("${row.id.value}: the id", row.id.value.startsWith("doppio:"))

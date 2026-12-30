@@ -115,7 +115,7 @@ class WidestTextTest {
 
         val SPEEDS = setOf(
             ValueIds.SPEED, ValueIds.AVERAGE_SPEED, ValueIds.MAX_SPEED, ValueIds.AVERAGE_SPEED_LAP,
-            ValueIds.MAX_SPEED_LAP, ValueIds.AVERAGE_SPEED_LAST_LAP,
+            ValueIds.MAX_SPEED_LAP, ValueIds.AVERAGE_SPEED_LAST_LAP, ValueIds.DOPPIO_CLIMB_AVG_SPEED,
         )
 
         val SHAPES: Map<String, Set<ValueId>> = mapOf(

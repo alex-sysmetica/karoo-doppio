@@ -33,7 +33,7 @@ as the text of its Licences screen.
 
 ## Icon shapes of the Karoo
 
-- 55 of the 88 value icons, those marked `IconOrigin.KAROO` in `IconPaths.kt`,
+- 56 of the 89 value icons, those marked `IconOrigin.KAROO` in `IconPaths.kt`,
   `HeaderIconPaths.kt` and `BaselineIconPaths.kt`, are built on shapes of the Karoo's own ride
   app, so that a Doppio field reads like the fields beside it: its speedometer, power bolt,
   cadence crank, stopwatch, clock, lap arrow and the ground of its ascent icon, some of them cut

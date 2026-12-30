@@ -24,6 +24,10 @@ object FieldNamesDe : FieldNames {
             "battery" to FieldName("AKKU", emptyList()),
             "battery_left" to FieldName("AKKU-RESTZEIT", listOf("AKKUZEIT")),
             "cadence" to FieldName("TRITTFREQUENZ", listOf("TRITTFREQ.", "TRITTFR.")),
+            "climb_avg_speed" to FieldName(
+                "Ø-GESCHW. ANSTIEG",
+                listOf("TEMPO ANSTIEG", "TEMPO ANST."),
+            ),
             "climb_height" to FieldName("ANSTIEGSHÖHE", listOf("ANSTIEG")),
             "climb_number" to FieldName("ANSTIEG NR.", listOf("ANST. NR.")),
             "descent_remaining" to FieldName("ÜBRIGE TIEFENMETER", listOf("REST-TM")),

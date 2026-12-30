@@ -20,7 +20,7 @@ enum class IconFamily(val title: String, val icons: List<IconId>) {
         listOf(
             IconIds.SPEED, IconIds.AC_AVG_TIPS_SPEED, IconIds.SP_TR_MAX_SPEED,
             IconIds.LS_BADGE_SPEED, IconIds.LS_BADGE_AVG_SPEED, IconIds.LS_BADGE_MAX_SPEED,
-            IconIds.LS_PAST_CHECK_SPEED,
+            IconIds.LS_PAST_CHECK_SPEED, IconIds.CL_BADGE_AVG_SPEED,
             IconIds.SP_TR_MIN_SPEED,
         ),
     ),

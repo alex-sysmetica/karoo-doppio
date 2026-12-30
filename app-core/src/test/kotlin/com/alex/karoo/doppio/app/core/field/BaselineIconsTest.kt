@@ -97,7 +97,7 @@ class BaselineIconsTest {
     /** The twins of both legends are of the same drawings; every value's mark has one. */
     @Test
     fun everyMarkedDrawingAFieldCanShowHasATwinInBothLegends() {
-        assertEquals(48, MARKED.size)
+        assertEquals(49, MARKED.size)
         assertEquals(MARKED + ZONES.values, BaselineIconsGen.all.map { it.id })
         val today = IconIds::class.java.declaredFields
             .filter { Modifier.isStatic(it.modifiers) && it.type == String::class.java }
@@ -127,7 +127,7 @@ class BaselineIconsTest {
     @Test
     fun everyKindOfMarkHasOnePlace() {
         val tops = BaselineIconsGen.all.groupingBy { it.ink.top }.eachCount()
-        assertEquals("the bars", 9, tops[-4.75])
+        assertEquals("the bars", 10, tops[-4.75])
         assertEquals("the arrows", 16, tops[-1.629])
         assertEquals("the checks", 9, tops[-2.616])
         assertTrue(BaselineIconsGen.all.all { it.ink.top >= -4.75 && it.ink.bottom <= 40.003 })
@@ -135,6 +135,8 @@ class BaselineIconsTest {
         val distances = badges.filter { "distance" in it.id.value }
         assertEquals(listOf(35.89, 35.89), distances.map { it.ink.bottom })
         assertTrue((badges - distances.toSet()).all { it.ink.bottom == 40.0 })
+        val climb = checkNotNull(BaselineIconsGen.of(IconIds.CL_BADGE_AVG_SPEED))
+        assertEquals("the climb's mountain, as far from the ring", 39.0, climb.ink.bottom, 0.0)
         val zones = ZONES.keys.map { checkNotNull(BaselineIconsGen.zone(it)) }
         assertTrue("the bars of the zones", zones.all { it.ink.bottom == 40.0 })
     }

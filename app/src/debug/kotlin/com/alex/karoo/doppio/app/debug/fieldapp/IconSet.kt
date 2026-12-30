@@ -106,11 +106,11 @@ class MarkGroup(
  * - Baseline: the bar, the arrows and the checks each hang from one line; the lap badges, the
  *   targets and the number sign stand on one; every mark but the bar ends on one line right of
  *   the box. The badge of the lap distances stands higher, level with the route: a line of its
- *   own. A zone's bars stand and end as the badges do.
+ *   own. A zone's bars stand and end as the badges do. The climb's mountain stands 1 higher.
  * - Header: the arrows, the lap average's bar and the checks hang from one line, the average's bar
  *   from another; the badges, the targets and the number sign stand on one; all marks of an icon
  *   start on one line, its legend's column. The arrows of the two sun times hang a little higher.
- *   A zone's bars stand on the foot of the heart.
+ *   A zone's bars stand on the foot of the heart. The climb's mountain stands 1 higher than a badge.
  */
 object LegendMarks {
     /** How far apart, in units, two edges may be and still be on one line. */
@@ -131,6 +131,7 @@ object LegendMarks {
             name.startsWith("ls_past_check_") || name.startsWith("ls_last_") ->
                 listOf(MarkKind.CHECK, MarkKind.BADGE)
             name.startsWith("ls_badge_avg_") -> listOf(MarkKind.BAR, MarkKind.BADGE)
+            icon == IconIds.CL_BADGE_AVG_SPEED -> listOf(MarkKind.BAR, MarkKind.CLIMB)
             name.startsWith("ls_badge_max_") || name.startsWith("ls_top_max_") ->
                 listOf(MarkKind.UP, MarkKind.BADGE)
             name.startsWith("ls_badge_min_") -> listOf(MarkKind.DOWN, MarkKind.BADGE)
@@ -226,6 +227,11 @@ object LegendMarks {
             } else {
                 mapOf(UnitEdge.BOTTOM to BASELINE_BOTTOM, UnitEdge.RIGHT to BASELINE_RIGHT)
             }
+            MarkKind.CLIMB -> if (header) {
+                mapOf(UnitEdge.BOTTOM to HEADER_CLIMB)
+            } else {
+                mapOf(UnitEdge.BOTTOM to BASELINE_CLIMB, UnitEdge.RIGHT to BASELINE_RIGHT)
+            }
         }
     }
 
@@ -238,12 +244,17 @@ object LegendMarks {
 
     private fun name(set: IconSet, icon: IconId, kind: MarkKind, alone: Boolean): String =
         when (kind) {
-            MarkKind.BAR -> if (alone) "Average" else "Lap average"
+            MarkKind.BAR -> when {
+                alone -> "Average"
+                icon == IconIds.CL_BADGE_AVG_SPEED -> "Climb average"
+                else -> "Lap average"
+            }
             MarkKind.UP -> if (icon.value.startsWith(TO_SUNRISE)) "To sunrise" else "Max"
             MarkKind.DOWN -> if (icon.value.startsWith(TO_SUNSET)) "To sunset" else "Min"
             MarkKind.CHECK -> "Last lap"
             MarkKind.BADGE ->
                 if (set == IconSet.BASELINE && icon in DISTANCES) "Lap distance" else "Lap"
+            MarkKind.CLIMB -> "Climb"
             MarkKind.TARGET -> "Target"
             MarkKind.NUMBER -> "Lap number"
             MarkKind.ZONE -> "Zone"
@@ -261,8 +272,10 @@ object LegendMarks {
     private const val BASELINE_CHECK = -2.616
     private const val BASELINE_RIGHT = 41.121
     private const val BASELINE_BOTTOM = 40.0
+    private const val BASELINE_CLIMB = 39.0
     private const val HEADER_TOP = 5.112
     private const val HEADER_AVERAGE = 10.738
     private const val HEADER_BOTTOM = 34.892
+    private const val HEADER_CLIMB = 33.892
     private const val HEADER_ZONE = 32.67
 }

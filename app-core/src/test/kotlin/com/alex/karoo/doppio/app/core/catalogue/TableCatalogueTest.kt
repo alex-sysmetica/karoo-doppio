@@ -100,6 +100,7 @@ class TableCatalogueTest {
     fun theTagsOfTheShippedValues() {
         val expected = mapOf(
             GroupIds.SPEED to listOf(
+                ValueIds.DOPPIO_CLIMB_AVG_SPEED,
                 ValueIds.AVERAGE_SPEED_LAP, ValueIds.MAX_SPEED_LAP, ValueIds.AVERAGE_SPEED_LAST_LAP,
             ),
             GroupIds.POWER to listOf(

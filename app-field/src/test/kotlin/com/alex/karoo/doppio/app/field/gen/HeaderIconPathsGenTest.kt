@@ -23,7 +23,7 @@ class HeaderIconPathsGenTest {
 
     @Test
     fun everyHeaderDrawingHasOnePathAndNoOtherIdHasOne() {
-        assertEquals(50, HeaderIconsGen.all.size)
+        assertEquals(51, HeaderIconsGen.all.size)
         for (icon in HeaderIconsGen.all) {
             val path = checkNotNull(HeaderIconPathsGen.of(icon.id)) { icon.id.value }
             assertTrue(icon.id.value, flat.matches(path.d))

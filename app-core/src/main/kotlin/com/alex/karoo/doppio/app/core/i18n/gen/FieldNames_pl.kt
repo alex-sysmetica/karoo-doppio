@@ -24,6 +24,10 @@ object FieldNamesPl : FieldNames {
             "battery" to FieldName("BATERIA", emptyList()),
             "battery_left" to FieldName("CZAS BATERII", listOf("ZAPAS")),
             "cadence" to FieldName("KADENCJA", emptyList()),
+            "climb_avg_speed" to FieldName(
+                "ŚR. PRĘDK. PODJAZDU",
+                listOf("PRĘDK. PODJ.", "V PODJ."),
+            ),
             "climb_height" to FieldName(
                 "WYSOKOŚĆ PODJAZDU",
                 listOf(

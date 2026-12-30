@@ -801,7 +801,7 @@ class ValueHub(
             }
             var inputs = DerivedInputs(
                 samples.toMap(), nav, phase, memory.ride.value, nowMs, sinceBoot(), firstLeft(),
-                leftPoi,
+                leftPoi, memory.climb,
             )
             if (wayLeft != null) {
                 leftPoi = calc.leftPoiM(inputs)
@@ -813,6 +813,11 @@ class ValueHub(
                 if (kept != inputs.memory) {
                     memory.setRide(kept)
                     inputs = inputs.copy(memory = kept)
+                }
+                val climb = calc.climb(inputs)
+                if (climb != inputs.climb) {
+                    memory.setClimb(climb)
+                    inputs = inputs.copy(climb = climb)
                 }
             }
             prev = next(inputs, nowMs)

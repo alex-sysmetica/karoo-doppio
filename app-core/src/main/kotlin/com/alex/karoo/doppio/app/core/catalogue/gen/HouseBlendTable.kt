@@ -233,11 +233,11 @@ object HouseBlendTableGen : HouseBlendTable {
         ),
         HouseBlend(
             category = GroupIds.CLIMB,
-            main = ValueIds.PRESSURE_ELEVATION_CORRECTION,
-            second = ValueIds.ELEVATION_GAIN,
-            line = StringIds.DESC_WHERE_AND_CLIMBED,
-            mainSample = Sample.Text("812"),
-            secondSample = Sample.Text("640"),
+            main = ValueIds.SPEED,
+            second = ValueIds.DOPPIO_CLIMB_AVG_SPEED,
+            line = StringIds.DESC_NOW_VS_CLIMB,
+            mainSample = Sample.Text("12.4"),
+            secondSample = Sample.Text("11.8"),
         ),
         HouseBlend(
             category = GroupIds.TRIP,

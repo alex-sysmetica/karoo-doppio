@@ -92,7 +92,7 @@ class MarkPlacementTest {
             IconIds.SPEED to ids(
                 "ac_avg_tips_speed", "ls_badge_speed", "ls_badge_avg_speed",
                 "ls_badge_max_speed", "ls_past_check_speed", "sp_tr_max_speed",
-                "sp_tr_min_speed",
+                "sp_tr_min_speed", "cl_badge_avg_speed",
             ),
             IconIds.BOLT to ids(
                 "ac_avg_tips_bolt", "ls_badge_bolt", "ls_badge_avg_bolt", "ls_badge_max_bolt",

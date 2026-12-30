@@ -10,12 +10,15 @@ import com.alex.karoo.doppio.app.core.values.StreamSample
 /**
  * One value Doppio works out. [inputs] are the streams it needs; the caller opens and collects
  * them and calls [compute]. A calculation never subscribes itself. [compute], [isGap], [isLate],
- * [goOn], [isOver], [memory] and [leftPoiM] are pure.
+ * [goOn], [isOver], [memory], [climb] and [leftPoiM] are pure.
  */
 interface DerivedCalc {
     val inputs: List<SourceDef.Stream>
 
-    /** True on the calculations that keep ride memory. */
+    /**
+     * True on the calculations that keep something of the ride: [memory] or [climb]. Their inputs
+     * stay open on every page.
+     */
     val keepsMemory: Boolean get() = false
 
     fun compute(i: DerivedInputs): Reading
@@ -54,6 +57,9 @@ interface DerivedCalc {
     /** The ride memory the calculation wants stored. */
     fun memory(i: DerivedInputs): RideMemory? = i.memory
 
+    /** Where the climb began, as the calculation wants it stored (KE-233). */
+    fun climb(i: DerivedInputs): ClimbStart? = i.climb
+
     /**
      * The POI the rider has left by now, for [DerivedInputs.leftPoiM]. Every calculation with a
      * [wayLeft] answers alike: the caller hands the last answer to the next one that is opened.
@@ -64,13 +70,15 @@ interface DerivedCalc {
 /**
  * The SDK ids of the inputs that no catalogue row carries, each copied from the vendored
  * `DataType.kt` with its line: `DataType.Field.ON_ROUTE`, `DataType.Field.NAVIGATION_STATE`,
- * `DataType.Type.CLIMB` and `DataType.Field.ELEVATION_FROM_BOTTOM`.
+ * `DataType.Type.CLIMB`, `DataType.Field.ELEVATION_FROM_BOTTOM` and
+ * `DataType.Field.DISTANCE_FROM_BOTTOM`.
  */
 object DerivedSdkIds {
     const val FIELD_ON_ROUTE = "FIELD_ON_ROUTE_ID" // DataType.kt:1331
     const val FIELD_NAVIGATION_STATE = "FIELD_NAVIGATION_STATE_ID" // DataType.kt:1341
     const val TYPE_CLIMB = "TYPE_CLIMB_ID" // DataType.kt:772
     const val FIELD_ELEVATION_FROM_BOTTOM = "FIELD_ELEVATION_FROM_BOTTOM_ID" // DataType.kt:1367
+    const val FIELD_DISTANCE_FROM_BOTTOM = "FIELD_DISTANCE_FROM_BOTTOM_ID" // DataType.kt:1365
 }
 
 /**
@@ -79,7 +87,8 @@ object DerivedSdkIds {
  * [sinceBoot] is `null` when the device does not say which start it is in. [firstLeft] is the
  * number of [DerivedCalc.wayLeft] that the Karoo gave when it had worked out the way back the rider
  * is on, `null` when nobody saw it. [leftPoiM] is what [DerivedCalc.leftPoiM] said last: the POI
- * the rider has left, in m along the route.
+ * the rider has left, in m along the route. [climb]: where the climb the rider is on, or was on
+ * last, began.
  */
 data class DerivedInputs(
     val samples: Map<String, StreamSample>,
@@ -90,7 +99,14 @@ data class DerivedInputs(
     val sinceBoot: BootTime?,
     val firstLeft: Double? = null,
     val leftPoiM: Double? = null,
+    val climb: ClimbStart? = null,
 )
+
+/**
+ * Where Doppio saw the rider on a climb first: the distance of the ride, in m, and its moving time,
+ * in ms. An average over the climb counts from here (KE-233).
+ */
+data class ClimbStart(val distanceM: Double, val movingMs: Long)
 
 /**
  * A moment on a clock nobody can set: [upMs] since the device started, sleep included. [boot]
@@ -109,6 +125,7 @@ object DerivedIds {
     val CLIMB_HEIGHT = DerivedId("climb_height")
     val TIME_TO_TOP = DerivedId("time_to_top")
     val ETA_AT_TOP = DerivedId("eta_at_top")
+    val CLIMB_AVG_SPEED = DerivedId("climb_avg_speed")
     val ASCENT_TO_POI = DerivedId("ascent_to_poi")
     val DESCENT_TO_POI = DerivedId("descent_to_poi")
 }
@@ -126,6 +143,7 @@ object DerivedTable {
         DerivedIds.CLIMB_HEIGHT -> ClimbCalcs.CLIMB_HEIGHT
         DerivedIds.TIME_TO_TOP -> ClimbCalcs.TIME_TO_TOP
         DerivedIds.ETA_AT_TOP -> ClimbCalcs.ETA_AT_TOP
+        DerivedIds.CLIMB_AVG_SPEED -> ClimbSpeed
         DerivedIds.ASCENT_TO_POI -> PoiCalcs.ASCENT_TO_POI
         DerivedIds.DESCENT_TO_POI -> PoiCalcs.DESCENT_TO_POI
         else -> throw IllegalArgumentException("DerivedTable: unknown id ${id.value}")

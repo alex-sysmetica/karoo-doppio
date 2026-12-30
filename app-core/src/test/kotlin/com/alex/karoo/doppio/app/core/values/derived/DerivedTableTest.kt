@@ -16,9 +16,9 @@ class DerivedTableTest {
         }
 
     @Test
-    fun theTableHoldsElevenIds() {
-        assertEquals(11, ids.size)
-        assertEquals(11, ids.toSet().size)
+    fun theTableHoldsTwelveIds() {
+        assertEquals(12, ids.size)
+        assertEquals(12, ids.toSet().size)
     }
 
     @Test

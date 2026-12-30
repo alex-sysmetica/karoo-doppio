@@ -81,6 +81,7 @@ object StringsPlMechanic : Strings {
             "clear_this_card" to "Wyczyść tę kartę",
             "clear_this_field" to "Wyczyść to pole",
             "climb" to "Podjazd",
+            "climb_avg_speed" to "Śr. prędkość podjazdu",
             "climb_height" to "Wysokość podjazdu",
             "climb_number" to "Nr podjazdu",
             "collapse" to "Zwiń",
@@ -138,6 +139,7 @@ object StringsPlMechanic : Strings {
             "desc_next_stop_far_and_long" to "Następny postój: jak daleko i jak długo",
             "desc_now_and_peak" to "Teraz i rekord tej jazdy",
             "desc_now_and_top_speed" to "Teraz i najwyższa prędkość jazdy",
+            "desc_now_vs_climb" to "Teraz na tle całego podjazdu",
             "desc_now_vs_ride" to "Teraz na tle całej jazdy",
             "desc_on_target" to "Teraz i cel z treningu",
             "desc_out_and_stopped" to "Ile czasu od startu i\u00A0ile na postoju",
@@ -156,7 +158,6 @@ object StringsPlMechanic : Strings {
             "desc_to_ride_and_when" to "Ile jeszcze i kiedy dojedziesz",
             "desc_to_stop_or_finish_and_done" to "Ile do postoju lub mety i\u00A0ile " +
                 "już przejechane",
-            "desc_where_and_climbed" to "Jak wysoko i ile już pod górę",
             "desc_workout_rep" to "Czas do końca i\u00A0numer interwału",
             "descent_remaining" to "Pozostały zjazd",
             "descent_to_poi" to "Zjazd do POI",

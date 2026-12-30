@@ -654,6 +654,12 @@ object StringsJa : Strings {
             "zone_tint" to "ゾーンの色味",
             "zones" to "ゾーン",
             "zones_new_desc" to "ゾーンが新しい姿に。お好みをどうぞ。",
+            "custom_new_heading" to "ひとつだけ主役に",
+            "custom_new_body" to "スタイルは全フィールド共通。これからは、好きなフィールドだけ個別スタイルにできます。",
+            "custom_new_note" to "フィールドを開いて「スタイル」へ。個別スタイルはこのタグが目印です。",
+            "zone_bar_new_heading" to "今、ゾーンのどこ？",
+            "zone_bar_new_body" to "今より下のゾーンは満タン。今のゾーンは走るほど満ちていきます。",
+            "zone_bar_new_note" to "どの設定も、あとから「ホーム\u00A0› スタイル」で変更できます。",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

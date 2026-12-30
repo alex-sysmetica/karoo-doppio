@@ -30,7 +30,7 @@ class MarkTextView(context: Context) : ElementView<MarkText>(context) {
         text.set(deps.fonts, TextStyle.BODY, deps.palette.text)
         tag.bind(
             e.takeIf { it.look == MarkLook.TAG }
-                ?.let { Tag(it.mark, it.lines.single(), TagAt.BELOW) },
+                ?.let { Tag(it.mark, it.lines.single(), TagAt.BELOW, it.colour) },
             deps,
         )
         invalidate()

@@ -720,6 +720,16 @@ object StringsFr : Strings {
             "zone_tint" to "Teinte des zones",
             "zones" to "Zones",
             "zones_new_desc" to "Nouveau look des zones. Choisis le tien.",
+            "custom_new_heading" to "Fais ressortir un champ",
+            "custom_new_body" to "Tous tes champs ont le même style. Maintenant, chacun peut " +
+                "avoir le sien.",
+            "custom_new_note" to "Ouvre un champ, puis Style. La pastille signale les champs au " +
+                "style perso.",
+            "zone_bar_new_heading" to "Où es-tu dans ta zone\u00A0?",
+            "zone_bar_new_body" to "Les zones précédentes sont pleines, et la tienne se remplit " +
+                "au fil de l’effort.",
+            "zone_bar_new_note" to "Tu pourras tout modifier plus tard dans " +
+                "Accueil\u00A0›\u00A0Style.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

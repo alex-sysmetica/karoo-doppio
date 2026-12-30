@@ -20,6 +20,7 @@ import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.SpecialConfig
+import com.alex.karoo.doppio.app.core.model.SpecialId
 import com.alex.karoo.doppio.app.core.model.SpecialIds
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.StringId
@@ -145,11 +146,15 @@ object Samples {
     /**
      * The specialty field Heart rate as an example of the settings of a zone bar, whatever the
      * rider's fields are (KE-206): in the style the page is about ([BuildCtx.style]) with [patch]
-     * over it. It can show all of them, the average's bar too, but Over 1000 W, which is of Power.
+     * over it. It can show all of them, the average's bar too, but Over 1000 W, which is of Power:
+     * the page about the bar shows them on that [kind] (KE-214).
      */
-    fun zoneField(ctx: BuildCtx, patch: StylePatch? = null): FieldShot = special(
-        ctx, SpecialSlot(1), Specialty.fresh(SpecialIds.HEART_RATE),
-        style = ctx.style.withOwn(patch),
+    fun zoneField(
+        ctx: BuildCtx,
+        patch: StylePatch? = null,
+        kind: SpecialId = SpecialIds.HEART_RATE,
+    ): FieldShot = special(
+        ctx, SpecialSlot(1), Specialty.fresh(kind), style = ctx.style.withOwn(patch),
     )
 
     /**
@@ -182,10 +187,14 @@ object Samples {
         ctx.style,
     )
 
-    /** A Blend's field of [config] with its samples, whatever the rider's fields are (KE-214). */
-    fun ofPair(ctx: BuildCtx, config: FieldConfig): FieldShot {
-        val content = FieldAssembler.sample(Slot(1), config, assemble(ctx), ctx.style.zoneLook)
-        return shot(ctx, content, ctx.style)
+    /**
+     * A Blend's field of [config] with its samples, whatever the rider's fields are (KE-214): in
+     * the style the page is about, or with a style of its [own] over it.
+     */
+    fun ofPair(ctx: BuildCtx, config: FieldConfig, own: StylePatch? = null): FieldShot {
+        val style = ctx.style.withOwn(own)
+        val content = FieldAssembler.sample(Slot(1), config, assemble(ctx), style.zoneLook)
+        return shot(ctx, content, style)
     }
 
     /**
@@ -223,6 +232,10 @@ object Samples {
         FieldAssembler.style(ctx.style, ctx.ui.app),
         palette(ctx),
     )
+
+    /** The zone bar [still] on a ride through its zones; `null` where nothing moves ([ride]). */
+    fun rideOf(ctx: BuildCtx, still: BarShot): BarLoop? =
+        if (ctx.env.animate) BarLoop(still, ZoneRides.of(still.kind), RIDE_FRAME_MS) else null
 
     /**
      * The empty cup in [style]: the page's palette, the words Empty cup, or for a place of the

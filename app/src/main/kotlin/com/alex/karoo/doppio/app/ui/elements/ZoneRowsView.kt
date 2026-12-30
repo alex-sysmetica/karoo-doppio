@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.ui.elements
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
+import com.alex.karoo.doppio.app.core.field.BarShot
 import com.alex.karoo.doppio.app.core.field.Shot
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.field.view.CardLook
@@ -17,6 +18,7 @@ import kotlin.math.ceil
  * The view of [ZoneRows]: per row its label, then its zone chips, [ZoneRows.sizePx] high, each
  * drawn bare by the field module's own view, [ZoneRowSpec.perLine] to a line, or its bars under
  * each other (KE-206). Both are as wide as their plans; the rows stack as the screen sized them.
+ * With a [ZoneRowSpec.loop] the first bar rides through the zones (KE-214).
  *
  * The registry makes the view with the field deps; no layout file inflates it.
  */
@@ -26,7 +28,12 @@ class ZoneRowsView(context: Context, private val fieldDeps: FieldDeps) :
     private val label = TextPen()
     private val slots = ArrayList<PreviewSlot>()
     private val places = ArrayList<Place>()
+    private val clock = LoopClock<BarShot>(this, fieldDeps.previews) { step() }
     private var rows: ZoneRows? = null
+
+    /** The frame of the ride it was last asked to show. */
+    private var frame: BarShot? = null
+    private var bone = 0
     private var labelTops = FloatArray(0)
 
     init {
@@ -70,12 +77,28 @@ class ZoneRowsView(context: Context, private val fieldDeps: FieldDeps) :
             val lines = ceil(row.chips.size / perLine.toDouble())
             top += CHIPS_DOWN + lines * (chipH + GAP) + GAP
         }
-        shots.forEachIndexed { i, shot -> show(i, shot, deps.palette.fill) }
+        bone = deps.palette.fill
+        clock.bind(e.rows.firstOrNull()?.loop)
+        frame = clock.now
+        shots.forEachIndexed { i, shot -> show(i, frame?.takeIf { i == 0 } ?: shot) }
         invalidate()
     }
 
+    /** The next frame of the ride. One that was asked for already keeps its place. */
+    private fun step() {
+        val now = clock.now
+        if (now == null || now == frame) return
+        frame = now
+        show(0, now)
+    }
+
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        clock.seen(isVisible)
+    }
+
     /** A chip or a bar has no card, so no skeleton: [bone] is only passed on. */
-    private fun show(i: Int, shot: Shot, bone: Int) {
+    private fun show(i: Int, shot: Shot) {
         slots[i].show(shot, CardLook.BARE, 1f, bone = bone)
     }
 
@@ -84,7 +107,12 @@ class ZoneRowsView(context: Context, private val fieldDeps: FieldDeps) :
         val slot = slots.getOrNull(i) ?: return
         val place = places.getOrNull(i) ?: return
         val w = slot.shownW.toFloat()
-        slot.host.layoutParams = childParams(w, slot.shownH.toFloat())
+        val params = childParams(w, slot.shownH.toFloat())
+        // A frame of a ride is as large as the one before: no new layout for it.
+        val now = slot.host.layoutParams
+        if (now == null || now.width != params.width || now.height != params.height) {
+            slot.host.layoutParams = params
+        }
         slot.host.translationX = place.column * (w + GAP)
         slot.host.translationY = place.top
     }

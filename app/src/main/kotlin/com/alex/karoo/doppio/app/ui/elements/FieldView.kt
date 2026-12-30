@@ -33,7 +33,7 @@ import com.alex.karoo.doppio.app.field.view.FieldView as FieldHost
 @SuppressLint("ViewConstructor")
 class FieldView(context: Context, fieldDeps: FieldDeps) : ElementView<Field>(context) {
     private val slot = PreviewSlot(fieldDeps, context) { invalidate() }
-    private val clock = LoopClock(this, fieldDeps.previews) { step() }
+    private val clock = LoopClock<FieldShot>(this, fieldDeps.previews) { step() }
     private var bone = 0
     private val shadow = CardShadow(FieldTokensGen.page.cornerRadius.toFloat())
     private var field: Field? = null

@@ -7,6 +7,7 @@ import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
 import com.alex.karoo.doppio.app.core.field.PreviewCell
+import com.alex.karoo.doppio.app.core.field.Shot
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.values.RideStep
@@ -74,18 +75,39 @@ data class FieldStage(
  * and from the first again. The steps are so small that its bar flows ([ZoneRides]). A frame is
  * made when it is asked for: a page keeps none.
  */
-data class FieldLoop(val still: FieldShot, val steps: List<RideStep>, val frameMs: Int) {
+data class FieldLoop(
+    val still: FieldShot,
+    override val steps: List<RideStep>,
+    override val frameMs: Int,
+) : RideLoop<FieldShot> {
     init {
         require(steps.isNotEmpty() && frameMs > 0) { "FieldLoop: nothing to show" }
         require(still.content is FieldContent.Values) { "FieldLoop: a field of one value" }
     }
 
-    /** The field at step [i]. */
-    fun frame(i: Int): FieldShot =
+    override fun frame(i: Int): FieldShot =
         still.copy(content = ZoneRides.at(still.content as FieldContent.Values, steps[i]))
 
     /** The same ride in the cell [key]. */
     fun at(key: String): FieldLoop = copy(still = still.copy(cellKey = key))
+}
+
+/** The zone bar [still] alone on the same ride: the example of the page about the bar (KE-214). */
+data class BarLoop(
+    val still: BarShot,
+    override val steps: List<RideStep>,
+    override val frameMs: Int,
+) : RideLoop<BarShot> {
+    override fun frame(i: Int): BarShot = ZoneRides.at(still, steps[i])
+}
+
+/** What changes as on a ride: at each of [steps] in turn, for [frameMs], and round again. */
+interface RideLoop<out S : Shot> {
+    val steps: List<RideStep>
+    val frameMs: Int
+
+    /** The picture at step [i]. */
+    fun frame(i: Int): S
 }
 
 /**
@@ -241,7 +263,7 @@ data class ZoneRows(
 /**
  * One row of zone examples: its label, the zone kind and the number of zones, then the chips 1 to
  * [of], [perLine] to a line, or while a field shows its zone as a bar [bars] under each
- * other, each with the rider in another zone (KE-206).
+ * other, each with the rider in another zone (KE-206). [loop]: the first bar on a ride.
  */
 data class ZoneRowSpec(
     val label: String,
@@ -250,6 +272,7 @@ data class ZoneRowSpec(
     val perLine: Int,
     val chips: List<ChipShot>,
     val bars: List<BarShot> = emptyList(),
+    val loop: BarLoop? = null,
 )
 
 /**

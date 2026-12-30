@@ -508,6 +508,7 @@ object RecordPlan {
                 ScreenId.NIGHT_SET, ScreenId.HOME_RIDER, ScreenId.UPDATE_NEW, ScreenId.SWITCH_NEW,
                 ScreenId.SPECIALS_NEW, ScreenId.HEART_RATE_NEW, ScreenId.POWER_NEW,
                 ScreenId.TRIO_NEW, ScreenId.VOICE_NEW, ScreenId.LANG_NEW, ScreenId.ZONES_NEW,
+                ScreenId.CUSTOM_NEW, ScreenId.ZONE_BAR_NEW,
             ),
         ),
         // Through with the pages after the update: How should Doppio talk? stands alone (KE-214)
@@ -518,12 +519,12 @@ object RecordPlan {
             ),
             only(ScreenId.VOICE_NEW),
         ),
-        // The power of now on the example of Power (KE-214)
+        // The examples of Heart rate and Power in Header, whatever the rider's style is (KE-214)
         State(
-            "power_now",
+            "in_header",
             filled,
-            only(ScreenId.POWER_NEW),
-            view = ViewState(example = "0"),
+            only(ScreenId.HEART_RATE_NEW, ScreenId.POWER_NEW),
+            view = ViewState(example = "1"),
         ),
         State(
             "tap_set",
@@ -742,9 +743,10 @@ object RecordPlan {
             ScreenId.ACCESSIBILITY,
             voiced = times(4, down) + listOf(select, select, down, select, select),
         ),
-        // ● alone through the ten pages after the update, which changes nothing, then Home (KE-214)
+        // ● alone through the pages after the update, which changes nothing, then Home (KE-214)
         Walk(
-            "update_pages", true, "fresh", Route(ScreenId.UPDATE_NEW), times(10, select),
+            "update_pages", true, "fresh", Route(ScreenId.UPDATE_NEW),
+            times(UpdatePages.ALL.size, select),
             ScreenId.HOME,
         ),
         // One page on and back; the first page is the whole stack, so ◀ closes Doppio
@@ -752,11 +754,17 @@ object RecordPlan {
             "update_back", true, "fresh", Route(ScreenId.UPDATE_NEW),
             listOf(select, back, back), null,
         ),
-        // On the power's page: now picked, then 10 seconds, and Skip over the last page to Home
+        // On the power's page: Header picked, then Baseline, and Skip over the last pages to Home
         Walk(
             "update_skip", true, "fresh", Route(ScreenId.SPECIALS_NEW),
-            listOf(select, select, up, up, up, select, down, down, select) + times(4, up) + select,
+            listOf(select, select, up, select, up, select, up, select),
             ScreenId.HOME,
+        ),
+        // Up the long page of the zone bar, under its blur: Zone number picked Off, and on to Trio
+        Walk(
+            "update_zone_bar", true, "fresh", Route(ScreenId.ZONE_BAR_NEW),
+            times(3, up) + listOf(select, down, select) + times(3, down) + select,
+            ScreenId.TRIO_NEW,
         ),
         // From the top row, as the ring starts lower in French and Italian: the second row picked,
         // then the first, which the next page then speaks

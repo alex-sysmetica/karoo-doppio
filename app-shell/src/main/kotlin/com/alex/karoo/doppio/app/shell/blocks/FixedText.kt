@@ -65,17 +65,23 @@ fun Column<BuildCtx>.grownText(id: String, text: String, rect: RectPx): Double {
 
 /**
  * The version's line, `step`, on a page that asks a rider who is set up already after an update:
- * where the dots of a setup page are.
+ * where the dots of a setup page are, and as they are it stays there while the page scrolls.
  */
 fun Column<BuildCtx>.newInEyebrow() {
     val version = if (ctx.updating) UpdatePages.VERSION else ctx.env.versionName
     val text = ctx.t.format(StringIds.VOICE_NEW, version)
-    fixedText("step", EYEBROW, TextStyle.EYEBROW, text, Speak.text(text))
+    val lines = Lines.split(text, TextStyle.EYEBROW, EYEBROW.w, ui.measure)
+    put(
+        Text(
+            ElementId("step"), EYEBROW, fixed = true, style = TextStyle.EYEBROW, lines = lines,
+            spoken = Speak.text(text),
+        ),
+    )
 }
 
-private val EYEBROW = RectPx(
-    Dims.COL_X.toDouble(), 21.0, Dims.COL_W.toDouble(), Heights.text(TextStyle.EYEBROW, 1),
-)
+/** It ends before the Skip pill. */
+private val EYEBROW =
+    RectPx(Dims.COL_X.toDouble(), 21.0, 280.0, Heights.text(TextStyle.EYEBROW, 1))
 
 /**
  * A setup page's line under the heading: 26 high at y 114. The content starts under it at

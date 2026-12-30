@@ -698,6 +698,14 @@ object StringsUk : Strings {
             "zone_tint" to "Тон зон",
             "zones" to "Зони",
             "zones_new_desc" to "Зони мають новий вигляд. Обери свій.",
+            "custom_new_heading" to "Одне поле не як усі",
+            "custom_new_body" to "У всіх твоїх полів спільний стиль. Тепер будь-яке з них може " +
+                "мати свій.",
+            "custom_new_note" to "Відкрий поле, потім «Стиль». Поля зі своїм стилем матимуть " +
+                "таку позначку.",
+            "zone_bar_new_heading" to "Де ти у своїй зоні?",
+            "zone_bar_new_body" to "Зони нижче твоєї вже повні, а твоя заповнюється, поки їдеш.",
+            "zone_bar_new_note" to "Усе це зміниш потім: Головна\u00A0›\u00A0Стиль.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

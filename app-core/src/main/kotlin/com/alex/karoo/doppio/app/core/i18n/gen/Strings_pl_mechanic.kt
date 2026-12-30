@@ -714,6 +714,15 @@ object StringsPlMechanic : Strings {
             "zone_tint" to "Zabarwienie stref",
             "zones" to "Strefy",
             "zones_new_desc" to "Strefy mają nowy wygląd. Wybierz swój.",
+            "custom_new_heading" to "Styl dla jednego pola",
+            "custom_new_body" to "Wszystkie twoje pola mają wspólny styl. Teraz każde może mieć " +
+                "własny.",
+            "custom_new_note" to "Otwórz pole, potem Styl. Pola z własnym stylem poznasz po " +
+                "etykiecie.",
+            "zone_bar_new_heading" to "Nowy pasek stref",
+            "zone_bar_new_body" to "Niższe strefy są pełne. Twoja jest tym pełniejsza, im bliżej " +
+                "następnej.",
+            "zone_bar_new_note" to "To wszystko zmienisz potem: Start\u00A0›\u00A0Styl.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

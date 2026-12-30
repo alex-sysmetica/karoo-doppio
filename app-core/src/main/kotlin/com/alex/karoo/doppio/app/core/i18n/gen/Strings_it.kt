@@ -715,6 +715,15 @@ object StringsIt : Strings {
             "zone_tint" to "Tinta delle zone",
             "zones" to "Zone",
             "zones_new_desc" to "Nuovo look per le zone. Scegli il tuo.",
+            "custom_new_heading" to "Fai spiccare un campo",
+            "custom_new_body" to "I tuoi campi seguono tutti lo stesso stile. Ora ognuno può " +
+                "avere il suo.",
+            "custom_new_note" to "Apri un campo, poi Stile. L’etichetta indica i campi con uno " +
+                "stile proprio.",
+            "zone_bar_new_heading" to "Dove sei nella tua zona?",
+            "zone_bar_new_body" to "Le zone più basse sono già piene, la tua si riempie mentre " +
+                "pedali.",
+            "zone_bar_new_note" to "Dopo puoi cambiare tutto in Home\u00A0›\u00A0Stile.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

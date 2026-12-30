@@ -600,7 +600,7 @@ data class Step(
 /**
  * A mark of the kit with a text after it, or alone (KE-214): a line of a list, the arrows between
  * two things, or a [Tag] on its own. [lines]: split in [TextStyle.BODY]; a tag has one, in
- * [Tag.STYLE], and an arrow none.
+ * [Tag.STYLE], and an arrow none. [colour]: a tag's own, `null` for the accent colour.
  */
 data class MarkText(
     override val id: ElementId,
@@ -609,6 +609,7 @@ data class MarkText(
     val mark: MarkId,
     val look: MarkLook,
     val lines: List<String> = emptyList(),
+    val colour: ColourRef? = null,
     override val spoken: Spoken? = null,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)

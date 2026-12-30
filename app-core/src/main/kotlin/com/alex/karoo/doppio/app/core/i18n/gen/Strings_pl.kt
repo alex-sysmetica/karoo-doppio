@@ -703,6 +703,14 @@ object StringsPl : Strings {
             "zone_tint" to "Zabarwienie stref",
             "zones" to "Strefy",
             "zones_new_desc" to "Strefy mają nowy wygląd. Wybierz swój.",
+            "custom_new_heading" to "Wyróżnij jedno pole",
+            "custom_new_body" to "Wszystkie twoje pola mają wspólny styl. Teraz każde może mieć " +
+                "własny.",
+            "custom_new_note" to "Otwórz pole, potem Styl. Pola z własnym stylem poznasz po " +
+                "etykiecie.",
+            "zone_bar_new_heading" to "Ile do następnej strefy?",
+            "zone_bar_new_body" to "Niższe strefy są pełne, a twoja wypełnia się podczas jazdy.",
+            "zone_bar_new_note" to "To wszystko zmienisz potem: Start\u00A0›\u00A0Styl.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

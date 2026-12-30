@@ -707,6 +707,15 @@ object StringsDe : Strings {
             "zone_tint" to "Zonentönung",
             "zones" to "Zonen",
             "zones_new_desc" to "Zonen im neuen Look. Wähl deinen.",
+            "custom_new_heading" to "Lass ein Feld auffallen",
+            "custom_new_body" to "Alle Felder teilen sich einen Stil. Jetzt kann jedes auch " +
+                "seinen eigenen haben.",
+            "custom_new_note" to "Öffne ein Feld, dann Stil. Felder mit eigenem Stil haben " +
+                "dieses Zeichen.",
+            "zone_bar_new_heading" to "Wie voll ist deine Zone?",
+            "zone_bar_new_body" to "Die Zonen unter deiner sind voll, und deine füllt sich beim " +
+                "Fahren.",
+            "zone_bar_new_note" to "Du kannst alles später ändern: Start\u00A0›\u00A0Stil.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

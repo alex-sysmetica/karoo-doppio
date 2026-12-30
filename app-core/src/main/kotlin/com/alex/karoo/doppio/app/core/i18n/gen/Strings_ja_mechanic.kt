@@ -660,6 +660,12 @@ object StringsJaMechanic : Strings {
             "zone_tint" to "ゾーンの色味",
             "zones" to "ゾーン",
             "zones_new_desc" to "ゾーンの新しい見た目を選べます。",
+            "custom_new_heading" to "個別のスタイル",
+            "custom_new_body" to "スタイルは全フィールド共通。これからは、好きなフィールドだけ個別スタイルにできます。",
+            "custom_new_note" to "フィールドを開いて「スタイル」へ。個別スタイルはこのタグが目印です。",
+            "zone_bar_new_heading" to "ゾーンの新しいバー",
+            "zone_bar_new_body" to "今より下のゾーンは埋まっています。今のゾーンは、次のゾーンに近づくほど埋まります。",
+            "zone_bar_new_note" to "どの設定も、あとから「ホーム\u00A0› スタイル」で変更できます。",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

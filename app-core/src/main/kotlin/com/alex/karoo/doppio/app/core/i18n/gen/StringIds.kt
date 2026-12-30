@@ -93,6 +93,9 @@ object StringIds {
     val CONTRIB_STEP_1 = StringId("contrib_step_1")
     val CONTRIB_STEP_2 = StringId("contrib_step_2")
     val CONTROL_CENTER = StringId("control_center")
+    val CUSTOM_NEW_BODY = StringId("custom_new_body")
+    val CUSTOM_NEW_HEADING = StringId("custom_new_heading")
+    val CUSTOM_NEW_NOTE = StringId("custom_new_note")
     val CUSTOM_STYLE = StringId("custom_style")
     val DELETE = StringId("delete")
     val DELETE_FIELD = StringId("delete_field")
@@ -633,6 +636,9 @@ object StringIds {
     val YOUR_OWN = StringId("your_own")
     val ZONE_BAR_COLOUR = StringId("zone_bar_colour")
     val ZONE_BAR_EACH = StringId("zone_bar_each")
+    val ZONE_BAR_NEW_BODY = StringId("zone_bar_new_body")
+    val ZONE_BAR_NEW_HEADING = StringId("zone_bar_new_heading")
+    val ZONE_BAR_NEW_NOTE = StringId("zone_bar_new_note")
     val ZONE_BAR_YOURS = StringId("zone_bar_yours")
     val ZONES_NEW_DESC = StringId("zones_new_desc")
     val ZONE_COLOURS = StringId("zone_colours")
@@ -734,6 +740,9 @@ object StringIds {
         CONTRIB_STEP_1,
         CONTRIB_STEP_2,
         CONTROL_CENTER,
+        CUSTOM_NEW_BODY,
+        CUSTOM_NEW_HEADING,
+        CUSTOM_NEW_NOTE,
         CUSTOM_STYLE,
         DELETE,
         DELETE_FIELD,
@@ -1201,6 +1210,9 @@ object StringIds {
         YOUR_OWN,
         ZONE_BAR_COLOUR,
         ZONE_BAR_EACH,
+        ZONE_BAR_NEW_BODY,
+        ZONE_BAR_NEW_HEADING,
+        ZONE_BAR_NEW_NOTE,
         ZONE_BAR_YOURS,
         ZONES_NEW_DESC,
         ZONE_COLOURS,

@@ -714,6 +714,15 @@ object StringsEn : Strings {
             "zone_tint" to "Zone tint",
             "zones" to "Zones",
             "zones_new_desc" to "Zones have a new look. Pick yours.",
+            "custom_new_heading" to "Let one field stand out",
+            "custom_new_body" to "All your fields share one style. Now any of them can have its " +
+                "own.",
+            "custom_new_note" to "Open a field, then Style. The tag shows which fields have " +
+                "their own.",
+            "zone_bar_new_heading" to "How far into your zone?",
+            "zone_bar_new_body" to "The zones below yours are full, and yours fills up as you " +
+                "ride.",
+            "zone_bar_new_note" to "You can change all of it later in Home\u00A0›\u00A0Style.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

@@ -10,6 +10,8 @@ import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.core.i18n.gen.PluralIds
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.core.model.SpecialId
+import com.alex.karoo.doppio.app.core.model.SpecialIds
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.values.StyleReach
@@ -95,6 +97,21 @@ internal fun zoneSettings(
     }
 }
 
+/**
+ * What there is to set about the zone bar itself, for the page about it after an update (KE-214):
+ * Average bar, Main value in zone colour, Zone number, Bar colour and Over 1000 W, as on Style and
+ * under the same conditions. Every option shows the field Power, which has all of them.
+ */
+internal fun zoneBarSettings(col: Column<BuildCtx>, ctx: BuildCtx) {
+    val style = ctx.style
+    val power = zoneField(ctx, SpecialIds.POWER)
+    averageBar(col, ctx, style, power)
+    zoneMain(col, ctx, style, power)
+    zoneNumber(col, ctx, style, power)
+    if (style.zoneColours != ZoneColours.ONE) barColour(col, ctx, style, power)
+    if (style.layout == Layout.BASELINE) over1000(col, ctx, style, power)
+}
+
 /** Zone look: a zone as a bar with a part per zone, as its number, or with its tenth. */
 private fun zoneLook(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings) = styleChoice(
     col, ctx, "zl", StringIds.ZONE_LOOK, StringIds.STYLE_ZONE_LOOK_HELP,
@@ -105,13 +122,19 @@ private fun zoneLook(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings)
 ) { s, v -> s.copy(zoneLook = v) }
 
 /** Zone number, in every bar: On first, the default. */
-private fun zoneNumber(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings) = styleChoice(
+private fun zoneNumber(
+    col: Column<BuildCtx>,
+    ctx: BuildCtx,
+    style: StyleSettings,
+    // A Blend with a zone, or while that is a text a field that is a bar all the same.
+    example: ((StylePatch) -> FieldShot)? =
+        if (style.zoneLook == ZoneLook.BAR) null else zoneField(ctx),
+) = styleChoice(
     col, ctx, "zn", StringIds.ZONE_NUMBER, StringIds.STYLE_ZONE_NUMBER_HELP,
     listOf(true to StringIds.ON, false to StringIds.OFF),
     style.zoneNumber,
     { StylePatch(zoneNumber = it) },
-    // A Blend with a zone, or while that is a text a field that is a bar all the same.
-    example = if (style.zoneLook == ZoneLook.BAR) null else zoneField(ctx),
+    example = example,
     on = { it.zones.isNotEmpty() },
 ) { s, v -> s.copy(zoneNumber = v) }
 
@@ -141,12 +164,17 @@ private fun numberColour(
  * rider picks one it follows Zone colours ([StyleSettings.barInOneColour]); a press on the one that
  * is drawn is no pick.
  */
-private fun barColour(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings) = styleChoice(
+private fun barColour(
+    col: Column<BuildCtx>,
+    ctx: BuildCtx,
+    style: StyleSettings,
+    example: (StylePatch) -> FieldShot = zoneField(ctx),
+) = styleChoice(
     col, ctx, "bc", StringIds.ZONE_BAR_COLOUR, StringIds.STYLE_ZONE_BAR_COLOUR_HELP,
     listOf(false to StringIds.ZONE_BAR_EACH, true to StringIds.ZONE_BAR_YOURS),
     style.barInOneColour,
     { StylePatch(barOneColour = it) },
-    example = zoneField(ctx),
+    example = example,
     on = { it.zones.isNotEmpty() },
     state = Samples::inALastZone,
 ) { s, v -> if (v == s.barInOneColour) s else s.copy(barOneColour = v) }
@@ -155,12 +183,17 @@ private fun barColour(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings
  * Average bar, under the zones of Heart rate and Power: no Blend has a bar and an average. Off
  * first, the default.
  */
-private fun averageBar(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings) = styleChoice(
+private fun averageBar(
+    col: Column<BuildCtx>,
+    ctx: BuildCtx,
+    style: StyleSettings,
+    example: (StylePatch) -> FieldShot = zoneField(ctx),
+) = styleChoice(
     col, ctx, "ab", StringIds.AVERAGE_BAR, StringIds.STYLE_AVERAGE_BAR_HELP,
     listOf(false to StringIds.OFF, true to StringIds.ON),
     style.averageBar,
     { StylePatch(averageBar = it) },
-    example = zoneField(ctx),
+    example = example,
     on = { it.bar },
 ) { s, v -> s.copy(averageBar = v) }
 
@@ -169,11 +202,17 @@ private fun averageBar(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSetting
  * length in a field of half width, Often keeps the room of a fourth digit. The options show the
  * rider's own field, which is of that width.
  */
-private fun over1000(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings) = styleChoice(
+private fun over1000(
+    col: Column<BuildCtx>,
+    ctx: BuildCtx,
+    style: StyleSettings,
+    example: ((StylePatch) -> FieldShot)? = null,
+) = styleChoice(
     col, ctx, "ow", StringIds.OVER_1000, StringIds.STYLE_OVER_1000_HELP,
     listOf(false to StringIds.RARELY, true to StringIds.OFTEN),
     style.over1000,
     { StylePatch(over1000 = it) },
+    example = example,
     on = { it.bar },
 ) { s, v -> s.copy(over1000 = v) }
 
@@ -181,19 +220,55 @@ private fun over1000(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings)
  * Main value in zone colour (KE-228), of every field with a zone. Off first, the default. Shown in
  * one of the last zones, where the colours are at their strongest.
  */
-private fun zoneMain(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings) = styleChoice(
+private fun zoneMain(
+    col: Column<BuildCtx>,
+    ctx: BuildCtx,
+    style: StyleSettings,
+    example: (StylePatch) -> FieldShot = zoneField(ctx),
+) = styleChoice(
     col, ctx, "zm", StringIds.ZONE_MAIN, StringIds.STYLE_ZONE_MAIN_HELP,
     listOf(false to StringIds.OFF, true to StringIds.ON),
     style.zoneMain,
     { StylePatch(zoneMain = it) },
-    example = zoneField(ctx),
+    example = example,
     on = { it.zones.isNotEmpty() },
     state = Samples::inALastZone,
 ) { s, v -> s.copy(zoneMain = v) }
 
 /** The example of an option on a field with a bar and an average ([Samples.zoneField]). */
-private fun zoneField(ctx: BuildCtx): (StylePatch) -> FieldShot =
-    { Samples.zoneField(ctx, it) }
+private fun zoneField(
+    ctx: BuildCtx,
+    kind: SpecialId = SpecialIds.HEART_RATE,
+): (StylePatch) -> FieldShot = { Samples.zoneField(ctx, it, kind) }
+
+/**
+ * The bar of the seven power zones as large as the page is wide, on a ride through them all while
+ * examples may move, under its label: what the page about the bar is about (KE-214).
+ */
+internal fun largeZoneBar(col: Column<BuildCtx>, ctx: BuildCtx, gapAfter: Int) {
+    val (kind, of) = ZONE_ROWS.last()
+    val bar = Samples.bar(ctx, kind, SHARED_BARS.last(), of, Dims.COL_W, LARGE_BAR_H)
+    val row = barRow(ctx, zoneLabel(ctx, kind, of), kind, emptyList(), of)
+        .copy(bars = listOf(bar), loop = Samples.rideOf(ctx, bar))
+    col.add(
+        ZoneRows(
+            id = ElementId("zx"),
+            rect = Column.rect(ZoneRows.BAR_DOWN + LARGE_BAR_H),
+            rows = listOf(row),
+            sizePx = ZONE_PX,
+            spoken = Speak.image(ctx.t.format(StringIds.STYLE_ZONE_EXAMPLES_LABEL, row.label)),
+        ),
+        gapAfter,
+    )
+}
+
+/** The label of a row: the kind in the field-names language, the count in the app language. */
+private fun zoneLabel(ctx: BuildCtx, kind: ZoneKind, of: Int): String {
+    val name = if (kind == ZoneKind.HR) StringIds.HEART_RATE else StringIds.POWER
+    return ctx.t.format(
+        StringIds.JOIN_DOT, ctx.valueNames[name], ctx.t.plural(PluralIds.N_ZONES, of),
+    )
+}
 
 /**
  * The zone examples `zx`: heart-rate zones 1 to 5 and power zones 1 to 7, or those of [only], in
@@ -213,10 +288,7 @@ private fun zones(
     val kinds = ZONE_ROWS.filter { only == null || it.first in only }
     val rows = (if (bar) kinds.take(1) else kinds).map { (kind, of) ->
         val shown = if (kinds.size > 1) SHARED_BARS else (1..of).toList()
-        val name = if (kind == ZoneKind.HR) StringIds.HEART_RATE else StringIds.POWER
-        val label = ctx.t.format(
-            StringIds.JOIN_DOT, ctx.valueNames[name], ctx.t.plural(PluralIds.N_ZONES, of),
-        )
+        val label = zoneLabel(ctx, kind, of)
         if (bar) barRow(ctx, label, kind, shown, of) else chipRow(ctx, label, kind, of)
     }
     val chipH = ZONE_PX * FieldTokensGen.type.number.digitHeight
@@ -290,6 +362,7 @@ private val SHARED_BARS = listOf(1, 3, 5)
  * apart, each row's under its label ([ZoneRows.CHIPS_DOWN]); 24 px after the element.
  */
 private const val ZONE_PX = 25
+private const val LARGE_BAR_H = 60
 private const val CHIP_GAP = 8.0
 private const val AFTER_ZONES = 24
 

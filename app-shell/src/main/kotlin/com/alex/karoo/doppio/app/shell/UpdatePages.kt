@@ -27,9 +27,11 @@ object UpdatePages {
         ScreenId.LANG_NEW,
         ScreenId.ZONES_NEW,
         ScreenId.SWITCH_NEW,
+        ScreenId.CUSTOM_NEW,
         ScreenId.SPECIALS_NEW,
         ScreenId.HEART_RATE_NEW,
         ScreenId.POWER_NEW,
+        ScreenId.ZONE_BAR_NEW,
         ScreenId.TRIO_NEW,
     )
 

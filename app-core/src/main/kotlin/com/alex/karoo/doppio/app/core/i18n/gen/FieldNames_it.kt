@@ -30,7 +30,12 @@ object FieldNamesIt : FieldNames {
             "battery" to FieldName("BATTERIA", emptyList()),
             "battery_left" to FieldName("AUTONOMIA", listOf("AUTON.")),
             "cadence" to FieldName("CADENZA", emptyList()),
+            "climb_avg_speed" to FieldName(
+                "VELOCITÀ MEDIA SALITA",
+                listOf("VELOCITÀ SALITA", "VEL. SALITA"),
+            ),
             "climb_height" to FieldName("DISLIVELLO SALITA", listOf("DISL. SALITA", "SALITA")),
+            "climb_number" to FieldName("SALITA N.", listOf("SAL. N.")),
             "descent_remaining" to FieldName(
                 "DISCESA RESTANTE",
                 listOf(
@@ -174,6 +179,7 @@ object FieldNamesIt : FieldNames {
             "battery" to "BATT.",
             "battery_left" to "AUTON.",
             "cadence" to "CAD.",
+            "climb_avg_speed" to "VEL SAL",
             "descent_remaining" to "D− RES.",
             "descent_to_poi" to "D− POI",
             "dist_to_dest" to "ALL’ARR",

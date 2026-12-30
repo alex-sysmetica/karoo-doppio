@@ -683,6 +683,7 @@ object StringsDe : Strings {
             "voice_later" to "Später ändern: Einstellungen\u00A0› Bedienungshilfen.",
             "voice_mechanic" to "Mechaniker",
             "voice_new" to "Neu in {0}",
+            "voice_new_desc" to "Beide lesen sich besser als in 1.0.0.",
             "voice_row" to "So redet Doppio",
             "w_kg" to "W/kg",
             "welcome_body" to "Von Karoo-Fans gebaut, damit deiner noch mehr kann. " +

@@ -143,13 +143,13 @@ class StringTablesTest {
     @Test
     fun theVoicePageSaysTheSameInBothVoicesAndQuotesTwoThatDiffer() {
         val page = (StringIds.SHIPS + StringIds.SPOKEN).filter { it.value.startsWith("voice_") }
-        assertEquals(8, page.size)
+        assertEquals(9, page.size)
         for ((lang, mechanic) in mechanics) {
             val cafe = StringTables.strings(lang)
             for (id in page + StringIds.SETTINGS_ACCESSIBILITY_SUB) {
                 assertEquals("${lang.value} ${id.value}", cafe[id], mechanic[id])
             }
-            for (id in listOf(StringIds.SETUP1_HEADING, StringIds.HOME_NEWS_HEADING)) {
+            for (id in listOf(StringIds.INTRO1_HEADING, StringIds.HOME_FIELDS_SUB_EMPTY)) {
                 assertNotEquals("${lang.value} ${id.value}", cafe[id], mechanic[id])
             }
         }

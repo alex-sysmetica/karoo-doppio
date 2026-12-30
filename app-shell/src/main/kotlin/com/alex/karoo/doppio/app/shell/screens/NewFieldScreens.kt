@@ -148,7 +148,7 @@ object NewSpecialsScreen : Screen<BuildCtx> {
     private const val CARD_PAD = 8.0
     private const val CARD_GAP = 8
     private const val CARDS_UP = 4
-    private const val UNDER_CARDS = 10
+    private const val UNDER_CARDS = 6
 
     /** The width less the padding at each side, the preview and the 16 px after it. */
     private const val TEXT_W =

@@ -693,6 +693,7 @@ object StringsEnMechanic : Strings {
             "voice_later" to "You can switch later in Settings\u00A0›\u00A0Accessibility.",
             "voice_mechanic" to "Mechanic",
             "voice_new" to "New in {0}",
+            "voice_new_desc" to "Both read better than in version 1.0.0.",
             "voice_row" to "How Doppio talks",
             "w_kg" to "W/kg",
             "welcome_body" to "Built by Karoo riders, to help you get more out of yours. Setup " +

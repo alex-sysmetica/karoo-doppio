@@ -127,6 +127,36 @@ class VoiceScreenTest {
         assertTrue(ctx.stored.state.voiceAsked)
     }
 
+    /**
+     * The examples take as many lines in one card as in the other, on the recorded widths of every
+     * language and in both voices (KE-214).
+     */
+    @Test
+    fun theCardsAreInBalanceInEveryLanguage() {
+        for (lang in ScreenFixtures.langs) {
+            for (screen in PAGES) for (state in listOf("fresh", "mechanic")) {
+                val line = ScreenFixtures.line(lang, "${screen.id}__$state")
+                val frame = VoiceScreen.build(line.ctx())
+                val cards = listOf("cafe", "mechanic").map { id ->
+                    frame.card(id).examples.map { it.size }
+                }
+                assertEquals(line.where, cards[0], cards[1])
+            }
+        }
+    }
+
+    /** A rider who knows 1.0.0 reads that both got better; a new one, and Settings, do not. */
+    @Test
+    fun onlyThePageAfterTheUpdateComparesWithTheFirstVersion() {
+        fun desc(screen: ScreenId, state: String = "fresh") =
+            (page(screen, state).first.element("desc") as Text).lines.joinToString(" ")
+        assertEquals("Both read better than in version 1.0.0.", desc(ScreenId.VOICE_NEW))
+        val same = "Same app, two ways of saying it."
+        assertEquals(same, desc(ScreenId.VOICE))
+        assertEquals(same, desc(ScreenId.VOICE_SET))
+        assertEquals("alone, with a later version", same, desc(ScreenId.VOICE_NEW, "updated"))
+    }
+
     /** Among the pages after the update it goes on to the languages, and back a page. */
     @Test
     fun amongThePagesAfterTheUpdateItGoesOn() {

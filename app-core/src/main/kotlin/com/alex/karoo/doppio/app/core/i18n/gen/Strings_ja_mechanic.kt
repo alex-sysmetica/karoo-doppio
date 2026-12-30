@@ -637,6 +637,7 @@ object StringsJaMechanic : Strings {
             "voice_later" to "あとから「設定 › ユーザー補助」で変更できます。",
             "voice_mechanic" to "メカニック",
             "voice_new" to "{0}の新機能",
+            "voice_new_desc" to "どちらも1.0.0より自然な文章に。",
             "voice_row" to "Doppioの話し方",
             "w_kg" to "W/kg",
             "welcome_body" to "Karooをもっと活かすために、Karooライダーが作りました。設定はパンク修理より早く終わります。",

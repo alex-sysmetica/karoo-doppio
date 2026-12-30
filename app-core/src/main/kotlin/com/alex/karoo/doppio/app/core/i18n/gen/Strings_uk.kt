@@ -674,6 +674,7 @@ object StringsUk : Strings {
             "voice_later" to "Зміниш потім: Налаштування\u00A0› Спеціальні\u00A0можливості.",
             "voice_mechanic" to "Механік",
             "voice_new" to "Нове в {0}",
+            "voice_new_desc" to "Обидва голоси кращі, ніж у 1.0.0.",
             "voice_row" to "Як говорить Doppio",
             "w_kg" to "Вт/кг",
             "welcome_body" to "Від райдерів Karoo для райдерів Karoo. Налаштуєш, поки еспресо " +

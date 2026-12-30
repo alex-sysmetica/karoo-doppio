@@ -691,6 +691,7 @@ object StringsIt : Strings {
             "voice_later" to "Puoi cambiare dopo in Impostazioni\u00A0›\u00A0Accessibilità.",
             "voice_mechanic" to "Meccanico",
             "voice_new" to "Novità {0}",
+            "voice_new_desc" to "Stessa app, due modi di dirlo.",
             "voice_row" to "Come parla Doppio",
             "w_kg" to "W/kg",
             "welcome_body" to "Fatto da chi pedala con il Karoo, perché il tuo ti dia ancora di " +

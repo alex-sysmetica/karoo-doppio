@@ -222,7 +222,7 @@ object StringsItMechanic : Strings {
             "highlight" to "In evidenza",
             "home" to "Home",
             "home_fields_sub" to "Impostati: {0} su 15",
-            "home_fields_sub_empty" to "Quindici campi vuoti da impostare",
+            "home_fields_sub_empty" to "Quindici campi da impostare",
             "home_hint_label" to "Metti Doppio in una pagina dati. Non è ancora in nessuna",
             "home_hint_sub" to "Non è ancora in una pagina dati",
             "home_news_heading" to "Novità dall’officina",
@@ -532,11 +532,11 @@ object StringsItMechanic : Strings {
             "special_zone_values" to "Media, zone",
             "specials_intro" to "Puoi impostarli tutti e cinque. Il Karoo li chiama Specialty, " +
                 "da 1 a 5.",
+            "specialty_cup" to "Vuoto",
             "specials_new_body" to "Cinque nuovi campi, con più dati di un Blend. Li imposti in " +
                 "Home\u00A0› Campi\u00A0speciali.",
             "specials_new_heading" to "Campi speciali",
             "specials_new_note" to "E i Blend ora sono quindici, non dieci.",
-            "specialty_cup" to "Vuoto",
             "specialty_fields" to "Campi speciali",
             "specialty_n" to "Specialty {0}",
             "speed" to "Velocità",
@@ -699,6 +699,7 @@ object StringsItMechanic : Strings {
             "voice_later" to "Puoi cambiare dopo in Impostazioni\u00A0›\u00A0Accessibilità.",
             "voice_mechanic" to "Meccanico",
             "voice_new" to "Novità {0}",
+            "voice_new_desc" to "Stessa app, due modi di dirlo.",
             "voice_row" to "Come parla Doppio",
             "w_kg" to "W/kg",
             "welcome_body" to "Fatto da chi pedala con il Karoo, perché il tuo ti dia di più. " +

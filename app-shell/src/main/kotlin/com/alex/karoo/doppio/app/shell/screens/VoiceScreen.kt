@@ -22,6 +22,7 @@ import com.alex.karoo.doppio.app.shell.blocks.grownText
 import com.alex.karoo.doppio.app.shell.blocks.newInEyebrow
 import com.alex.karoo.doppio.app.shell.blocks.setupHeading
 import com.alex.karoo.doppio.app.shell.ref
+import com.alex.karoo.doppio.app.shell.updating
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Outcome
@@ -49,9 +50,9 @@ import com.alex.karoo.doppio.ui.kit.Speak
  * - `voice` is the setup's page after Light or dark app?, in a language with both voices. Its
  *   pictures wear the rider's colour.
  * - `voiceNew` is one of the [UpdatePages], for a rider who is set up already: an eyebrow with the
- *   version in place of the dots, and no Skip. It also stands alone, at the first start after the
- *   rider's language got both voices: then its pill goes Home, and ◀ closes Doppio, which asks
- *   again at the next start.
+ *   version in place of the dots, a line for a rider who knows the first version, and no Skip. It
+ *   also stands alone, at the first start after the rider's language got both voices: then its
+ *   pill goes Home, and ◀ closes Doppio, which asks again at the next start.
  * - `voiceSet` is its Settings twin under a title bar, from the row How Doppio talks in
  *   Settings › Accessibility. The page stays on a pick, as Language does.
  *
@@ -82,7 +83,7 @@ object VoiceScreen : Screen<BuildCtx> {
         version = null,
     ) {
         newInEyebrow()
-        voices()
+        voices(if (ctx.updating) StringIds.VOICE_NEW_DESC else StringIds.VOICE_DESC)
     }
 
     private fun settings(ctx: BuildCtx): ScreenFrame<BuildCtx> {
@@ -101,10 +102,10 @@ object VoiceScreen : Screen<BuildCtx> {
 
     private fun BuildCtx.asked() = editor.state { it.copy(voiceAsked = true) }
 
-    /** The heading and its line, the two cards and the note. */
-    private fun Column<BuildCtx>.voices() {
+    /** The heading and its line [desc], the two cards and the note. */
+    private fun Column<BuildCtx>.voices(desc: StringId = StringIds.VOICE_DESC) {
         setupHeading(ctx.t[StringIds.VOICE_HEADING])
-        fixedText("desc", SETUP_DESC, TextStyle.SMALL, ctx.t[StringIds.VOICE_DESC])
+        fixedText("desc", SETUP_DESC, TextStyle.SMALL, ctx.t[desc])
         val bottom = cards(CARDS_Y, wizard = true)
         val note = RectPx(Dims.COL_X.toDouble(), bottom + NOTE_GAP, NOTE_W, 0.0)
         y = grownText("note", ctx.t[StringIds.VOICE_LATER], note)
@@ -182,10 +183,11 @@ object VoiceScreen : Screen<BuildCtx> {
     private fun stopOf(mechanic: Boolean) = StopId(if (mechanic) "mechanic" else "cafe")
 
     /**
-     * What each voice says as its example: the heading of the setup's next page, and the one of
-     * the news on Home. A rider meets both within a minute.
+     * What each voice says as its example: the first page of the introduction, and Home while no
+     * field is set up. Both voices take as many lines for each in every language, so that the cards
+     * are in balance (KE-214).
      */
-    internal val EXAMPLES = listOf(StringIds.SETUP1_HEADING, StringIds.HOME_NEWS_HEADING)
+    internal val EXAMPLES = listOf(StringIds.INTRO1_HEADING, StringIds.HOME_FIELDS_SUB_EMPTY)
 
     private const val VOICES = 2
 

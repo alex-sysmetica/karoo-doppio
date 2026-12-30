@@ -533,11 +533,11 @@ object StringsFrMechanic : Strings {
             "special_zone_sub" to "Avec sa moyenne et tes zones",
             "special_zone_values" to "Moyenne, zones",
             "specials_intro" to "Les cinq sont à toi. Le Karoo les appelle Specialty 1 à 5.",
+            "specialty_cup" to "Vide",
             "specials_new_body" to "Cinq nouveaux champs, plus complets qu’un Blend. À " +
                 "configurer dans Accueil\u00A0› Champs\u00A0spéciaux.",
             "specials_new_heading" to "Champs spéciaux",
             "specials_new_note" to "Et il y a maintenant quinze champs Blend au lieu de dix.",
-            "specialty_cup" to "Vide",
             "specialty_fields" to "Champs spéciaux",
             "specialty_n" to "Specialty {0}",
             "speed" to "Vitesse",
@@ -704,6 +704,7 @@ object StringsFrMechanic : Strings {
             "voice_later" to "Tu pourras en changer dans Réglages\u00A0›\u00A0Accessibilité.",
             "voice_mechanic" to "Mécano",
             "voice_new" to "Nouveautés {0}",
+            "voice_new_desc" to "La même appli, deux façons de parler.",
             "voice_row" to "Le ton de Doppio",
             "w_kg" to "W/kg",
             "welcome_body" to "Fait par des cyclistes qui roulent avec un Karoo, pour t’aider à " +

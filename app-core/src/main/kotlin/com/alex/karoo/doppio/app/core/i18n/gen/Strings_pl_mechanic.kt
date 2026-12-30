@@ -527,11 +527,11 @@ object StringsPlMechanic : Strings {
             "special_zone_values" to "Średnia, strefy",
             "specials_intro" to "Ustaw każde z pięciu po swojemu. Na liście pól Karoo to " +
                 "Specialty od 1 do 5.",
+            "specialty_cup" to "Puste",
             "specials_new_body" to "Pięć dodatkowych pól, które potrafią więcej niż Blend. " +
                 "Ustawisz je tutaj: Start\u00A0› Pola\u00A0specjalne.",
             "specials_new_heading" to "Pola specjalne",
             "specials_new_note" to "A pól Blend jest teraz piętnaście, nie dziesięć.",
-            "specialty_cup" to "Puste",
             "specialty_fields" to "Pola specjalne",
             "specialty_n" to "Specialty {0}",
             "speed" to "Prędkość",
@@ -690,6 +690,7 @@ object StringsPlMechanic : Strings {
             "voice_later" to "Zmienisz to potem: Ustawienia\u00A0› Ułatwienia\u00A0dostępu.",
             "voice_mechanic" to "Mechanik",
             "voice_new" to "Nowość w {0}",
+            "voice_new_desc" to "Oba brzmią lepiej niż w wersji 1.0.0.",
             "voice_row" to "Jak mówi Doppio",
             "w_kg" to "W/kg",
             "welcome_body" to "Od kolarzy z Karoo, by twój Karoo umiał więcej. Konfiguracja trwa " +

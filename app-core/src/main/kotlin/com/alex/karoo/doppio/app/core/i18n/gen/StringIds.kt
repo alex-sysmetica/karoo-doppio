@@ -622,6 +622,7 @@ object StringIds {
     val VOICE_LATER = StringId("voice_later")
     val VOICE_MECHANIC = StringId("voice_mechanic")
     val VOICE_NEW = StringId("voice_new")
+    val VOICE_NEW_DESC = StringId("voice_new_desc")
     val VOICE_ROW = StringId("voice_row")
     val W_KG = StringId("w_kg")
     val WELCOME_BODY = StringId("welcome_body")
@@ -1189,6 +1190,7 @@ object StringIds {
         VOICE_LATER,
         VOICE_MECHANIC,
         VOICE_NEW,
+        VOICE_NEW_DESC,
         VOICE_ROW,
         W_KG,
         WELCOME_BODY,

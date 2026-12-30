@@ -696,6 +696,7 @@ object StringsFr : Strings {
             "voice_later" to "Tu pourras en changer dans Réglages\u00A0›\u00A0Accessibilité.",
             "voice_mechanic" to "Mécano",
             "voice_new" to "Nouveautés {0}",
+            "voice_new_desc" to "La même appli, deux façons de parler.",
             "voice_row" to "Le ton de Doppio",
             "w_kg" to "W/kg",
             "welcome_body" to "Fait par des habitués du Karoo, pour en tirer encore plus. La " +

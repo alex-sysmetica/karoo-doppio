@@ -519,11 +519,11 @@ object StringsUkMechanic : Strings {
             "special_zone_values" to "Середнє, зони",
             "specials_intro" to "Усі п’ять налаштуй під себе. У списку Karoo це Specialty від 1 " +
                 "до 5.",
+            "specialty_cup" to "Порожньо",
             "specials_new_body" to "П’ять додаткових полів, які вміють більше, ніж бленд. " +
                 "Налаштуй їх тут: Головна\u00A0› Спеціальні\u00A0поля.",
             "specials_new_heading" to "Спеціальні поля",
             "specials_new_note" to "А блендів тепер п’ятнадцять, а не десять.",
-            "specialty_cup" to "Порожньо",
             "specialty_fields" to "Спеціальні поля",
             "specialty_n" to "Спешелті {0}",
             "speed" to "Швидкість",
@@ -681,6 +681,7 @@ object StringsUkMechanic : Strings {
             "voice_later" to "Зміниш потім: Налаштування\u00A0› Спеціальні\u00A0можливості.",
             "voice_mechanic" to "Механік",
             "voice_new" to "Нове в {0}",
+            "voice_new_desc" to "Обидва голоси кращі, ніж у 1.0.0.",
             "voice_row" to "Як говорить Doppio",
             "w_kg" to "Вт/кг",
             "welcome_body" to "Від тих, хто сам їздить із Karoo, щоб твій умів більше. Налаштуєш " +

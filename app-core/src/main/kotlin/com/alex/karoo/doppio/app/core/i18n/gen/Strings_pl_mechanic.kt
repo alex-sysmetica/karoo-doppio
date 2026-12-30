@@ -141,6 +141,9 @@ object StringsPlMechanic : Strings {
             "desc_steadier_now_vs_lap" to "Moc z 10 sekund na tle okrążenia",
             "desc_steep_and_far" to "Jak stromo i jak daleko do szczytu",
             "desc_steep_and_fast" to "Jak stromo i\u00A0jak szybko się wspinasz",
+            "desc_steep_now_and_to_top" to "Jak stromo teraz i\u00A0stąd do szczytu",
+            "desc_still_to_climb_and_climbed" to "Ile jeszcze w\u00A0górę i\u00A0" +
+                "ile już pod\u00A0górę",
             "desc_to_climb_and_climbed" to "Ile jeszcze w\u00A0górę lub w\u00A0dół i\u00A0ile " +
                 "już pod\u00A0górę",
             "desc_to_ride_and_done" to "Ile zostało i ile już przejechane",

@@ -130,6 +130,8 @@ object StringsJa : Strings {
             "desc_steadier_now_vs_lap" to "ブレの少ない今の値を、ラップと比べる",
             "desc_steep_and_far" to "勾配と、頂上までの距離",
             "desc_steep_and_fast" to "勾配と、登るペース",
+            "desc_steep_now_and_to_top" to "今の勾配と、頂上までの勾配",
+            "desc_still_to_climb_and_climbed" to "残りの登りと、ここまでの登り",
             "desc_to_climb_and_climbed" to "残りの登りか下りと、ここまでの登り",
             "desc_to_ride_and_done" to "残りの距離と、走った距離",
             "desc_to_ride_and_when" to "残りの距離と、到着時刻",

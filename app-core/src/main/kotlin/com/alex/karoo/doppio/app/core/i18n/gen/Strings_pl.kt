@@ -133,6 +133,8 @@ object StringsPl : Strings {
             "desc_steadier_now_vs_lap" to "Wygładzone „teraz” na tle okrążenia",
             "desc_steep_and_far" to "Jak stromo i jak daleko do szczytu",
             "desc_steep_and_fast" to "Jak stromo i jak szybko się wspinasz",
+            "desc_steep_now_and_to_top" to "Jak stromo teraz i stąd do szczytu",
+            "desc_still_to_climb_and_climbed" to "Ile jeszcze w górę, a ile za tobą",
             "desc_to_climb_and_climbed" to "Ile jeszcze w górę lub w dół, a ile za tobą",
             "desc_to_ride_and_done" to "Przed tobą i za tobą",
             "desc_to_ride_and_when" to "Ile jeszcze i kiedy dojedziesz",

@@ -121,6 +121,8 @@ object StringIds {
     val DESC_STEADIER_NOW_VS_LAP = StringId("desc_steadier_now_vs_lap")
     val DESC_STEEP_AND_FAR = StringId("desc_steep_and_far")
     val DESC_STEEP_AND_FAST = StringId("desc_steep_and_fast")
+    val DESC_STEEP_NOW_AND_TO_TOP = StringId("desc_steep_now_and_to_top")
+    val DESC_STILL_TO_CLIMB_AND_CLIMBED = StringId("desc_still_to_climb_and_climbed")
     val DESC_TO_CLIMB_AND_CLIMBED = StringId("desc_to_climb_and_climbed")
     val DESC_TO_RIDE_AND_DONE = StringId("desc_to_ride_and_done")
     val DESC_TO_RIDE_AND_WHEN = StringId("desc_to_ride_and_when")
@@ -696,6 +698,8 @@ object StringIds {
         DESC_STEADIER_NOW_VS_LAP,
         DESC_STEEP_AND_FAR,
         DESC_STEEP_AND_FAST,
+        DESC_STEEP_NOW_AND_TO_TOP,
+        DESC_STILL_TO_CLIMB_AND_CLIMBED,
         DESC_TO_CLIMB_AND_CLIMBED,
         DESC_TO_RIDE_AND_DONE,
         DESC_TO_RIDE_AND_WHEN,

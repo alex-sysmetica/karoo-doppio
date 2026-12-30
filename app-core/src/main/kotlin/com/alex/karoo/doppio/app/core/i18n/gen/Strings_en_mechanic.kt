@@ -138,6 +138,8 @@ object StringsEnMechanic : Strings {
             "desc_steadier_now_vs_lap" to "10-second power against the lap",
             "desc_steep_and_far" to "How steep, and how far to the top",
             "desc_steep_and_fast" to "How steep, and how fast you climb",
+            "desc_steep_now_and_to_top" to "How steep now, and from here to the top",
+            "desc_still_to_climb_and_climbed" to "Still to climb, and climbed so far",
             "desc_to_climb_and_climbed" to "Climb or descent left, and climbed so far",
             "desc_to_ride_and_done" to "Still to ride, and done",
             "desc_to_ride_and_when" to "Still to ride, and when you get there",

@@ -133,6 +133,8 @@ object StringsUk : Strings {
             "desc_steadier_now_vs_lap" to "Рівніше «зараз» і середнє за коло",
             "desc_steep_and_far" to "Яка крутизна і скільки до вершини",
             "desc_steep_and_fast" to "Яка крутизна і як швидко дерешся вгору",
+            "desc_steep_now_and_to_top" to "Яка крутизна зараз і звідси до вершини",
+            "desc_still_to_climb_and_climbed" to "Ще набрати і вже набрано",
             "desc_to_climb_and_climbed" to "Ще вгору чи вниз і вже набрано",
             "desc_to_ride_and_done" to "Ще попереду і вже проїхано",
             "desc_to_ride_and_when" to "Скільки ще і коли будеш на місці",

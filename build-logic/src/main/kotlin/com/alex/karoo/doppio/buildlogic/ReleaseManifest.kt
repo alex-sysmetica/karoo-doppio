@@ -111,9 +111,17 @@ data class UpdateManifest(
             return "$repoUrl/releases/latest/download/"
         }
 
-        /** The manifest of one release, from the build's own values. */
+        /** The longest name that takes one line of the extension library's list, by its font. */
+        const val NAME_LIMIT = 24
+
+        /**
+         * The manifest of one release, from the build's own values. [label] is the name in the
+         * Karoo's extension library. It begins with [appName], the name on the Karoo itself, so a
+         * rider finds there what they picked in the library.
+         */
         fun of(
             label: String,
+            appName: String,
             applicationId: String,
             versionName: String,
             versionCode: Int,
@@ -122,7 +130,15 @@ data class UpdateManifest(
             description: String,
             releaseNotes: String,
         ): UpdateManifest {
-            require(label.isNotBlank()) { "the app name is empty" }
+            require(label == label.trim()) { "doppio.storeName starts or ends with white space" }
+            require(appName.isNotBlank() && (label == appName || label.startsWith("$appName: "))) {
+                "doppio.storeName \"$label\" is neither the app's name, \"$appName\", nor that " +
+                    "name with a colon and a few words more"
+            }
+            require(label.length <= NAME_LIMIT) {
+                "doppio.storeName \"$label\" has ${label.length} characters: over $NAME_LIMIT it " +
+                    "takes more than one line of the Karoo's list"
+            }
             require(applicationId.isNotBlank() && applicationId.none(Char::isWhitespace)) {
                 "the application id \"$applicationId\" is not a package name"
             }
@@ -189,6 +205,10 @@ abstract class ReleaseManifest : DefaultTask() {
 
     @get:Input
     abstract val repoUrl: Property<String>
+
+    /** `doppio.storeName`: the name in the Karoo's extension library, over the app page too. */
+    @get:Input
+    abstract val storeName: Property<String>
 
     /** `doppio.developer`: who the app page says made it. */
     @get:Input
@@ -280,7 +300,8 @@ abstract class ReleaseManifest : DefaultTask() {
     }
 
     private fun manifest() = UpdateManifest.of(
-        label = hostAppName(hostStrings.get().asFile.readText()),
+        label = storeName.get(),
+        appName = hostAppName(hostStrings.get().asFile.readText()),
         applicationId = applicationId.get(),
         versionName = versionName.get(),
         versionCode = versionCode.get(),
@@ -450,7 +471,7 @@ abstract class ReleaseManifest : DefaultTask() {
         /**
          * The text of `host_app_name` in a string resource file. Only plain text passes: an
          * Android escape, a quote, a reference or markup inside the string is refused, so the
-         * label is exactly what the Karoo shows. Runs of white space become one space, as Android
+         * name is exactly what the Karoo shows. Runs of white space become one space, as Android
          * reads them.
          */
         fun hostAppName(xml: String): String {
@@ -468,12 +489,12 @@ abstract class ReleaseManifest : DefaultTask() {
             require(matches.size == 1) { "strings_host.xml has $APP_NAME_RESOURCE twice" }
             val element = matches.single()
             require(element.getElementsByTagName("*").length == 0) {
-                "$APP_NAME_RESOURCE holds markup: the manifest label needs plain text"
+                "$APP_NAME_RESOURCE holds markup: the manifest needs plain text"
             }
             val text = element.textContent.trim().replace(Regex("\\s+"), " ")
             require(text.isNotEmpty()) { "$APP_NAME_RESOURCE is empty" }
             require(text.none { it == '\\' || it == '"' } && text[0] != '@' && text[0] != '?') {
-                "$APP_NAME_RESOURCE \"$text\" is not plain text: the manifest label takes it as is"
+                "$APP_NAME_RESOURCE \"$text\" is not plain text: the manifest takes it as is"
             }
             return text
         }
@@ -518,6 +539,7 @@ fun registerReleaseManifest(project: Project) {
         )
         versionName.set(prop("doppio.versionName"))
         repoUrl.set(prop("doppio.repoUrl"))
+        storeName.set(prop("doppio.storeName"))
         developer.set(prop("doppio.developer"))
         appDescription.set(prop("doppio.description"))
         pictures.set(project.rootProject.layout.projectDirectory.dir(UpdateManifest.PICTURE_FOLDER))

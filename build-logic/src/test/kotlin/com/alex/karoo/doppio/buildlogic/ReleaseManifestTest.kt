@@ -19,13 +19,15 @@ class ReleaseManifestTest {
     private val repo = "https://github.com/example/karoo-doppio"
 
     private fun manifest(
-        label: String = "Example",
+        label: String = "Example: Two Things",
+        appName: String = "Example",
         repoUrl: String = repo,
         developer: String = "Someone",
         description: String = "One line.",
         releaseNotes: String = "Notes.",
     ) = UpdateManifest.of(
         label = label,
+        appName = appName,
         applicationId = "com.example.app",
         versionName = "1.2.3",
         versionCode = 7,
@@ -147,6 +149,41 @@ class ReleaseManifestTest {
         assertEquals("items over one line", emptyList<String>(), items.filter { it.length > 36 })
         val counts = description.replace("Karoo 3", "").filter(Char::isDigit)
         assertEquals("the text counts something", "", counts)
+    }
+
+    /** The name in the library, read as Gradle reads it, beside the one on the Karoo. */
+    @Test
+    fun theNameInTheLibraryIsTheOneOfTheBuildAndPassesItsRules() {
+        val properties = Properties()
+        File("../gradle.properties").inputStream().use(properties::load)
+        val name = properties.getProperty("doppio.storeName")
+        val strings = File("../app").resolve(ReleaseManifest.HOST_STRINGS).readText()
+        val fields = decode(
+            manifest(label = name, appName = ReleaseManifest.hostAppName(strings)).toJson(),
+        )
+        assertEquals(name, fields["label"])
+    }
+
+    @Test
+    fun takesTheAppNameAloneOrWithAFewWordsMore() {
+        listOf("Example", "Example: Two Things").forEach { label ->
+            assertEquals(label, decode(manifest(label = label).toJson())["label"])
+        }
+    }
+
+    @Test
+    fun takesANameOfOneLineAndRefusesALongerOne() {
+        val longest = "Example: ".padEnd(UpdateManifest.NAME_LIMIT, 'x')
+        assertEquals(longest, decode(manifest(label = longest).toJson())["label"])
+        assertThrows(IllegalArgumentException::class.java) { manifest(label = longest + "x") }
+    }
+
+    @Test
+    fun refusesANameInTheLibraryThatIsNotTheAppName() {
+        listOf("", " ", "Other", "Examples", "Example:", "Things: Example", "Example ").forEach {
+            assertThrows(it, IllegalArgumentException::class.java) { manifest(label = it) }
+        }
+        assertThrows(IllegalArgumentException::class.java) { manifest(label = "", appName = "") }
     }
 
     @Test

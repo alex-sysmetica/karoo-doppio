@@ -701,7 +701,7 @@ object StringsPl : Strings {
             "voice_later" to "Zmienisz to potem: Ustawienia\u00A0› Ułatwienia\u00A0dostępu.",
             "voice_mechanic" to "Mechanik",
             "voice_new" to "Nowość w {0}",
-            "voice_new_desc" to "Oba brzmią lepiej niż wersja 1.0.0.",
+            "voice_new_desc" to "Oba brzmią lepiej niż wersja 1.0.0",
             "voice_row" to "Jak mówi Doppio",
             "w_kg" to "W/kg",
             "welcome_body" to "Od kolarzy z Karoo dla kolarzy z Karoo. Ustawisz, zanim wystygnie " +

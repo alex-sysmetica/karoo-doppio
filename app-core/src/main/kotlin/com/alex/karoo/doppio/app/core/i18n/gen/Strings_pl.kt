@@ -441,8 +441,8 @@ object StringsPl : Strings {
             "settings_developer_sub" to "Rundka powitalna, pierwsza konfiguracja i logi " +
                 "debugowania.",
             "settings_footer" to "Doppio {0} · {1}",
-            "settings_help_label" to "Dołącz do Doppio. Otwarty kod: kuchnia otwarta",
-            "settings_help_sub" to "Otwarty kod: kuchnia otwarta",
+            "settings_help_label" to "Dołącz do Doppio. Otwarty kod: zajrzyj za ladę",
+            "settings_help_sub" to "Otwarty kod: zajrzyj za ladę",
             "settings_intro_sub" to "Rundka powitalna jeszcze raz",
             "settings_language_label" to "Język. {0}",
             "settings_language_sub_english_names" to "{0} · nazwy pól po angielsku",

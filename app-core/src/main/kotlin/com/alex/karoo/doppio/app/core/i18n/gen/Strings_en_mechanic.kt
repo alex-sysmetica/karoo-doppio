@@ -651,9 +651,6 @@ object StringsEnMechanic : Strings {
             "trio_names_help" to "When a name is too long for its card.",
             "trio_names_short" to "Short name",
             "trio_names_smaller" to "Smaller text",
-            "trio_new_body" to "Three cards in one wide field, two values on each. You choose " +
-                "them all.",
-            "trio_new_note" to "Set up your first one in Home\u00A0›\u00A0Special\u00A0fields.",
             "trio_next_stop" to "Next stop",
             "trio_no_power" to "Without a power meter",
             "trio_right" to "Right card",
@@ -711,16 +708,22 @@ object StringsEnMechanic : Strings {
             "zone_number_colour" to "Colour of numbers",
             "zone_tint" to "Zone tint",
             "zones" to "Zones",
-            "zones_new_desc" to "Zones have a new look. Pick yours.",
             "custom_new_heading" to "A style for one field",
             "custom_new_body" to "All your fields share one style. Now any of them can have its " +
                 "own.",
             "custom_new_note" to "Open a field, then Style. The tag shows which fields have " +
                 "their own.",
-            "zone_bar_new_heading" to "The new zone bar",
-            "zone_bar_new_body" to "The zones below yours are full. Yours fills up towards the " +
-                "next one.",
-            "zone_bar_new_note" to "You can change all of it later in Home\u00A0›\u00A0Style.",
+            "tap_new_heading" to "Two new tap actions",
+            "tap_new_body" to "A tap on a field can now take a screenshot of your ride page, or " +
+                "record a video of it.",
+            "tap_new_shot" to "In Pictures/Doppio",
+            "tap_new_video" to "Up to 60\u00A0s, in Movies/Doppio",
+            "tap_new_note" to "Open a field, then On tap. The first tap of a ride asks for your " +
+                "OK.",
+            "zones_new_body" to "The zones below yours are full. Yours fills up towards the next " +
+                "one.",
+            "zones_new_heading" to "The new zone bar",
+            "zones_new_note" to "You can change all of it later in Home\u00A0›\u00A0Style.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

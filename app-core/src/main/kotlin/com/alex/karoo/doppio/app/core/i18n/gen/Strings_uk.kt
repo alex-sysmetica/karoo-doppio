@@ -632,9 +632,6 @@ object StringsUk : Strings {
             "trio_names_help" to "Коли назва не вміщається на картці.",
             "trio_names_short" to "Коротка назва",
             "trio_names_smaller" to "Менший текст",
-            "trio_new_body" to "Три картки в одному широкому полі, на кожній два значення. " +
-                "Змішуй на свій смак.",
-            "trio_new_note" to "Налий своє перше: Головна\u00A0›\u00A0Спешелті\u00A0поля.",
             "trio_next_stop" to "Наступна зупинка",
             "trio_no_power" to "Без датчика потужності",
             "trio_right" to "Права картка",
@@ -692,15 +689,20 @@ object StringsUk : Strings {
             "zone_number_colour" to "Колір номерів",
             "zone_tint" to "Тон зон",
             "zones" to "Зони",
-            "zones_new_desc" to "Зони мають новий вигляд. Обери свій.",
             "custom_new_heading" to "Одне поле не як усі",
             "custom_new_body" to "У всіх твоїх полів спільний стиль. Тепер будь-яке з них може " +
                 "мати свій.",
             "custom_new_note" to "Відкрий поле, потім «Стиль». Поля зі своїм стилем матимуть " +
                 "таку позначку.",
-            "zone_bar_new_heading" to "Де ти у своїй зоні?",
-            "zone_bar_new_body" to "Нижчі зони вже повні. Що більше викладаєшся, то повніша твоя.",
-            "zone_bar_new_note" to "Усе це зміниш потім: Головна\u00A0›\u00A0Стиль.",
+            "tap_new_heading" to "Лови момент",
+            "tap_new_body" to "Торкнись поля, і сторінка заїзду лишиться на знімку чи відео.",
+            "tap_new_shot" to "У папці Pictures/Doppio",
+            "tap_new_video" to "До 60\u00A0с, у папці Movies/Doppio",
+            "tap_new_note" to "Відкрий поле, потім «Дія на дотик». Раз на заїзд потрібен твій " +
+                "дозвіл.",
+            "zones_new_body" to "Нижчі зони вже повні. Що більше викладаєшся, то повніша твоя.",
+            "zones_new_heading" to "Де ти у своїй зоні?",
+            "zones_new_note" to "Усе це зміниш потім: Головна\u00A0›\u00A0Стиль.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

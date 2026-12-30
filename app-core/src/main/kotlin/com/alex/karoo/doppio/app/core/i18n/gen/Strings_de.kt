@@ -641,9 +641,6 @@ object StringsDe : Strings {
             "trio_names_help" to "Wenn ein Name nicht auf seine Karte passt.",
             "trio_names_short" to "Kurzer Name",
             "trio_names_smaller" to "Kleinere Schrift",
-            "trio_new_body" to "Drei Karten in einem breiten Feld, zwei Werte auf jeder. Misch " +
-                "sie, wie du magst.",
-            "trio_new_note" to "Schenk dir dein erstes ein: Start\u00A0›\u00A0Specialty-Felder.",
             "trio_next_stop" to "Nächster Stopp",
             "trio_no_power" to "Ohne Wattmesser",
             "trio_right" to "Rechte Karte",
@@ -701,16 +698,22 @@ object StringsDe : Strings {
             "zone_number_colour" to "Farbe der Nummern",
             "zone_tint" to "Zonentönung",
             "zones" to "Zonen",
-            "zones_new_desc" to "Zonen im neuen Look. Wähl deinen.",
             "custom_new_heading" to "Lass ein Feld auffallen",
             "custom_new_body" to "Alle Felder teilen sich einen Stil. Jetzt kann jedes auch " +
                 "seinen eigenen haben.",
             "custom_new_note" to "Öffne ein Feld, dann Stil. Felder mit eigenem Stil haben " +
                 "dieses Zeichen.",
-            "zone_bar_new_heading" to "Wie voll ist deine Zone?",
-            "zone_bar_new_body" to "Die Zonen unter deiner sind voll. Je mehr du gibst, desto " +
+            "tap_new_heading" to "Halt den Moment fest",
+            "tap_new_body" to "Deine Datenseite als Bild oder Video: Jetzt genügt ein Tippen " +
+                "aufs Feld.",
+            "tap_new_shot" to "In Pictures/Doppio",
+            "tap_new_video" to "Bis zu 60\u00A0s, in Movies/Doppio",
+            "tap_new_note" to "Öffne ein Feld, dann Beim Antippen. Einmal pro Fahrt braucht es " +
+                "dein OK.",
+            "zones_new_body" to "Die Zonen unter deiner sind voll. Je mehr du gibst, desto " +
                 "voller wird deine.",
-            "zone_bar_new_note" to "Du kannst alles später ändern: Start\u00A0›\u00A0Stil.",
+            "zones_new_heading" to "Wie voll ist deine Zone?",
+            "zones_new_note" to "Du kannst alles später ändern: Start\u00A0›\u00A0Stil.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

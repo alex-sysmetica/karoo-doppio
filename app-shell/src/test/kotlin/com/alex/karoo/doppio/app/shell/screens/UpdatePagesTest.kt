@@ -1,12 +1,18 @@
 package com.alex.karoo.doppio.app.shell.screens
 
+import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.field.TapMark
+import com.alex.karoo.doppio.app.core.field.TapSign
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneKind
+import com.alex.karoo.doppio.app.core.field.ZoneLook
+import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.SpecialIds
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
+import com.alex.karoo.doppio.app.core.model.VideoLength
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
 import com.alex.karoo.doppio.app.core.values.ZoneRides
 import com.alex.karoo.doppio.app.shell.BarLoop
@@ -32,6 +38,7 @@ import com.alex.karoo.doppio.ui.MarkText
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.Pill
 import com.alex.karoo.doppio.ui.PillTone
+import com.alex.karoo.doppio.ui.Row
 import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.Text
@@ -46,14 +53,14 @@ import org.junit.Test
 
 /**
  * The pages after the update to 1.1.0 (KE-214): the new ones against their fixture lines, the order
- * of all ten, what ends them, and that no example of a field stores anything.
+ * of all nine, what ends them, and that no example of a field stores anything.
  */
 class UpdatePagesTest {
     @Test
     fun theNewPagesEqualTheirFixtureLines() {
         val lines = ScreenParity.check(
             ScreenId.UPDATE_NEW, ScreenId.ZONES_NEW, ScreenId.SWITCH_NEW, ScreenId.CUSTOM_NEW,
-            ScreenId.SPECIALS_NEW, ScreenId.ZONE_BAR_NEW, ScreenId.TRIO_NEW,
+            ScreenId.SPECIALS_NEW, ScreenId.TAP_NEW,
         )
         println("the pages after an update: $lines fixture lines equal")
     }
@@ -98,7 +105,7 @@ class UpdatePagesTest {
         for (screen in UpdatePages.ALL) {
             val (frame, ctx) = page(screen)
             val skip = frame.stops.singleOrNull { it.id == StopId("skip") }
-            assertEquals(screen.id, screen in FIELDS - ScreenId.TRIO_NEW, skip != null)
+            assertEquals(screen.id, screen in FIELDS - ScreenId.TAP_NEW, skip != null)
             if (skip == null) continue
             assertEquals(Outcome(reset = Route(ScreenId.HOME)), skip.press(ctx))
             assertEquals(UpdatePages.VERSION, ctx.stored.state.updateSeen)
@@ -165,44 +172,70 @@ class UpdatePagesTest {
         }
     }
 
-    /** A pick on the page about the bar is the rider's own, as on Style, and the page stays. */
+    /** A pick on the page about zones is the rider's own, as on Style, and the page stays. */
     @Test
-    fun theZoneBarPageSetsTheStyleOfAllFields() {
+    fun theZonePageSetsTheStyleOfAllFields() {
         val picks = listOf<Pair<String, (StyleSettings) -> Boolean>>(
+            "zl-1" to { it.zoneLook == ZoneLook.TEXT },
+            "zn-1" to { !it.zoneNumber },
             "ab-1" to { it.averageBar },
             "zm-1" to { it.zoneMain },
-            "zn-1" to { !it.zoneNumber },
+            "zc-2" to { it.zoneColours == ZoneColours.KAROO },
+            "lz-1" to { !it.lastZones },
             "bc-1" to { it.barInOneColour },
+            "zt-0" to { it.zoneTint == ZoneTint.FOLLOW_HIGHLIGHT },
         )
         for ((id, picked) in picks) {
-            val (frame, ctx) = page(ScreenId.ZONE_BAR_NEW)
+            val (frame, ctx) = page(ScreenId.ZONES_NEW)
             assertFalse(id, picked(ctx.stored.style))
             val outcome = frame.stop(id).press(ctx)
             assertTrue(id, outcome == null || outcome == Outcome())
             assertTrue(id, picked(ctx.stored.style))
         }
-        val (frame, _) = page(ScreenId.ZONE_BAR_NEW)
-        assertEquals(setOf("skip", "next") + SETTINGS, frame.stops.map { it.id.id }.toSet())
     }
 
-    /** Every setting there is one of Style, where the rider finds it again, and changes the bar. */
+    /** It has every setting the section Zones of Style has, in every style, and no other stop. */
     @Test
-    fun theZoneBarPageLeavesOutWhatWouldChangeNothing() {
-        fun ids(style: StyleSettings) =
-            page(ScreenId.ZONE_BAR_NEW, style = style).first.stops.map { it.id.id }.toSet()
-        val line = ScreenFixtures.line(EN, "style__fresh")
-        val style = Screens.screen(line.route).build(line.ctx()).stops.map { it.id.id }.toSet()
-        assertEquals(emptySet<String>(), SETTINGS.toSet() - style)
-        assertEquals(ids(StyleSettings()), ids(StyleSettings(layout = Layout.HEADER)))
-        val one = ids(StyleSettings(zoneColours = ZoneColours.ONE))
-        assertEquals(setOf("bc", "bc-0", "bc-1"), ids(StyleSettings()) - one)
+    fun theZonePageHasTheSettingsOfStyle() {
+        fun ids(screen: ScreenId, style: StyleSettings) =
+            page(screen, style = style).first.stops.map { it.id.id }.toSet()
+        val first = page(ScreenId.ZONES_NEW).first.stops.map { it.id.id }.takeWhile { it != "next" }
+        val section = first.map { it.substringBefore('-') }.toSet()
+        assertEquals(listOf("zl", "zn", "ab", "zm", "zc", "lz", "bc", "zt"), section.toList())
+        val styles = listOf(
+            StyleSettings(), StyleSettings(layout = Layout.HEADER),
+            StyleSettings(zoneColours = ZoneColours.ONE),
+            StyleSettings(zoneColours = ZoneColours.KAROO),
+            StyleSettings(zoneLook = ZoneLook.TEXT), StyleSettings(zoneNumber = false),
+            StyleSettings(highlight = Highlight.SECONDARY),
+        )
+        for (style in styles) {
+            val there = ids(ScreenId.STYLE, style).filter { it.substringBefore('-') in section }
+            assertEquals("$style", there.toSet() + "next", ids(ScreenId.ZONES_NEW, style))
+        }
+    }
+
+    /** A camera on one field and on the other the camcorder with its dot, as while it records. */
+    @Test
+    fun theTapPageShowsBothCapturesOnTheirFields() {
+        val (frame, _) = page(ScreenId.TAP_NEW)
+        val rows = frame.elements.filterIsInstance<Row>()
+        val names = rows.map { it.title.joinToString(" ") }
+        assertEquals(listOf("Take a screenshot", "Record a video"), names)
+        val fields = frame.elements.filterIsInstance<Field>()
+        val icons = fields.map { requireNotNull(it.shot.tapIcon) }
+        assertEquals(listOf(TapMark.CAMERA, TapMark.VIDEO), icons.map { it.id })
+        assertEquals(listOf(TapSign.NONE, TapSign.DOT), icons.map { it.sign })
+        val longest = VideoLength.SECONDS.max()
+        assertTrue("$longest" in rows.last().sub.joinToString(" "))
+        assertEquals(setOf("next"), frame.stops.map { it.id.id }.toSet())
     }
 
     /** The large bar rides through all seven zones while examples may move, and else stands. */
     @Test
     fun theLargeBarRidesThroughEveryZone() {
-        val (frame, ctx) = page(ScreenId.ZONE_BAR_NEW)
-        val row = (frame.element("zx") as ZoneRows).rows.single()
+        val (frame, ctx) = page(ScreenId.ZONES_NEW)
+        val row = (frame.element("bar") as ZoneRows).rows.single()
         assertEquals(ctx.env.animate, row.loop != null)
         val bar = row.bars.single()
         val ride = BarLoop(bar, ZoneRides.of(ZoneKind.POWER), frameMs = 100)
@@ -237,11 +270,11 @@ class UpdatePagesTest {
         }
     }
 
-    /** With the buttons the page about the bar starts at its first setting, and ● still goes on. */
+    /** With the buttons the page about zones starts at its first setting, and ● still goes on. */
     @Test
-    fun theZoneBarPageStartsAtItsFirstSetting() {
-        val (frame, _) = page(ScreenId.ZONE_BAR_NEW)
-        assertEquals(StopId("ab"), frame.start)
+    fun theZonePageStartsAtItsFirstSetting() {
+        val (frame, _) = page(ScreenId.ZONES_NEW)
+        assertEquals(StopId("zl"), frame.start)
         assertTrue(frame.stops.single { it.isNext }.id == StopId("next"))
         assertEquals(StopId("next"), page(ScreenId.SPECIALS_NEW).first.start)
     }
@@ -249,7 +282,7 @@ class UpdatePagesTest {
     /**
      * On the recorded widths, in every language and both voices, by day and at night: the heading
      * takes one line, the version's line ends before Skip, everything else above the pills, and
-     * nothing scrolls but the page about the zone bar.
+     * nothing scrolls but the page about zones.
      */
     @Test
     fun thePagesFitTheScreenInEveryLanguage() {
@@ -270,8 +303,8 @@ class UpdatePagesTest {
                         val room = skip.rect.x - eyebrow.rect.x
                         if (wide > room - GAP) wrong += "${line.where}: $wide px in $room"
                     }
-                    // The page about the bar is as long as its settings and scrolls (KE-214).
-                    val long = screen == ScreenId.ZONE_BAR_NEW
+                    // The page about zones is as long as its settings and scrolls (KE-214).
+                    val long = screen == ScreenId.ZONES_NEW
                     assertEquals(line.where, long, frame.blursEdges)
                     if (long) continue
                     if (end > Dims.BOTTOM) wrong += "${line.where}: ends at $end"
@@ -303,16 +336,11 @@ class UpdatePagesTest {
     private companion object {
         val EN = Lang("en")
 
-        /** The settings of the page about the zone bar in a fresh style, and their options. */
-        val SETTINGS =
-            listOf("ab", "zm", "zn", "bc").flatMap { listOf(it, "$it-0", "$it-1") }
-
         /** The least room between the version's line and Skip. */
         const val GAP = 8
 
         val FIELDS = listOf(
-            ScreenId.SWITCH_NEW, ScreenId.CUSTOM_NEW, ScreenId.SPECIALS_NEW,
-            ScreenId.ZONE_BAR_NEW, ScreenId.TRIO_NEW,
+            ScreenId.SWITCH_NEW, ScreenId.CUSTOM_NEW, ScreenId.SPECIALS_NEW, ScreenId.TAP_NEW,
         )
     }
 }

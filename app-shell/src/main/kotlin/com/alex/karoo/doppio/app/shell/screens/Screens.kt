@@ -35,12 +35,11 @@ object Screens : ScreenRegistry<BuildCtx> {
         ScreenId.SETUP_SIZE -> MainSizeScreen
         ScreenId.SETUP_FONT -> FontScreen
         ScreenId.SETUP_ZONES -> ZonesScreen
-        ScreenId.ZONES_NEW -> ZonesScreen
+        ScreenId.ZONES_NEW -> NewZonesScreen
         ScreenId.SWITCH_NEW -> NewSwitchScreen
         ScreenId.CUSTOM_NEW -> NewCustomStyleScreen
         ScreenId.SPECIALS_NEW -> NewSpecialsScreen
-        ScreenId.ZONE_BAR_NEW -> NewZoneBarScreen
-        ScreenId.TRIO_NEW -> NewTrioScreen
+        ScreenId.TAP_NEW -> NewTapScreen
         ScreenId.DONE -> HowToScreen
         ScreenId.HOME -> HomeScreen
         ScreenId.FIELDS -> FieldsScreen

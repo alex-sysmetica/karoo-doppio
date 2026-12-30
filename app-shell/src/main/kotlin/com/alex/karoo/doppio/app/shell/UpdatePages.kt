@@ -29,8 +29,7 @@ object UpdatePages {
         ScreenId.SWITCH_NEW,
         ScreenId.CUSTOM_NEW,
         ScreenId.SPECIALS_NEW,
-        ScreenId.ZONE_BAR_NEW,
-        ScreenId.TRIO_NEW,
+        ScreenId.TAP_NEW,
     )
 
     /**

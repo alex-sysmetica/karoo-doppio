@@ -82,8 +82,8 @@ class FirstRunFitTest {
 
         /**
          * The pages that scroll in English: the language step, since it lists seven languages
-         * (KE-205), and the page about the zone bar, with every setting of it (KE-214).
+         * (KE-205), and the page about zones after an update, with every setting of them (KE-214).
          */
-        val SCROLLING = setOf(ScreenId.LANG, ScreenId.ZONE_BAR_NEW)
+        val SCROLLING = setOf(ScreenId.LANG, ScreenId.ZONES_NEW)
     }
 }

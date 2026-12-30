@@ -79,7 +79,7 @@ internal fun optionStrip(
  * A strip `seg-<key>` of a page on grey (KE-147): one stop `<key>` on it as a whole, and inside
  * it one per option, `<key>-<k>`, on part k. ● on the whole goes inside, to the option [current];
  * ● there gives it to [pick], the current one too, and comes back out. The page stays. [name] is
- * spoken only: the page writes it over the strip.
+ * spoken only: the page writes it over the strip. [onGrey] `false`: the same on a white page.
  */
 internal fun greyStrip(
     col: Column<BuildCtx>,
@@ -89,10 +89,11 @@ internal fun greyStrip(
     words: List<String>,
     current: Int,
     gapAfter: Int,
+    onGrey: Boolean = true,
     pick: (BuildCtx, Int) -> Unit,
 ) {
     val rect = Column.listRect(Dims.SEG_H.toDouble())
-    col.add(segmented(ctx, stripBox(key), rect, words, current, onGrey = true), gapAfter)
+    col.add(segmented(ctx, stripBox(key), rect, words, current, onGrey), gapAfter)
     stripStops(col, ctx, key, name, words, current, pick)
 }
 

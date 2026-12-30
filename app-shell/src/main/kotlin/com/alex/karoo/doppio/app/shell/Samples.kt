@@ -20,7 +20,6 @@ import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.SpecialConfig
-import com.alex.karoo.doppio.app.core.model.SpecialId
 import com.alex.karoo.doppio.app.core.model.SpecialIds
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.StringId
@@ -146,15 +145,11 @@ object Samples {
     /**
      * The specialty field Heart rate as an example of the settings of a zone bar, whatever the
      * rider's fields are (KE-206): in the style the page is about ([BuildCtx.style]) with [patch]
-     * over it. It can show all of them, the average's bar too, but Over 1000 W, which is of Power:
-     * the page about the bar shows them on that [kind] (KE-214).
+     * over it. It can show all of them, the average's bar too, but Over 1000 W, which is of Power.
      */
-    fun zoneField(
-        ctx: BuildCtx,
-        patch: StylePatch? = null,
-        kind: SpecialId = SpecialIds.HEART_RATE,
-    ): FieldShot = special(
-        ctx, SpecialSlot(1), Specialty.fresh(kind), style = ctx.style.withOwn(patch),
+    fun zoneField(ctx: BuildCtx, patch: StylePatch? = null): FieldShot = special(
+        ctx, SpecialSlot(1), Specialty.fresh(SpecialIds.HEART_RATE),
+        style = ctx.style.withOwn(patch),
     )
 
     /**

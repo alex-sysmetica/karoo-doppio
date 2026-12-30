@@ -657,9 +657,6 @@ object StringsItMechanic : Strings {
             "trio_names_help" to "Quando un nome è troppo lungo per il suo riquadro.",
             "trio_names_short" to "Nome breve",
             "trio_names_smaller" to "Testo più piccolo",
-            "trio_new_body" to "Tre riquadri in un campo largo, due valori in ognuno. Li scegli " +
-                "tutti tu.",
-            "trio_new_note" to "Imposta un Trio in Home\u00A0›\u00A0Campi\u00A0speciali.",
             "trio_next_stop" to "Prossima tappa",
             "trio_no_power" to "Senza misuratore di potenza",
             "trio_right" to "Riquadro destro",
@@ -717,16 +714,22 @@ object StringsItMechanic : Strings {
             "zone_number_colour" to "Colore dei numeri",
             "zone_tint" to "Tinta delle zone",
             "zones" to "Zone",
-            "zones_new_desc" to "Nuovo look per le zone. Scegli il tuo.",
             "custom_new_heading" to "Stile per singolo campo",
             "custom_new_body" to "I tuoi campi seguono tutti lo stesso stile. Ora ognuno può " +
                 "avere il suo.",
             "custom_new_note" to "Apri un campo, poi Stile. L’etichetta indica i campi con uno " +
                 "stile proprio.",
-            "zone_bar_new_heading" to "Nuova barra delle zone",
-            "zone_bar_new_body" to "Le zone più basse sono piene. Più ti avvicini alla prossima, " +
+            "tap_new_heading" to "Nuove azioni al tocco",
+            "tap_new_body" to "Ora un tocco su un campo salva la pagina dati come screenshot o " +
+                "video.",
+            "tap_new_shot" to "In Pictures/Doppio",
+            "tap_new_video" to "Fino a 60\u00A0s, in Movies/Doppio",
+            "tap_new_note" to "Apri un campo, poi Al tocco. Serve il tuo OK al primo tocco di " +
+                "ogni uscita.",
+            "zones_new_body" to "Le zone più basse sono piene. Più ti avvicini alla prossima, " +
                 "più la tua si riempie.",
-            "zone_bar_new_note" to "Dopo puoi cambiare tutto in Home\u00A0›\u00A0Stile.",
+            "zones_new_heading" to "Nuova barra delle zone",
+            "zones_new_note" to "Dopo puoi cambiare tutto in Home\u00A0›\u00A0Stile.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

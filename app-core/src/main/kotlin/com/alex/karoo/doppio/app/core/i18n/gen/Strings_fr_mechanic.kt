@@ -659,9 +659,6 @@ object StringsFrMechanic : Strings {
             "trio_names_help" to "Quand un nom est trop long pour sa case.",
             "trio_names_short" to "Nom court",
             "trio_names_smaller" to "Texte plus petit",
-            "trio_new_body" to "Trois cases dans un champ large, deux valeurs dans chacune. Tu " +
-                "les choisis toutes.",
-            "trio_new_note" to "Configure un Trio dans Accueil\u00A0›\u00A0Champs\u00A0spéciaux.",
             "trio_next_stop" to "Prochain arrêt",
             "trio_no_power" to "Sans capteur de puissance",
             "trio_right" to "Case de droite",
@@ -722,16 +719,22 @@ object StringsFrMechanic : Strings {
             "zone_number_colour" to "Couleur des chiffres",
             "zone_tint" to "Teinte des zones",
             "zones" to "Zones",
-            "zones_new_desc" to "Nouveau look des zones. Choisis le tien.",
             "custom_new_heading" to "Un style pour un champ",
             "custom_new_body" to "Tous tes champs ont le même style. Maintenant, chacun peut " +
                 "avoir le sien.",
             "custom_new_note" to "Ouvre un champ, puis Style. La pastille signale les champs au " +
                 "style perso.",
-            "zone_bar_new_heading" to "Nouvelle jauge des zones",
-            "zone_bar_new_body" to "Les zones précédentes sont pleines. La tienne se remplit " +
+            "tap_new_heading" to "Deux actions au toucher",
+            "tap_new_body" to "Au toucher, un champ peut maintenant capturer ou filmer ta page " +
+                "de données.",
+            "tap_new_shot" to "Dans Pictures/Doppio",
+            "tap_new_video" to "60\u00A0s max, dans Movies/Doppio",
+            "tap_new_note" to "Ouvre un champ, puis Au toucher. Il faut ton OK au 1er toucher de " +
+                "la sortie.",
+            "zones_new_body" to "Les zones précédentes sont pleines. La tienne se remplit " +
                 "jusqu’à la suivante.",
-            "zone_bar_new_note" to "Tu pourras tout modifier plus tard dans " +
+            "zones_new_heading" to "Nouvelle jauge des zones",
+            "zones_new_note" to "Tu pourras tout modifier plus tard dans " +
                 "Accueil\u00A0›\u00A0Style.",
         ),
         plurals = mapOf(

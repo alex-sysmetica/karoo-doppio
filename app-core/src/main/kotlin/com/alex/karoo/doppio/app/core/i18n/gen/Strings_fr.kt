@@ -651,9 +651,6 @@ object StringsFr : Strings {
             "trio_names_help" to "Quand un nom déborde de sa case.",
             "trio_names_short" to "Nom court",
             "trio_names_smaller" to "Texte plus petit",
-            "trio_new_body" to "Trois cases dans un champ large, deux valeurs dans chacune. " +
-                "Mélange-les à ton goût.",
-            "trio_new_note" to "Sers-toi un Trio dans Accueil\u00A0›\u00A0Champs\u00A0Specialty.",
             "trio_next_stop" to "Prochain arrêt",
             "trio_no_power" to "Sans capteur de puissance",
             "trio_right" to "Case de droite",
@@ -713,16 +710,22 @@ object StringsFr : Strings {
             "zone_number_colour" to "Couleur des chiffres",
             "zone_tint" to "Teinte des zones",
             "zones" to "Zones",
-            "zones_new_desc" to "Nouveau look des zones. Choisis le tien.",
             "custom_new_heading" to "Fais ressortir un champ",
             "custom_new_body" to "Tous tes champs ont le même style. Maintenant, chacun peut " +
                 "avoir le sien.",
             "custom_new_note" to "Ouvre un champ, puis Style. La pastille signale les champs au " +
                 "style perso.",
-            "zone_bar_new_heading" to "Où es-tu dans ta zone\u00A0?",
-            "zone_bar_new_body" to "Les zones précédentes sont pleines, et la tienne se remplit " +
-                "au fil de l’effort.",
-            "zone_bar_new_note" to "Tu pourras tout modifier plus tard dans " +
+            "tap_new_heading" to "Saisis l’instant",
+            "tap_new_body" to "D’un toucher sur un champ, garde ta page de données en image ou " +
+                "en vidéo.",
+            "tap_new_shot" to "Dans Pictures/Doppio",
+            "tap_new_video" to "60\u00A0s max, dans Movies/Doppio",
+            "tap_new_note" to "Ouvre un champ, puis Au toucher. Il faut ton OK au 1er toucher de " +
+                "la sortie.",
+            "zones_new_body" to "Les zones précédentes sont pleines, et la tienne se remplit au " +
+                "fil de l’effort.",
+            "zones_new_heading" to "Où es-tu dans ta zone\u00A0?",
+            "zones_new_note" to "Tu pourras tout modifier plus tard dans " +
                 "Accueil\u00A0›\u00A0Style.",
         ),
         plurals = mapOf(

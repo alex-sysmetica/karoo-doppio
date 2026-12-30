@@ -537,6 +537,11 @@ object StringIds {
     val TAP_CAPTURE_CONSENT = StringId("tap_capture_consent")
     val TAP_NEEDS_OK = StringId("tap_needs_ok")
     val TAP_NEEDS_OK_HELP = StringId("tap_needs_ok_help")
+    val TAP_NEW_BODY = StringId("tap_new_body")
+    val TAP_NEW_HEADING = StringId("tap_new_heading")
+    val TAP_NEW_NOTE = StringId("tap_new_note")
+    val TAP_NEW_SHOT = StringId("tap_new_shot")
+    val TAP_NEW_VIDEO = StringId("tap_new_video")
     val TAP_NONE = StringId("tap_none")
     val TAP_OPEN_BLEND = StringId("tap_open_blend")
     val TAP_OPEN_FIELDS = StringId("tap_open_fields")
@@ -589,8 +594,6 @@ object StringIds {
     val TRIO_NAMES_SMALLER = StringId("trio_names_smaller")
     val TRIO_NEXT_STOP = StringId("trio_next_stop")
     val TRIO_NO_POWER = StringId("trio_no_power")
-    val TRIO_NEW_BODY = StringId("trio_new_body")
-    val TRIO_NEW_NOTE = StringId("trio_new_note")
     val TRIO_RIGHT = StringId("trio_right")
     val TRIO_RIGHT_SHORT = StringId("trio_right_short")
     val TRIO_ROUTE = StringId("trio_route")
@@ -633,11 +636,7 @@ object StringIds {
     val YOUR_OWN = StringId("your_own")
     val ZONE_BAR_COLOUR = StringId("zone_bar_colour")
     val ZONE_BAR_EACH = StringId("zone_bar_each")
-    val ZONE_BAR_NEW_BODY = StringId("zone_bar_new_body")
-    val ZONE_BAR_NEW_HEADING = StringId("zone_bar_new_heading")
-    val ZONE_BAR_NEW_NOTE = StringId("zone_bar_new_note")
     val ZONE_BAR_YOURS = StringId("zone_bar_yours")
-    val ZONES_NEW_DESC = StringId("zones_new_desc")
     val ZONE_COLOURS = StringId("zone_colours")
     val ZONE_LOOK = StringId("zone_look")
     val ZONE_LOOK_BAR = StringId("zone_look_bar")
@@ -648,6 +647,9 @@ object StringIds {
     val ZONE_NUMBER_COLOUR = StringId("zone_number_colour")
     val ZONE_TINT = StringId("zone_tint")
     val ZONES = StringId("zones")
+    val ZONES_NEW_BODY = StringId("zones_new_body")
+    val ZONES_NEW_HEADING = StringId("zones_new_heading")
+    val ZONES_NEW_NOTE = StringId("zones_new_note")
 
     val SHIPS: List<StringId> = listOf(
         ABOUT,
@@ -1110,6 +1112,11 @@ object StringIds {
         TAP_CAPTURE_CONSENT,
         TAP_NEEDS_OK,
         TAP_NEEDS_OK_HELP,
+        TAP_NEW_BODY,
+        TAP_NEW_HEADING,
+        TAP_NEW_NOTE,
+        TAP_NEW_SHOT,
+        TAP_NEW_VIDEO,
         TAP_NONE,
         TAP_OPEN_BLEND,
         TAP_OPEN_FIELDS,
@@ -1160,8 +1167,6 @@ object StringIds {
         TRIO_NAMES_SMALLER,
         TRIO_NEXT_STOP,
         TRIO_NO_POWER,
-        TRIO_NEW_BODY,
-        TRIO_NEW_NOTE,
         TRIO_RIGHT,
         TRIO_RIGHT_SHORT,
         TRIO_ROUTE,
@@ -1204,11 +1209,7 @@ object StringIds {
         YOUR_OWN,
         ZONE_BAR_COLOUR,
         ZONE_BAR_EACH,
-        ZONE_BAR_NEW_BODY,
-        ZONE_BAR_NEW_HEADING,
-        ZONE_BAR_NEW_NOTE,
         ZONE_BAR_YOURS,
-        ZONES_NEW_DESC,
         ZONE_COLOURS,
         ZONE_LOOK,
         ZONE_LOOK_BAR,
@@ -1219,6 +1220,9 @@ object StringIds {
         ZONE_NUMBER_COLOUR,
         ZONE_TINT,
         ZONES,
+        ZONES_NEW_BODY,
+        ZONES_NEW_HEADING,
+        ZONES_NEW_NOTE,
     )
 
     val SPOKEN: List<StringId> = listOf(

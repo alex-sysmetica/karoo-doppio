@@ -412,7 +412,7 @@ object RecordPlan {
             only(
                 ScreenId.TINT, ScreenId.COLOUR, ScreenId.STYLE, ScreenId.PRESETS,
                 ScreenId.PICK_VALUE, ScreenId.SETUP_ZONES, ScreenId.UPDATE_NEW,
-                ScreenId.ZONES_NEW, ScreenId.ZONE_BAR_NEW, ScreenId.TRIO_NEW,
+                ScreenId.ZONES_NEW, ScreenId.CUSTOM_NEW, ScreenId.TAP_NEW,
             ),
         ),
         State(
@@ -505,8 +505,8 @@ object RecordPlan {
                 ScreenId.HOME, ScreenId.SETTINGS, ScreenId.FIELDS, ScreenId.STYLE,
                 ScreenId.SPECIALS, ScreenId.SPECIAL, ScreenId.NIGHT, ScreenId.NIGHT_NEW,
                 ScreenId.NIGHT_SET, ScreenId.HOME_RIDER, ScreenId.UPDATE_NEW, ScreenId.SWITCH_NEW,
-                ScreenId.SPECIALS_NEW, ScreenId.TRIO_NEW, ScreenId.VOICE_NEW, ScreenId.LANG_NEW,
-                ScreenId.ZONES_NEW, ScreenId.CUSTOM_NEW, ScreenId.ZONE_BAR_NEW,
+                ScreenId.SPECIALS_NEW, ScreenId.TAP_NEW, ScreenId.VOICE_NEW, ScreenId.LANG_NEW,
+                ScreenId.ZONES_NEW, ScreenId.CUSTOM_NEW,
             ),
         ),
         // Through with the pages after the update: How should Doppio talk? stands alone (KE-214)
@@ -750,11 +750,11 @@ object RecordPlan {
             "update_skip", true, "fresh", Route(ScreenId.SPECIALS_NEW), listOf(up, up, select),
             ScreenId.HOME,
         ),
-        // Down the long page of the zone bar, under its blur: Zone number picked Off, on to Trio
+        // Down the long page about zones, under its blur: Zone number picked Off, and on
         Walk(
-            "update_zone_bar", true, "fresh", Route(ScreenId.ZONE_BAR_NEW),
-            times(3, down) + listOf(select, down, select) + times(2, down) + select,
-            ScreenId.TRIO_NEW,
+            "update_zones", true, "fresh", Route(ScreenId.ZONES_NEW),
+            times(2, down) + listOf(select, down, select) + times(6, down) + select,
+            ScreenId.SWITCH_NEW,
         ),
         // From the top row, as the ring starts lower in French and Italian: the second row picked,
         // then the first, which the next page then speaks

@@ -2,8 +2,6 @@ package com.alex.karoo.doppio.app.shell.blocks
 
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.PreviewCell
-import com.alex.karoo.doppio.app.core.field.SpecialCell
-import com.alex.karoo.doppio.app.core.model.SpecialConfig
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.shell.BuildCtx
@@ -73,13 +71,11 @@ internal fun Column<BuildCtx>.onPaper(
     w: Double,
     spoken: String,
 ) {
-    val wide = shot.cellKey == SpecialCell.KEY
-    val scale = w / if (wide) SpecialCell.W else PreviewCell.W
-    val h = scale * if (wide) SpecialCell.H else PreviewCell.H
+    val scale = w / PreviewCell.W
     put(
         Field(
             id = ElementId(id),
-            rect = RectPx(paper.x + x, paper.y + y, w, h),
+            rect = RectPx(paper.x + x, paper.y + y, w, scale * PreviewCell.H),
             shot = shot,
             scale = scale,
             rotationDeg = 0.0,
@@ -95,18 +91,7 @@ internal fun Column<BuildCtx>.note(id: String, text: String, gapAfter: Int = 0) 
     y = grownText(id, text, rect) + gapAfter
 }
 
-/**
- * This page with [config] in the place [EXAMPLE], whatever the rider has there: so an example goes
- * the way of a real field, and nothing is stored.
- */
-internal fun BuildCtx.showing(config: SpecialConfig): BuildCtx = BuildCtx(
-    ui = ui.copy(specials = ui.specials.mapIndexed { i, own -> if (i == 0) config else own }),
-    route = route, view = view, t = t, valueNames = valueNames, names = names, measure = measure,
-    fieldProbe = fieldProbe, catalogue = catalogue, env = env, root = root, editor = editor,
-    texts = texts, debug = debug, voices = voices,
-)
-
-/** The place an example of a specialty field borrows ([showing]). */
+/** The place an example of a specialty field borrows. */
 internal val EXAMPLE = SpecialSlot(1)
 
 /** The body starts 6 px under the heading, and 18 px are under it. */

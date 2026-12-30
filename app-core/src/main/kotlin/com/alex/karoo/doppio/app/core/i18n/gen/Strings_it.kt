@@ -649,9 +649,6 @@ object StringsIt : Strings {
             "trio_names_help" to "Quando un nome non sta più nel suo riquadro.",
             "trio_names_short" to "Nome breve",
             "trio_names_smaller" to "Testo più piccolo",
-            "trio_new_body" to "Tre riquadri in un campo largo, due valori in ognuno. Mescolali " +
-                "come ti piace.",
-            "trio_new_note" to "Versa un Trio da Home\u00A0›\u00A0Campi\u00A0specialty.",
             "trio_next_stop" to "Prossima tappa",
             "trio_no_power" to "Senza misuratore di potenza",
             "trio_right" to "Riquadro destro",
@@ -709,16 +706,22 @@ object StringsIt : Strings {
             "zone_number_colour" to "Colore dei numeri",
             "zone_tint" to "Tinta delle zone",
             "zones" to "Zone",
-            "zones_new_desc" to "Nuovo look per le zone. Scegli il tuo.",
             "custom_new_heading" to "Fai spiccare un campo",
             "custom_new_body" to "I tuoi campi seguono tutti lo stesso stile. Ora ognuno può " +
                 "avere il suo.",
             "custom_new_note" to "Apri un campo, poi Stile. L’etichetta indica i campi con uno " +
                 "stile proprio.",
-            "zone_bar_new_heading" to "Dove sei nella tua zona?",
-            "zone_bar_new_body" to "Le zone più basse sono già piene. Più ci dai dentro, più la " +
-                "tua si riempie.",
-            "zone_bar_new_note" to "Dopo puoi cambiare tutto in Home\u00A0›\u00A0Stile.",
+            "tap_new_heading" to "Cogli l’attimo",
+            "tap_new_body" to "Ora basta un tocco su un campo e la pagina dati è tua, in foto o " +
+                "in video.",
+            "tap_new_shot" to "In Pictures/Doppio",
+            "tap_new_video" to "Fino a 60\u00A0s, in Movies/Doppio",
+            "tap_new_note" to "Apri un campo, poi Al tocco. Serve il tuo OK al primo tocco di " +
+                "ogni uscita.",
+            "zones_new_body" to "Le zone più basse sono già piene. Più ci dai dentro, più la tua " +
+                "si riempie.",
+            "zones_new_heading" to "Dove sei nella tua zona?",
+            "zones_new_note" to "Dopo puoi cambiare tutto in Home\u00A0›\u00A0Stile.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

@@ -638,9 +638,6 @@ object StringsPl : Strings {
             "trio_names_help" to "Gdy nazwa nie mieści się na karcie.",
             "trio_names_short" to "Krótka nazwa",
             "trio_names_smaller" to "Mniejszy tekst",
-            "trio_new_body" to "Trzy karty w jednym szerokim polu, na każdej dwie wartości. " +
-                "Mieszaj je, jak lubisz.",
-            "trio_new_note" to "Nalej sobie pierwsze: Start\u00A0›\u00A0Pola\u00A0specialty.",
             "trio_next_stop" to "Następny postój",
             "trio_no_power" to "Bez pomiaru mocy",
             "trio_right" to "Prawa karta",
@@ -697,16 +694,22 @@ object StringsPl : Strings {
             "zone_number_colour" to "Kolor numerów",
             "zone_tint" to "Zabarwienie stref",
             "zones" to "Strefy",
-            "zones_new_desc" to "Strefy mają nowy wygląd. Wybierz swój.",
             "custom_new_heading" to "Wyróżnij jedno pole",
             "custom_new_body" to "Wszystkie twoje pola mają wspólny styl. Teraz każde może mieć " +
                 "własny.",
             "custom_new_note" to "Otwórz pole, potem Styl. Pola z własnym stylem poznasz po " +
                 "etykiecie.",
-            "zone_bar_new_heading" to "Ile do następnej strefy?",
-            "zone_bar_new_body" to "Niższe strefy są pełne. Im więcej z siebie dajesz, tym " +
+            "tap_new_heading" to "Uchwyć chwilę",
+            "tap_new_body" to "Teraz jedno dotknięcie pola i masz stronę jazdy na zdjęciu lub " +
+                "wideo.",
+            "tap_new_shot" to "W folderze Pictures/Doppio",
+            "tap_new_video" to "Do 60\u00A0s, folder Movies/Doppio",
+            "tap_new_note" to "Otwórz pole, potem Po dotknięciu. Karoo zapyta o zgodę raz na " +
+                "jazdę.",
+            "zones_new_body" to "Niższe strefy są pełne. Im więcej z siebie dajesz, tym " +
                 "pełniejsza twoja.",
-            "zone_bar_new_note" to "To wszystko zmienisz potem: Start\u00A0›\u00A0Styl.",
+            "zones_new_heading" to "Ile do następnej strefy?",
+            "zones_new_note" to "To wszystko zmienisz potem: Start\u00A0›\u00A0Styl.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

@@ -342,8 +342,8 @@ class OnTapScreenTest {
         val help = texts.single { it.id.id == "help" }
         val hold = texts.single { it.id.id == "helpHold" }
         val words = hold.lines.joinToString(" ")
-        assertTrue(words.startsWith("With a tap action set, you can't long-press this field"))
-        assertTrue(words.endsWith("None keeps the long-press."))
+        assertTrue(words.startsWith("A tap action replaces the long press"))
+        assertTrue(words.endsWith("Choose None to keep it."))
         assertEquals(12.0, hold.rect.y - (help.rect.y + help.rect.h), 0.0)
         assertTrue(frame.stops.none { it.element.id == "helpHold" })
     }

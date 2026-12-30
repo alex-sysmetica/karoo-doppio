@@ -156,6 +156,7 @@ object FieldNamesDe : FieldNames {
             "avg_speed" to "Ø-V",
             "battery_left" to "REICHT",
             "cadence" to "TF",
+            "climb_avg_speed" to "V ANST.",
             "climb_height" to "ANST.",
             "climb_number" to "ANST NR",
             "descent_to_poi" to "TM POI",

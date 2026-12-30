@@ -114,7 +114,7 @@ object StringsDeMechanic : Strings {
             "delete" to "Löschen",
             "delete_field" to "Feld löschen",
             "delete_this_field" to "Feld löschen",
-            "desc_climb_number_and_left" to "Nummer des Anstiegs, und wie weit noch rauf",
+            "desc_climb_number_and_left" to "Anstiegsnummer, und noch rauf auf der Route",
             "desc_climb_top_and_number" to "Dieser Gipfel und die Nummer des Anstiegs",
             "desc_climb_top_and_when" to "Dieser Gipfel und wann du oben bist",
             "desc_climbing_left_and_top" to "Noch rauf oder runter, und dieser Gipfel",

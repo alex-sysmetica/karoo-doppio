@@ -369,7 +369,7 @@ class OffPlanLockTest {
             "478x168" to "98607a3ecd9ce88a",
             "478x142" to "ce310ec9b1676902",
             "238x168" to "ca955b04cfc0caa0",
-            "238x142" to "35f6530ed521a0cf",
+            "238x142" to "c33bf7d1547e5a75",
             "238x142L" to "0c278b2a051404c7",
             "236x141" to "acd1f65f93794337",
             "474x188" to "f2942ac41295d5e8",

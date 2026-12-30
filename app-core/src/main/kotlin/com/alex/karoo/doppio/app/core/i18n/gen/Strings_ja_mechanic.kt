@@ -134,7 +134,7 @@ object StringsJaMechanic : Strings {
             "desc_next_stop_far_and_long" to "次の立ち寄り先までの距離と時間",
             "desc_now_and_peak" to "現在と、このライドのピーク",
             "desc_now_and_top_speed" to "現在と、このライドの最高速度",
-            "desc_now_vs_climb" to "今を、この登り全体と比べる",
+            "desc_now_vs_climb" to "今を、この坂全体と比べる",
             "desc_now_vs_ride" to "今を、ライド全体と比べる",
             "desc_on_target" to "現在と、ワークアウトの目標",
             "desc_out_and_stopped" to "経過した時間と、止まっていた時間",

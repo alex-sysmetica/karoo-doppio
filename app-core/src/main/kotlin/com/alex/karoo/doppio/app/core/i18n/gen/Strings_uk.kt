@@ -75,7 +75,7 @@ object StringsUk : Strings {
             "clear_this_card" to "Очистити картку",
             "clear_this_field" to "Очистити поле",
             "climb" to "Підйом",
-            "climb_avg_speed" to "Сер. швидк. підйому",
+            "climb_avg_speed" to "Сер. швидк. на підйомі",
             "climb_height" to "Висота підйому",
             "climb_number" to "Номер підйому",
             "collapse" to "Згорнути",

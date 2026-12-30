@@ -50,6 +50,27 @@ class ClimbSpeedTest {
         assertEquals(NO_NUMBER, ClimbSpeed.compute(next))
     }
 
+    /** A wheel that counts 3 % too much, or a way to a viewpoint and back, is no other climb. */
+    @Test
+    fun whatIsRiddenMoreThanTheClimbKeepsItsStart() {
+        val long = at(12_400.0, 3_600, onClimb = 12_000.0, climb = foot)
+        assertEquals(foot, ClimbSpeed.climb(long))
+        assertTrue(ClimbSpeed.compute(long) is Reading.Live)
+        val aside = at(3_400.0, 1_200, onClimb = 3_000.0, climb = foot)
+        assertEquals(foot, ClimbSpeed.climb(aside))
+        val downAndUp = at(3_500.0, 1_300, onClimb = 2_400.0, climb = foot)
+        assertEquals(foot, ClimbSpeed.climb(downAndUp))
+    }
+
+    /** The next climb is another one from its foot, and also where it is seen higher up first. */
+    @Test
+    fun theNextClimbIsAnotherOneWhereverItIsSeenFirst() {
+        val seenAtItsFoot = at(1_400.0, 420, onClimb = 0.0, climb = foot)
+        assertEquals(ClimbStart(41_400.0, 7_620_000), ClimbSpeed.climb(seenAtItsFoot))
+        val seenHigherUp = at(2_900.0, 900, onClimb = 1_500.0, climb = foot)
+        assertEquals(ClimbStart(42_900.0, 8_100_000), ClimbSpeed.climb(seenHigherUp))
+    }
+
     /** Past the top the start stays, for a climb that goes on, and there is no number of now. */
     @Test
     fun offTheClimbTheRideDoesNotCount() {

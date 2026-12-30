@@ -137,6 +137,7 @@ object FieldNamesEn : FieldNames {
             "battery" to "BATT",
             "battery_left" to "LASTS",
             "cadence" to "CAD",
+            "climb_avg_speed" to "CLB SPD",
             "descent_remaining" to "REM DSC",
             "descent_to_poi" to "POI DSC",
             "distance" to "DIST",

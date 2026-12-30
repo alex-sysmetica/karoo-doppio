@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.core.format.RawUnits
 import com.alex.karoo.doppio.app.core.values.Reading
 import com.alex.karoo.doppio.app.core.values.RidePhase
 import com.alex.karoo.doppio.app.core.values.Why
+import kotlin.math.max
 import kotlin.math.roundToLong
 
 /**
@@ -17,9 +18,9 @@ import kotlin.math.roundToLong
  * That is a few metres after the foot. It is later where the ride, or the field, began on the climb:
  * then the average counts from there.
  *
- * Another climb begins where its foot is more than [NEXT_FOOT_M] past that place. The Karoo can join
- * two climbs into a longer one while the rider is on it, and it works the climb out anew after a
- * detour: the foot is not past the start then, so the average goes on.
+ * Another climb begins where its foot is well past that place ([isAnother]). The Karoo can join two
+ * climbs into a longer one while the rider is on it: the foot is before the start then, and the
+ * average goes on. The metres of a side trip belong to the climb too, up to a point.
  *
  * It has no number before [LEAST_M]: over the first metres it would jump with every one of them.
  */
@@ -28,8 +29,8 @@ object ClimbSpeed : DerivedCalc {
     const val LEAST_M = 50.0
 
     /**
-     * How far past the start a foot is another climb's, in m. No climb is as short as this, and the
-     * distance along the route and the one the rider rode differ by a little.
+     * How far past the start a foot is another climb's, in m, for a rider who is near that foot. No
+     * climb is as short as this.
      */
     const val NEXT_FOOT_M = 300.0
 
@@ -55,10 +56,19 @@ object ClimbSpeed : DerivedCalc {
         val kept = i.climb?.takeIf {
             it.distanceM <= now.distanceM && it.movingMs <= now.movingMs
         }
-        val foot = fromFoot.read(i)?.let { now.distanceM - it } ?: return kept
-        return kept?.takeIf { foot - it.distanceM <= NEXT_FOOT_M }
+        val up = fromFoot.read(i) ?: return kept
+        return kept?.takeUnless { isAnother(up, now.distanceM - it.distanceM) }
             ?: now.takeIf { i.ride == RidePhase.RECORDING }
     }
+
+    /**
+     * Whether a rider who is [up] metres from a climb's foot, along the climb, and rode [ridden]
+     * since the start of the last one, is on another climb. What they rode more than they came up
+     * lies before the foot, or it is a side trip, a way back down, or a wheel that counts too much.
+     * So the further up they are, the more of it is allowed: a new climb is seen at its foot.
+     */
+    private fun isAnother(up: Double, ridden: Double): Boolean =
+        ridden - up > max(NEXT_FOOT_M, up / 2)
 
     override fun compute(i: DerivedInputs): Reading {
         val start = climb(i)

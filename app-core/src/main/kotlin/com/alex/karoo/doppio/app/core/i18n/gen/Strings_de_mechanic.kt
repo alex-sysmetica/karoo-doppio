@@ -139,6 +139,8 @@ object StringsDeMechanic : Strings {
             "desc_steadier_now_vs_lap" to "10s‑Leistung und Rundenschnitt",
             "desc_steep_and_far" to "Wie steil und wie weit bis oben",
             "desc_steep_and_fast" to "Wie steil und wie schnell du kletterst",
+            "desc_steep_now_and_to_top" to "Wie steil jetzt und von hier bis oben",
+            "desc_still_to_climb_and_climbed" to "Noch rauf und schon geschafft",
             "desc_to_climb_and_climbed" to "Noch rauf oder runter, und schon geschafft",
             "desc_to_ride_and_done" to "Reststrecke und gefahrene Strecke",
             "desc_to_ride_and_when" to "Reststrecke und wann du ankommst",

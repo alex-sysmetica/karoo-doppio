@@ -135,6 +135,8 @@ object StringsJaMechanic : Strings {
             "desc_steadier_now_vs_lap" to "10秒パワーを、ラップと比べる",
             "desc_steep_and_far" to "勾配と、頂上までの距離",
             "desc_steep_and_fast" to "勾配と、登る速さ",
+            "desc_steep_now_and_to_top" to "今の勾配と、頂上までの勾配",
+            "desc_still_to_climb_and_climbed" to "残りの登りと、登った高さ",
             "desc_to_climb_and_climbed" to "残りの登りか下りと、登った高さ",
             "desc_to_ride_and_done" to "残りの距離と、走った距離",
             "desc_to_ride_and_when" to "残りの距離と、到着時刻",

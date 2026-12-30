@@ -40,8 +40,8 @@ class PickerModelTest {
     }
 
     @Test
-    fun theHouseBlendsAreFortyFiveInNineCategories() {
+    fun theHouseBlendsAreFortyEightInNineCategories() {
         assertEquals(9, model.blends.size)
-        assertEquals(45, model.blends.sumOf { it.blends.size })
+        assertEquals(48, model.blends.sumOf { it.blends.size })
     }
 }

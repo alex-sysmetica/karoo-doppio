@@ -187,8 +187,8 @@ class TableCatalogueTest {
         }
         assertEquals(
             mapOf(
-                GroupIds.WORKOUT to listOf(10, 14, 41),
-                GroupIds.LAP to listOf(1, 2, 7, 8, 13, 35, 36),
+                GroupIds.WORKOUT to listOf(10, 14, 44),
+                GroupIds.LAP to listOf(1, 2, 7, 8, 13, 16, 38, 39),
             ),
             found,
         )

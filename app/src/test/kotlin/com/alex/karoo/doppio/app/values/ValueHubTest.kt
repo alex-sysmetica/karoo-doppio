@@ -1383,6 +1383,8 @@ class ValueHubTest {
         send(ValueIds.CLOCK_TIME, 61_200_000.0)
         sendState(ValueIds.DISTANCE_TO_TOP, StreamSample.Idle)
         sendState(ValueIds.ELEVATION_TO_TOP, StreamSample.Idle)
+        link.send(DerivedSdkIds.TYPE_CLIMB, StreamSample.Idle)
+        runCurrent()
 
         // Without a route or a destination.
         assertEquals(IDLE, toPoi.last())

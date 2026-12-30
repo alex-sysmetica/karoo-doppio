@@ -42,11 +42,21 @@ object ClimbCalcs {
         RawUnits.ELEVATION,
     )
 
-    /** The mean grade from here to the top. Below zero where the top is the lower end. */
+    /** How far it is to the top, from the climb's own stream too. */
+    private val climbAhead = StreamInput(
+        SourceDef.Stream(DerivedSdkIds.TYPE_CLIMB, distanceToTop.stream.fieldId),
+        RawUnits.DISTANCE,
+    )
+
+    /**
+     * The mean grade from here to the top. Below zero where the top is the lower end. Both numbers
+     * are of one point: from the two streams of their own, one comes a moment after the other, and
+     * near the top the new height over the old distance is another grade (KE-224).
+     */
     val GRADE_TO_TOP: DerivedCalc =
-        Calc(ValueIds.DOPPIO_GRADE_TO_TOP, elevationToTop, distanceToTop) { i ->
-            val height = elevationToTop.read(i)
-            val distance = distanceToTop.read(i)
+        Calc(ValueIds.DOPPIO_GRADE_TO_TOP, climbAbove, climbAhead) { i ->
+            val height = climbAbove.read(i)
+            val distance = climbAhead.read(i)
             if (height == null || distance == null || distance < GRADE_GUARD_M) {
                 null
             } else {

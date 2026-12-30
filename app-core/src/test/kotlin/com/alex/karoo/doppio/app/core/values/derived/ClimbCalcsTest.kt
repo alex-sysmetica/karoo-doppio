@@ -34,6 +34,7 @@ class ClimbCalcsTest {
     private val below =
         SourceDef.Stream(DerivedSdkIds.TYPE_CLIMB, DerivedSdkIds.FIELD_ELEVATION_FROM_BOTTOM)
     private val above = SourceDef.Stream(DerivedSdkIds.TYPE_CLIMB, elevation.fieldId)
+    private val ahead = SourceDef.Stream(DerivedSdkIds.TYPE_CLIMB, distance.fieldId)
 
     /** 133 m up over 1.8 km, at 5 m/s, at 17:00, 77 m above the bottom: a climb of 210 m. */
     private val onAClimb = mapOf(
@@ -43,6 +44,7 @@ class ClimbCalcsTest {
         clock to FIVE_PM,
         below to 77.0,
         above to 133.0,
+        ahead to 1_800.0,
     )
 
     private val calcs = mapOf(
@@ -65,18 +67,31 @@ class ClimbCalcsTest {
     @Test
     fun theGradeEndsFiftyMetresBeforeTheTop() {
         assertEquals(50.0, ClimbCalcs.GRADE_GUARD_M, 0.0)
-        val at = onAClimb + (elevation to 4.0)
-        assertEquals(8.0, number(grade(at + (distance to 50.0))), 1e-9)
+        val at = onAClimb + (above to 4.0)
+        assertEquals(8.0, number(grade(at + (ahead to 50.0))), 1e-9)
         for (metres in listOf(49.9, 1.0, 0.0, -0.0, -60.0)) {
-            assertEquals("$metres m", OFF_CLIMB, grade(at + (distance to metres)))
+            assertEquals("$metres m", OFF_CLIMB, grade(at + (ahead to metres)))
         }
-        assertEquals(OFF_CLIMB, grade(at + mapOf(distance to 0.0, elevation to 0.0)))
+        assertEquals(OFF_CLIMB, grade(at + mapOf(ahead to 0.0, above to 0.0)))
+    }
+
+    /**
+     * Both numbers are of one point. The streams of their own come one after the other: 80 m
+     * before the top of a climb of 6 % the new height over the old distance would be 5.4 %.
+     */
+    @Test
+    fun theGradeIsOfOneMoment() {
+        val at = onAClimb + mapOf(ahead to 80.0, above to 4.8)
+        for (late in listOf(88.0, 80.0)) for (height in listOf(5.28, 4.8)) {
+            val streams = mapOf(distance to late, elevation to height)
+            assertEquals(6.0, number(grade(at + streams)), 1e-9)
+        }
     }
 
     @Test
     fun aTopThatIsNotHigherHasAGradeToo() {
-        assertEquals(0.0, number(grade(onAClimb + (elevation to 0.0))), 0.0)
-        assertEquals(-1.0, number(grade(onAClimb + (elevation to -18.0))), 1e-9)
+        assertEquals(0.0, number(grade(onAClimb + (above to 0.0))), 0.0)
+        assertEquals(-1.0, number(grade(onAClimb + (above to -18.0))), 1e-9)
     }
 
     // CLIMB HEIGHT
@@ -225,6 +240,7 @@ class ClimbCalcsTest {
         for (a in numbers) for (b in numbers) for (c in numbers) for (d in numbers) {
             val given = mapOf(
                 distance to a, elevation to b, speed to c, clock to d, below to d, above to b,
+                ahead to a,
             )
             val point = inputs(given.mapNotNull { (key, n) -> n?.let { key to it } }.toMap())
             for ((id, calc) in calcs) {
@@ -237,7 +253,7 @@ class ClimbCalcsTest {
 
     @Test
     fun eachValueReadsItsStreams() {
-        assertEquals(listOf(elevation, distance), ClimbCalcs.GRADE_TO_TOP.inputs)
+        assertEquals(listOf(above, ahead), ClimbCalcs.GRADE_TO_TOP.inputs)
         assertEquals(listOf(below, above), ClimbCalcs.CLIMB_HEIGHT.inputs)
         assertEquals(listOf(distance, speed), ClimbCalcs.TIME_TO_TOP.inputs)
         assertEquals(listOf(clock, distance, speed), ClimbCalcs.ETA_AT_TOP.inputs)

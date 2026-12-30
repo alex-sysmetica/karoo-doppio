@@ -4,6 +4,8 @@ import com.android.build.api.dsl.ApkSigningConfig
 import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import java.io.File
+import java.security.KeyStore
+import java.security.MessageDigest
 import java.util.Properties
 import org.gradle.api.GradleException
 import org.gradle.api.Project
@@ -42,14 +44,40 @@ private fun keyFile(project: Project): File = project.rootProject.file(KEY_FILE)
 /** Whether [signApp] signs with the release key here: [KEY_FILE] is there. */
 fun hasReleaseKey(project: Project): Boolean = keyFile(project).isFile
 
+/**
+ * The SHA-256 of the certificate of the key [KEY_FILE] names, as `apksigner` prints it: what
+ * Android compares when a release is to be installed over the last one. `null` without that file.
+ * It is no secret, every APK carries the certificate.
+ */
+fun releaseCertificate(project: Project): String? {
+    if (!hasReleaseKey(project)) return null
+    val entry = keyEntries(project)
+    val store = project.rootProject.file(entry("storeFile"))
+    return certificateOf(store, entry("storePassword"), entry("keyAlias"))
+}
+
+/** The SHA-256 of the certificate of [alias] in the key store [file], in lower-case hex. */
+internal fun certificateOf(file: File, password: String, alias: String): String {
+    val certificate = KeyStore.getInstance(file, password.toCharArray()).getCertificate(alias)
+        ?: throw GradleException("the key store of $KEY_FILE has no such keyAlias")
+    return MessageDigest.getInstance("SHA-256").digest(certificate.encoded)
+        .joinToString("") { "%02x".format(it) }
+}
+
+/** The entries of [KEY_FILE] by name. A name that is not there is an error. */
+private fun keyEntries(project: Project): (String) -> String {
+    val file = keyFile(project)
+    val entries = Properties().also { entries -> file.reader().use(entries::load) }
+    return { name ->
+        entries.getProperty(name) ?: throw GradleException("$KEY_FILE has no $name")
+    }
+}
+
 /** The key [KEY_FILE] names, `null` without that file. A file that lacks an entry is an error. */
 private fun releaseKey(project: Project, android: ApplicationExtension): ApkSigningConfig? {
     if (!hasReleaseKey(project)) return null
     val root = project.rootProject
-    val file = keyFile(project)
-    val entries = Properties().also { entries -> file.reader().use(entries::load) }
-    fun entry(name: String): String =
-        entries.getProperty(name) ?: throw GradleException("$KEY_FILE has no $name")
+    val entry = keyEntries(project)
     return android.signingConfigs.create("release") {
         keyAlias = entry("keyAlias")
         keyPassword = entry("keyPassword")

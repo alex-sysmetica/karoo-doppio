@@ -90,7 +90,10 @@ class ReleaseManifestTest {
     fun linksThePicturesOnMainInTheirOrder() {
         val base = "https://raw.githubusercontent.com/example/karoo-doppio/main/docs/store/"
         val urls = decode(manifest().toJson())["screenshotUrls"]
-        val names = "two-shots ready-pairs styles colours day-and-night setup".split(" ")
+        val names = listOf(
+            "two-shots", "ready-pairs", "auto-switch", "trio", "heart-rate-and-power", "styles",
+            "colours", "own-style", "day-and-night", "setup", "languages",
+        )
         assertEquals(names.map { "$base$it.png" }, urls)
     }
 
@@ -123,8 +126,8 @@ class ReleaseManifestTest {
         assertEquals(wrong("no PNG"), problems())
 
         picture("setup.png")
-        picture("seventh.png")
-        assertEquals(listOf("docs/store/seventh.png is not in the manifest."), problems())
+        picture("stray.png")
+        assertEquals(listOf("docs/store/stray.png is not in the manifest."), problems())
     }
 
     /** The page's own text and name, read as Gradle reads them. */
@@ -260,13 +263,16 @@ class ReleaseManifestTest {
 
     private fun apkRefusals(
         releaseKey: Boolean = true,
+        certificate: String? = "5aca",
+        tagged: Boolean = false,
         uncommitted: List<String>? = emptyList(),
         commitAtStart: String? = "1a2b3c4",
         commit: String? = commitAtStart,
         homeFpsSet: Boolean = false,
         apkVerified: Boolean = true,
     ) = ReleaseManifest.apkRefusals(
-        releaseKey, uncommitted, commitAtStart, commit, homeFpsSet, apkVerified,
+        releaseKey, certificate, "5aca", "1.1.0", tagged,
+        uncommitted, commitAtStart, commit, homeFpsSet, apkVerified,
     )
 
     @Test
@@ -279,6 +285,19 @@ class ReleaseManifestTest {
         val refusal = apkRefusals(releaseKey = false).single()
         assertTrue(refusal, "keystore.properties" in refusal && "debug key" in refusal)
         assertTrue("says what to do without the key: $refusal", "assembleRelease" in refusal)
+    }
+
+    @Test
+    fun refusesAnApkWithAnotherKeyThanTheReleases() {
+        val refusal = apkRefusals(certificate = "0bad").single()
+        assertTrue(refusal, "0bad" in refusal && "5aca" in refusal)
+        assertEquals("one reason is enough", 1, apkRefusals(false, certificate = null).size)
+    }
+
+    @Test
+    fun refusesAVersionNameThatIsOut() {
+        val refusal = apkRefusals(tagged = true).single()
+        assertTrue(refusal, "v1.1.0 is out" in refusal && "doppio.versionName" in refusal)
     }
 
     @Test
@@ -312,7 +331,16 @@ class ReleaseManifestTest {
 
     @Test
     fun namesEveryReasonAtOnce() {
-        assertEquals(5, apkRefusals(false, listOf("?? a"), "1a2b3c4", "5d6e7f8", true, false).size)
+        val refusals = apkRefusals(
+            releaseKey = false,
+            tagged = true,
+            uncommitted = listOf("?? a"),
+            commitAtStart = "1a2b3c4",
+            commit = "5d6e7f8",
+            homeFpsSet = true,
+            apkVerified = false,
+        )
+        assertEquals(6, refusals.size)
     }
 
     private fun strings(body: String) = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n" +

@@ -67,31 +67,17 @@ class UnitTrustTest {
 
     private companion object {
         /** The only version that [ACCEPTED] holds for. */
-        const val ACCEPTED_FOR = "1.0.0"
+        const val ACCEPTED_FOR = "1.1.0"
 
         /**
-         * The values that ship in [ACCEPTED_FOR] with a unit that is only reported (KE-43). They
-         * are to be measured on a Karoo for the version after it.
+         * The values that ship in [ACCEPTED_FOR] with a unit that is only reported (KE-227). They
+         * are to be measured on a Karoo for the version after it. The climb's average speed is
+         * worked out from the ride's distance and time, whose units are measured.
          */
         val ACCEPTED: Set<String> = setOf(
-            ValueIds.SPEED, ValueIds.AVERAGE_SPEED, ValueIds.MAX_SPEED, ValueIds.POWER_ZONE,
-            ValueIds.HR_ZONE, ValueIds.ELEVATION_GRADE, ValueIds.DOPPIO_GRADE_TO_TOP,
-            ValueIds.DOPPIO_CLIMB_HEIGHT, ValueIds.DOPPIO_TIME_TO_TOP, ValueIds.DOPPIO_ETA_AT_TOP,
-            ValueIds.PRESSURE_ELEVATION_CORRECTION, ValueIds.ELEVATION_GAIN,
-            ValueIds.ELEVATION_REMAINING, ValueIds.DESCENT_REMAINING, ValueIds.DISTANCE_TO_TOP,
-            ValueIds.ELEVATION_TO_TOP, ValueIds.DISTANCE, ValueIds.ELAPSED_TIME, ValueIds.RIDE_TIME,
-            ValueIds.PAUSED_TIME, ValueIds.CLOCK_TIME, ValueIds.SUNRISE, ValueIds.SUNSET,
-            ValueIds.TIME_TO_SUNRISE, ValueIds.TIME_TO_SUNSET, ValueIds.DISTANCE_TO_DESTINATION,
-            ValueIds.TIME_TO_DESTINATION, ValueIds.TIME_OF_ARRIVAL, ValueIds.DOPPIO_TO_POI,
-            ValueIds.DOPPIO_TIME_TO_POI, ValueIds.DOPPIO_ETA_AT_POI, ValueIds.DOPPIO_ASCENT_TO_POI,
-            ValueIds.DOPPIO_DESCENT_TO_POI, ValueIds.BATTERY_PERCENT, ValueIds.DOPPIO_BATTERY_LEFT,
-            ValueIds.DOPPIO_DRAIN, ValueIds.WORKOUT_REMAINING_INTERVAL_DURATION,
-            ValueIds.AVERAGE_SPEED_LAP, ValueIds.MAX_SPEED_LAP, ValueIds.AVERAGE_SPEED_LAST_LAP,
-            ValueIds.ELEVATION_GAIN_LAP, ValueIds.ELEVATION_LOSS_LAP, ValueIds.MIN_ELEVATION_LAP,
-            ValueIds.MAX_ELEVATION_LAP, ValueIds.AVERAGE_ELEVATION_LAP,
-            ValueIds.ELEVATION_GAIN_LAST_LAP, ValueIds.ELEVATION_LOSS_LAST_LAP,
-            ValueIds.DISTANCE_LAP, ValueIds.DISTANCE_LAP_LAST_LAP, ValueIds.ELAPSED_TIME_LAP,
-            ValueIds.ELAPSED_TIME_LAST_LAP,
+            ValueIds.POWER_ZONE, ValueIds.HR_ZONE, ValueIds.DOPPIO_CLIMB_HEIGHT,
+            ValueIds.WORKOUT_REMAINING_INTERVAL_DURATION, ValueIds.MIN_ELEVATION_LAP,
+            ValueIds.DOPPIO_CLIMB_AVG_SPEED,
         ).map { it.value }.toSet()
     }
 }

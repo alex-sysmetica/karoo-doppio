@@ -63,6 +63,16 @@ fun headCommit(root: File, environment: Map<String, String> = System.getenv()): 
     askGit(root, environment, "rev-parse", "--verify", "--quiet", "HEAD")?.singleOrNull()
 
 /**
+ * Whether the checkout at [root] has the [tag]. A tag that was never fetched is not seen. `null`
+ * where git cannot say.
+ */
+fun hasTag(
+    root: File,
+    tag: String,
+    environment: Map<String, String> = System.getenv(),
+): Boolean? = askGit(root, environment, "tag", "--list", tag)?.contains(tag)
+
+/**
  * What the checkout at [root] has that its commit does not: the changed, deleted and new files, a
  * line each as `git status` writes them (`?? app/New.kt`). The files git ignores are left out.
  * `null` where git cannot say.

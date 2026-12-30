@@ -229,7 +229,7 @@ object StringsJaMechanic : Strings {
             "home_specials_sub" to "5個中{0}個を設定済み",
             "home_specials_sub_empty" to "未設定のフィールドが5個",
             "howto_footer" to "Doppioは、Karooのフィールド一覧にあります。",
-            "howto_step_1" to "「プロファイル」を開き、プロファイルとデータページを選びます。",
+            "howto_step_1" to "プロファイルを開いて、データページを選びます。",
             "howto_step_2" to "入れ替えたいフィールドをタップします。",
             "howto_step_3" to "Doppioを選び、フィールドを1つ選びます。",
             "hr_zone" to "心拍ゾーン",

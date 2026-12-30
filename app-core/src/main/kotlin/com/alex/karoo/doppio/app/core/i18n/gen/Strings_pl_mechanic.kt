@@ -164,7 +164,8 @@ object StringsPlMechanic : Strings {
             "developer" to "Dla programistów",
             "distance" to "Dystans",
             "done_eyebrow" to "Gotowe do drogi",
-            "done_footer" to "Konfiguracja jeszcze raz: Ustawienia › Dla programistów.",
+            "done_footer" to "Konfiguracja jeszcze raz: " +
+                "Ustawienia\u00A0›\u00A0Dla\u00A0programistów.",
             "done_heading" to "Teraz na stronę jazdy",
             "doppio" to "Doppio",
             "drain" to "Zużycie",

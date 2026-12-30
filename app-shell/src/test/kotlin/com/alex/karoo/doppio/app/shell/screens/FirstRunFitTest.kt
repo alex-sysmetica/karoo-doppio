@@ -14,14 +14,24 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The first-run pages on the recorded widths, in English: each but the language list fits one
- * screen, its content above the bottom pills. The faint version stays between the pills.
+ * The first-run pages on the recorded widths, in English, and the last one in every language:
+ * each but the language list fits one screen, its content above the bottom pills. The faint
+ * version stays between the pills.
  */
 class FirstRunFitTest {
     @Test
     fun theFirstRunPagesFitOneScreen() = eachLine(ALL - SCROLLING) { line, frame ->
         assertTrue("${line.where}: ends at ${frame.bottom()}", frame.bottom() <= Dims.BOTTOM)
         assertEquals(line.where, Dims.SCREEN_H, frame.contentHeight)
+    }
+
+    /** All set ends with where to find the setup again: no blur over that line (KE-205). */
+    @Test
+    fun theLastPageFitsInEveryLanguage() = ScreenFixtures.langs.forEach { lang ->
+        eachLine(setOf(ScreenId.DONE), lang) { line, frame ->
+            assertEquals(line.where, Dims.SCREEN_H, frame.contentHeight)
+            assertFalse(line.where, frame.blursEdges)
+        }
     }
 
     /** On every page between the pills; where the page scrolls, over a blur (KE-205). */
@@ -35,9 +45,10 @@ class FirstRunFitTest {
 
     private fun eachLine(
         screens: Set<ScreenId>,
+        lang: Lang = Lang("en"),
         check: (ScreenLine, ScreenFrame<BuildCtx>) -> Unit,
     ) {
-        val lines = ScreenFixtures.lines(Lang("en")).filter { it.screen in screens }
+        val lines = ScreenFixtures.lines(lang).filter { it.screen in screens }
         assertTrue("no first-run line", lines.isNotEmpty())
         lines.forEach { check(it, Screens.screen(it.route).build(it.ctx())) }
     }

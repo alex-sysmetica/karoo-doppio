@@ -187,11 +187,13 @@ internal object HeaderLayout : FieldLayout {
         val placed = line?.let { inRidersFont(it, field, second, spec.style, le) }
         val shown = placed?.let { shown(field, second, it) }
         val bar = values.bar?.takeIf { placed != null }
+        val nameOver = fit.name.lines.first().takeUnless { fit.above }
         val ops = headerOps(cell, values, fit, spec.style, le) + mainOps +
-            placed?.let { secondOps(cell, spec.style, field, second, it, checkNotNull(shown), le) }
-                .orEmpty() +
+            placed?.let {
+                secondOps(cell, spec.style, field, second, it, checkNotNull(shown), nameOver, le)
+            }.orEmpty() +
             bar?.let {
-                val box = BarPlace.onLine(cell, checkNotNull(placed), spec.style, le)
+                val box = BarPlace.onLine(cell, checkNotNull(placed), spec.style, nameOver, le)
                 BarDrawing.ops(box, it, spec.style, le)
             }.orEmpty()
         return FieldPlan(
@@ -265,7 +267,8 @@ internal object HeaderLayout : FieldLayout {
     /**
      * The second value's icon and value. A held one keeps the place of its last value and draws
      * "--"; a missing one is "--", never a chip. A zone bar stays for both, every part empty
-     * ([BarPlace.ofZone]). Its icon is the second value's colour unless the value is not live.
+     * ([BarPlace.ofZone]), clear of [nameOver], the name where that is over it. Its icon is the
+     * second value's colour unless the value is not live.
      */
     private fun secondOps(
         cell: Cell,
@@ -274,6 +277,7 @@ internal object HeaderLayout : FieldLayout {
         second: Second,
         placed: HeaderSecond,
         text: String,
+        nameOver: NameLine?,
         le: LayoutEnv,
     ): List<DrawOp> {
         val role = when (second) {
@@ -290,7 +294,7 @@ internal object HeaderLayout : FieldLayout {
         val baseline = placed.baseline.toDouble()
         val zone = field.zone
         val value = if (field.bar != null) {
-            BarDrawing.ops(BarPlace.atEnd(placed, style, le), field.bar, style, le)
+            BarDrawing.ops(BarPlace.atEnd(placed, style, nameOver, le), field.bar, style, le)
         } else if (zone != null && text != NO_NUMBER) {
             val chip = ChipGeometry.of(zone, placed.size, le)
             ZoneChip.ops(zone, chip, chip.at(anchor, x, baseline))

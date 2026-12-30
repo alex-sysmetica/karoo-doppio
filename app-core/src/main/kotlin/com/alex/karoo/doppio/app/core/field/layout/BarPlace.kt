@@ -4,6 +4,7 @@ import com.alex.karoo.doppio.app.core.field.BoldStroke
 import com.alex.karoo.doppio.app.core.field.Cell
 import com.alex.karoo.doppio.app.core.field.Face
 import com.alex.karoo.doppio.app.core.field.FieldContent
+import com.alex.karoo.doppio.app.core.field.FieldPlan
 import com.alex.karoo.doppio.app.core.field.FieldSpec
 import com.alex.karoo.doppio.app.core.field.FieldStyle
 import com.alex.karoo.doppio.app.core.field.FitKey
@@ -34,6 +35,9 @@ import kotlin.math.min
  *   main value in Baseline ([beside]), on the whole line of the second value in Header ([atEnd]).
  * - A value with its average and its zones ([FieldContent.Values.bar]): in Baseline between the
  *   icons and the average ([underIcons]), in Header between the average and its icon ([onLine]).
+ *
+ * No bar covers the name over it (KE-224): under a second line of the name, or a letter that
+ * reaches down, as an Ę does, its top goes down and its foot stays where it can.
  */
 internal object BarPlace {
     /** Baseline: the widest a bar gets. Header's is [SecondaryRules.barMost]. */
@@ -72,6 +76,13 @@ internal object BarPlace {
     /** [underIcons], full width: the clear px between the bar and the widest main, at least. */
     private const val UNDER_CLEAR_FULL = 24.0
 
+    /** [underIcons]: the clear px over the average and its line, where the bar gives way. */
+    private const val UNDER_TIGHT_AIR = 3.0
+
+    /** The clear px under the second line of a name, and under the tail of a letter. */
+    private const val NAME_CLEAR = 3
+    private const val TAIL_CLEAR = 1
+
     /** Header: the clear px from where the second value's room starts to the bar. */
     const val AFTER_ICON: Int = 2
 
@@ -89,7 +100,11 @@ internal object BarPlace {
     /** The widest watts under 1000. */
     private const val UNDER_1000 = "000"
 
-    /** The [FitKey.part] of a bar's box, apart from Baseline's fit of the same texts. */
+    /**
+     * The [FitKey.part] of a bar's box, apart from Baseline's fit of the same texts. One that is
+     * under a second name line has the end of that line and where it starts for it, below 0: a tap
+     * icon can wrap a name, and the key does not hold it.
+     */
     private const val PART = 1
 
     /** What [FitKey] keeps: `null`, no bar, is an answer too. */
@@ -161,25 +176,35 @@ internal object BarPlace {
      * the middle between the icons and the average. Words in the main's place stand higher than a
      * number, and so does the average beside them: where they would come close, the bar stands a
      * little higher for it from the start. The room of the line under it is kept without an average
-     * too. `null` in a cell too low for a bar.
+     * too. `null` in a cell too low for a bar. [name]: as the field shows it.
      */
     fun underIcons(
         spec: FieldSpec,
         values: FieldContent.Values,
         main: String,
+        name: NameLayout,
         le: LayoutEnv,
     ): BarBox? {
         val text = widestUnder(spec, values, main, le)
-        return kept(spec, values, text, le) {
+        val second = name.lines.drop(1).lastOrNull()
+        val nameEnd = second?.let { endOf(it, le) } ?: 0
+        val nameLeft = second?.inkLeft?.let(JsMath::floor) ?: 0
+        val part = if (second == null) PART else -(nameEnd * spec.cell.m.w + nameLeft)
+        return kept(spec, values, text, le, part) {
             val cell = spec.cell
             val style = spec.style
             val full = isFull(cell)
-            val fit =
-                BaselineLayout.fit(cell, text, sizeSecond(values, style), style, spec.env, le)
-            val gap = style.secondaryRules.baselineGap(fit.main, le.tokens)
-            val clear = if (full) max(UNDER_CLEAR_FULL, gap) else gap
             val l = cell.m.rightInset.toDouble()
-            val r = min(l + MOST_W, mainLeft(spec, text, fit.main, le) - clear)
+
+            /** Where the bar ends before a main [text]. */
+            fun end(text: String): Double {
+                val fit =
+                    BaselineLayout.fit(cell, text, sizeSecond(values, style), style, spec.env, le)
+                val gap = style.secondaryRules.baselineGap(fit.main, le.tokens)
+                val clear = if (full) max(UNDER_CLEAR_FULL, gap) else gap
+                return min(l + MOST_W, mainLeft(spec, text, fit.main, le) - clear)
+            }
+            val r = end(text)
 
             val foot = if (style.averageBar) BarDrawing.FOOT else 0.0
             val top = iconsEnd(spec, values, le)
@@ -199,24 +224,68 @@ internal object BarPlace {
                 JsMath.round(top + (besideNumber - h) / 2),
                 JsMath.floor(top + besideWords - UNDER_LEAST_AIR / 2 - h),
             ).toDouble()
+            val mostB = top + min(besideNumber - UNDER_TIGHT_AIR, besideWords - UNDER_TIGHT_AIR)
+            // Over 1000 watts the small bar of Power is shorter, and stands where it did.
+            val far = if (seldomOver1000(spec, values)) max(r, end(UNDER_1000)) else r
+            val air = if (nameLeft < far) NAME_CLEAR else 0
             BarBox(l, t, JsMath.floor(r).toDouble(), t + h, small = !full)
+                .underLine(nameEnd, air, JsMath.floor(mostB).toDouble())
         }
     }
 
-    /** Header, in place of a zone's chip: the whole line after the icon, as high as the chip. */
-    fun atEnd(placed: HeaderSecond, style: FieldStyle, le: LayoutEnv): BarBox {
+    /** The last px row of the ink of a name's [line]. */
+    private fun endOf(line: NameLine, le: LayoutEnv): Int =
+        JsMath.ceil(line.baseline + le.metrics.text(Face.LABEL, line.size, line.text).descent)
+
+    /**
+     * This bar under a second name line that ends at [nameEnd]. It goes down for it, to [mostB] at
+     * most, and gets lower after that, with [air] over it as far as there is room. It keeps the
+     * height a number needs ([LOW]): the feet of a few letters matter less than the zone. A line
+     * that stands beside the bar needs no [air]: only the picture must not be cut inside the bar
+     * where the field gets lower ([FieldPlan.headerBandPx]).
+     */
+    private fun BarBox.underLine(nameEnd: Int, air: Int, mostB: Double): BarBox {
+        if (nameEnd <= t) return this
+        val top = max(t, min((nameEnd + air).toDouble(), mostB - min(h, LOW)))
+        return copy(t = top, b = max(b, min(top + h, mostB)))
+    }
+
+    /** This bar on the line under a [name] with a letter that reaches down into it. */
+    private fun BarBox.underTail(name: NameLine?, le: LayoutEnv): BarBox {
+        val end = name?.takeIf { it.inkLeft < r }?.let { endOf(it, le) } ?: return this
+        if (end <= t) return this
+        return copy(t = max(t, min((end + TAIL_CLEAR).toDouble(), b - LOW)))
+    }
+
+    /**
+     * Header, in place of a zone's chip: the whole line after the icon, as high as the chip.
+     * [name]: the line of the name right over it, `null` where that is under it.
+     */
+    fun atEnd(
+        placed: HeaderSecond,
+        style: FieldStyle,
+        name: NameLine?,
+        le: LayoutEnv,
+    ): BarBox {
         val h = JsMath.round(placed.size * le.tokens.type.number.digitHeight)
         val most = style.secondaryRules.barMost
         val l = max((placed.left + AFTER_ICON).toDouble(), placed.right - most)
         val b = placed.baseline.toDouble()
-        return BarBox(l, b - h, placed.right, b)
+        return BarBox(l, b - h, placed.right, b).underTail(name, le)
     }
 
     /**
      * Header, on the line of the average: from its icon to before an average of three digits, a
-     * little lower than those digits, the bar and the line under it on their middle.
+     * little lower than those digits, the bar and the line under it on their middle. [name] as in
+     * [atEnd].
      */
-    fun onLine(cell: Cell, placed: HeaderSecond, style: FieldStyle, le: LayoutEnv): BarBox {
+    fun onLine(
+        cell: Cell,
+        placed: HeaderSecond,
+        style: FieldStyle,
+        name: NameLine?,
+        le: LayoutEnv,
+    ): BarBox {
         val l = (placed.left + AFTER_ICON).toDouble()
         val average = ValueRun.em(AVERAGE, le, font = placed.font) * placed.size +
             BoldStroke.stroke(style.secondBold, placed.size)
@@ -226,7 +295,7 @@ internal object BarPlace {
         val h = JsMath.round(digits - LINE_LESS).toDouble().coerceIn(LOW, LINE_MOST_H)
         val foot = if (style.averageBar) BarDrawing.FOOT else 0.0
         val t = JsMath.round(placed.baseline - digits / 2 - (h + foot) / 2).toDouble()
-        return BarBox(l, t, JsMath.floor(r).toDouble(), t + h)
+        return BarBox(l, t, JsMath.floor(r).toDouble(), t + h).underTail(name, le)
     }
 
     /**
@@ -267,11 +336,14 @@ internal object BarPlace {
         main: String,
         le: LayoutEnv,
     ): String {
-        val seldom = !spec.style.over1000 && values.bar?.kind == ZoneKind.POWER
-        val short = seldom && !isFull(spec.cell) &&
+        val short = seldomOver1000(spec, values) &&
             ValueRun.em(main, le) <= ValueRun.em(UNDER_1000, le)
         return if (short) UNDER_1000 else widest(values, main, le)
     }
+
+    /** The one bar that has two lengths ([widestUnder]). */
+    private fun seldomOver1000(spec: FieldSpec, values: FieldContent.Values): Boolean =
+        !spec.style.over1000 && values.bar?.kind == ZoneKind.POWER && !isFull(spec.cell)
 
     /** [make] for the main [text], kept as a fit is: it asks for one. */
     private fun kept(
@@ -279,6 +351,7 @@ internal object BarPlace {
         values: FieldContent.Values,
         text: String,
         le: LayoutEnv,
+        part: Int = PART,
         make: () -> BarBox?,
     ): BarBox? {
         val second = sizeSecond(values, spec.style)
@@ -291,7 +364,7 @@ internal object BarPlace {
             },
             icon = iconOf(second),
             zone = second as? Second.Zone,
-            part = PART,
+            part = part,
         )
         return le.cache.of(key) { Kept(make()) }.box
     }

@@ -551,7 +551,8 @@ private fun mainOf(
         // It says what comes, not what is wrong: a second value's number takes its room.
         Why.NO_LAP_YET ->
             MainText.Words(ctx.fieldStrings[StringIds.FIELD_NO_LAPS_YET], yields = true)
-        Why.IDLE, Why.NO_KEY -> neverHadOne(def, ctx)
+        Why.IDLE -> neverHadOne(def, ctx)
+        Why.NO_KEY -> if (def.warmsUp) MainText.Dashes else neverHadOne(def, ctx)
         Why.NOT_YET, Why.NO_POI_AHEAD, Why.OFF_CLIMB, Why.NO_WORKOUT, Why.NO_PROFILE ->
             MainText.Dashes
     }

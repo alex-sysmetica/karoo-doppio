@@ -357,6 +357,7 @@ object StringsFrMechanic : Strings {
             "night_idle_sunset" to "Sombre la nuit",
             "night_light" to "Toujours claire",
             "night_row" to "Appli claire ou sombre",
+            "np" to "NP",
             "numbers_black" to "Noir",
             "numbers_black_white" to "Noir et blanc",
             "off" to "Non",

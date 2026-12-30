@@ -332,6 +332,7 @@ object StringsJa : Strings {
             "night_idle_sunset" to "日没後はダーク",
             "night_light" to "常にライト",
             "night_row" to "ライト／ダーク表示",
+            "np" to "NP",
             "numbers_black" to "黒",
             "numbers_black_white" to "黒と白",
             "off" to "オフ",

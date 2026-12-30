@@ -358,6 +358,7 @@ object StringsPlMechanic : Strings {
             "night_idle_sunset" to "Ciemny po zachodzie",
             "night_light" to "Zawsze jasny",
             "night_row" to "Jasny czy ciemny motyw",
+            "np" to "NP",
             "numbers_black" to "Czarny",
             "numbers_black_white" to "Czarny i biały",
             "off" to "Wył.",

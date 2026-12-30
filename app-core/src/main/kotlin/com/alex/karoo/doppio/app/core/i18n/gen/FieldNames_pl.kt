@@ -130,6 +130,7 @@ object FieldNamesPl : FieldNames {
             "max_hr" to FieldName("MAKS. TĘTNO", listOf("MAKS.TĘT.")),
             "max_power" to FieldName("MAKS. MOC", listOf("MAKS.MOC")),
             "max_speed" to FieldName("MAKS. PRĘDKOŚĆ", listOf("MAKS. PRĘD.", "V MAKS.")),
+            "np" to FieldName("NP", emptyList()),
             "paused_time" to FieldName("CZAS POSTOJU", listOf("POSTÓJ")),
             "power" to FieldName("MOC", emptyList()),
             "power_10s" to FieldName("MOC 10S", emptyList()),

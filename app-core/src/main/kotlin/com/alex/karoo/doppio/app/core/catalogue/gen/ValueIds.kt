@@ -11,6 +11,7 @@ object ValueIds {
     val SMOOTHED_10S_AVERAGE_POWER = ValueId("SMOOTHED_10S_AVERAGE_POWER")
     val AVERAGE_POWER = ValueId("AVERAGE_POWER")
     val MAX_POWER = ValueId("MAX_POWER")
+    val NORMALIZED_POWER = ValueId("NORMALIZED_POWER")
     val POWER_TO_WEIGHT = ValueId("POWER_TO_WEIGHT")
     val POWER_ZONE = ValueId("POWER_ZONE")
     val HEART_RATE = ValueId("HEART_RATE")

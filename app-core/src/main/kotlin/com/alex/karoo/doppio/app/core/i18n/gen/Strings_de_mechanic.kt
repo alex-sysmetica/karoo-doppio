@@ -352,6 +352,7 @@ object StringsDeMechanic : Strings {
             "night_idle_sunset" to "Abends dunkel",
             "night_light" to "Immer hell",
             "night_row" to "Helle oder dunkle App",
+            "np" to "NP",
             "numbers_black" to "Schwarz",
             "numbers_black_white" to "Schwarz und weiß",
             "off" to "Aus",

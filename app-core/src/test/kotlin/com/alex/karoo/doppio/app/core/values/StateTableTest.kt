@@ -39,6 +39,7 @@ class StateTableTest {
     fun aLiveMainIsItsText() {
         assertMain(text("251"), ValueIds.POWER, Reading.Live(251.0))
         assertMain(text("198"), ValueIds.AVERAGE_POWER, Reading.Live(198.0))
+        assertMain(text("214"), ValueIds.NORMALIZED_POWER, Reading.Live(214.0))
         assertMain(text("4/8"), ValueIds.WORKOUT_INTERVAL_COUNT, Reading.Live(4.0, extra = 8.0))
         assertMain(text("3/12"), ValueIds.CLIMB_NUMBER, Reading.Live(3.0, extra = 12.0))
         assertMain(text("3"), ValueIds.CLIMB_NUMBER, Reading.Live(3.0))
@@ -73,6 +74,22 @@ class StateTableTest {
         for (why in whys) {
             assertMain(MainText.Dashes, ValueIds.POWER, Reading.NoData(why))
             assertMain(MainText.Dashes, ValueIds.DOPPIO_TO_POI, Reading.NoData(why))
+        }
+    }
+
+    /** A meter that works has no NP for its first 30 s: "No Sensor" would be wrong there. */
+    @Test
+    fun aValueThatWarmsUpIsDashesAndNotWithoutASensor() {
+        val warming = listOf(
+            ValueIds.NORMALIZED_POWER, ValueIds.NORMALIZED_POWER_LAP,
+            ValueIds.NORMALIZED_POWER_LAST_LAP,
+        )
+        assertEquals(warming, shipped.values.filter { it.warmsUp }.map { it.id })
+        for (id in warming) {
+            assertMain(MainText.Dashes, id, Reading.NoData(Why.NO_KEY))
+            for (state in states - Reading.NoData(Why.NO_KEY)) {
+                assertMain(words(StringIds.FIELD_NO_SENSOR), id, state)
+            }
         }
     }
 
@@ -317,7 +334,7 @@ class StateTableTest {
     @Test
     fun everyValueWithoutANumberFollowsItsRow() {
         val values = shipped.values.filter { it.role != Role.SECOND_ONLY }
-        assertEquals("values that may be the main", 86, values.size)
+        assertEquals("values that may be the main", 87, values.size)
         for (def in values) {
             val last = Reading.Live(3.0, extra = 8.0)
             val shown = mainOf(def.id, last)
@@ -332,7 +349,8 @@ class StateTableTest {
             for (now in states) {
                 val held = Reading.Held(last, now, if (def.keepsLast) null else UNTIL)
                 assertMain(if (def.keepsLast) shown else searching, def.id, held)
-                assertMain(need, def.id, now)
+                val warming = def.warmsUp && now == Reading.NoData(Why.NO_KEY)
+                assertMain(if (warming) MainText.Dashes else need, def.id, now)
             }
         }
     }

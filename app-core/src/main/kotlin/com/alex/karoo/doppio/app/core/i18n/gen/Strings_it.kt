@@ -349,6 +349,7 @@ object StringsIt : Strings {
             "night_idle_sunset" to "Scura di sera",
             "night_light" to "Sempre chiara",
             "night_row" to "App chiara o scura",
+            "np" to "NP",
             "numbers_black" to "Nero",
             "numbers_black_white" to "Bianco e nero",
             "off" to "Off",

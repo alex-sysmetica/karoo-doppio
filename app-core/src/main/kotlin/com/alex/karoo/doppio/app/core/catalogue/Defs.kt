@@ -26,6 +26,10 @@ import com.alex.karoo.doppio.app.core.model.ValueId
  * - [restsAtZero]: the value is 0 while the Karoo says its stream is idle, and its zero is a bare
  *   `0`. The speed was seen to do both on the Karoo's own field; power and cadence follow it. Only
  *   for a value that is 0 when the rider stops: never the heart rate.
+ * - [warmsUp]: the value takes some data before its first number, as Normalized Power takes 30 s
+ *   of power. Until then its points come without it: that says nothing of the sensor, so the
+ *   field shows `--`. The last lap's do so as well after a lap without a sensor. Once there was a
+ *   number this ride, [keepsLast] goes first.
  */
 data class ValueDef(
     val id: ValueId,
@@ -47,6 +51,7 @@ data class ValueDef(
     val keepsLast: Boolean,
     val needs: Need,
     val restsAtZero: Boolean = false,
+    val warmsUp: Boolean = false,
 ) {
     /** An auto-switch value: it shows one of two others, and the lists say so with a tag. */
     val auto: Boolean get() = source is SourceDef.Auto

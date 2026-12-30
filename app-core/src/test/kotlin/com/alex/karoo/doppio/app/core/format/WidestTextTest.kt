@@ -108,8 +108,8 @@ class WidestTextTest {
         val WATTS = setOf(
             ValueIds.POWER, ValueIds.SMOOTHED_3S_AVERAGE_POWER,
             ValueIds.SMOOTHED_10S_AVERAGE_POWER, ValueIds.AVERAGE_POWER, ValueIds.MAX_POWER,
-            ValueIds.WORKOUT_POWER_TARGET, ValueIds.POWER_LAP, ValueIds.MAX_POWER_LAP,
-            ValueIds.NORMALIZED_POWER_LAP, ValueIds.AVERAGE_POWER_LAST_LAP,
+            ValueIds.NORMALIZED_POWER, ValueIds.WORKOUT_POWER_TARGET, ValueIds.POWER_LAP,
+            ValueIds.MAX_POWER_LAP, ValueIds.NORMALIZED_POWER_LAP, ValueIds.AVERAGE_POWER_LAST_LAP,
             ValueIds.NORMALIZED_POWER_LAST_LAP,
         )
 

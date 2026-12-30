@@ -142,6 +142,7 @@ object FieldNamesIt : FieldNames {
             "max_hr" to FieldName("FC MAX", emptyList()),
             "max_power" to FieldName("POTENZA MAX", listOf("POT. MAX")),
             "max_speed" to FieldName("VELOCITÀ MAX", listOf("VEL. MAX")),
+            "np" to FieldName("NP", emptyList()),
             "paused_time" to FieldName("TEMPO IN PAUSA", listOf("IN PAUSA")),
             "power" to FieldName("POTENZA", emptyList()),
             "power_10s" to FieldName("POTENZA 10S", listOf("POT. 10S")),

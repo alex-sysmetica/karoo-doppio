@@ -140,6 +140,9 @@ interface SecondaryRules {
     ) : SecondaryRules by rules {
         override val leastStep: Int = SMALLEST
         override val linesTogether: Boolean = true
+
+        // Delegated, it would be [rules] alone, and a bar would leave the line of its icon.
+        override val ofOneDigit: SecondaryRules get() = copy(rules = rules.ofOneDigit)
     }
 
     private data class Smaller(

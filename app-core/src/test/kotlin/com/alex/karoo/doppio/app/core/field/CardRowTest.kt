@@ -390,8 +390,33 @@ class CardRowTest {
     }
 
     /**
+     * So is a zone bar (KE-223). It stands on the line it has under a main of one digit, the
+     * largest, which leaves the most room under the header: that line is the row's too.
+     */
+    @Test
+    fun aBarIsOnTheLineOfTheOtherSecondValues() {
+        val bars = listOf(zone(5, ZoneKind.HR), zone(7, ZoneKind.POWER, "STREFA"))
+        val styles = listOf(style, style.copy(mainBold = 3, secondBold = 3))
+        for (style in styles) for (key in full) for (line in Line.entries) for (step in -3..3) {
+            val lines = mixed.map { card(key, it, step, line, style = style).fit }
+                .groupBy({ it.second }, { it.secondBaseline })
+            for (bar in bars) {
+                val plan = card(key, bar, step, line, bar = true, style = style)
+                val at = "$key $line $step in $style"
+                assertEquals(at, lines[plan.fit.second]?.first(), plan.fit.secondBaseline)
+                val icon = plan.ops.filterIsInstance<DrawOp.Icon>().last()
+                val part = parts(plan).first()
+                // A large second value stands a little under the middle of its icon, digits or bar.
+                val least = if (step <= 0) 2.0 else 6.0
+                assertEquals(at, icon.y + icon.box / 2, (part.t + part.b) / 2, least)
+            }
+        }
+    }
+
+    /**
      * A "/" reaches under the line, so the name under it comes down, and the names of the other
-     * cards with it. While the value is held ("--") nothing moves.
+     * cards with it. While the value is held ("--") nothing moves, nor while it has no number yet:
+     * the row makes room for the one that will come (KE-223).
      */
     @Test
     fun aSlashBringsEveryNameOfItsRowDown() {
@@ -399,10 +424,14 @@ class CardRowTest {
             for (key in full) for (step in -3..3) for (text in listOf("4/8", "-9%/h")) {
                 val slash = power("245", text)
                 val held = slash.copy(second = Second.Held(slash.second!!))
+                val missing = slash.copy(
+                    second = Second.Missing(IconIds.AC_AVG_TIPS_BOLT),
+                    nameProbe = NameProbe("245", text),
+                )
                 for ((a, b) in mixed.zipWithNext()) {
-                    fun fits(card: FieldContent.Values) = withRows.plan(
+                    fun fits(card: FieldContent.Values, line: Line = Line.ABOVE) = withRows.plan(
                         spec(key, FieldContent.Cards(listOf(a, card, b)))
-                            .copy(style = style.copy(secondarySize = step, line = Line.ABOVE)),
+                            .copy(style = style.copy(secondarySize = step, line = line)),
                     ).cards.map { it.plan.fit }
                     val row = fits(slash)
                     val at = "$key $step ${a.name} $text ${b.name}"
@@ -415,6 +444,11 @@ class CardRowTest {
                         assertTrue("$at at $size", tops.single()!! > foot)
                     }
                     assertEquals(at, row.map { it.labelTop }, fits(held).map { it.labelTop })
+                    for (line in Line.entries) {
+                        fun places(card: FieldContent.Values) = fits(card, line)
+                            .map { listOf(it.main, it.second, it.secondBaseline, it.labelTop) }
+                        assertEquals("$at $line", places(slash), places(missing))
+                    }
                 }
             }
         }

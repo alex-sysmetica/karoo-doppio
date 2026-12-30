@@ -19,6 +19,7 @@ import com.alex.karoo.doppio.app.core.field.layout.SingleLayout
 import com.alex.karoo.doppio.app.core.field.layout.TapIconPlace
 import com.alex.karoo.doppio.app.core.field.layout.WindDial
 import com.alex.karoo.doppio.app.core.field.layout.ZoneChip
+import com.alex.karoo.doppio.app.core.field.layout.fitSecond
 import com.alex.karoo.doppio.app.core.math.JsMath
 import com.alex.karoo.doppio.app.core.model.IconId
 import java.util.concurrent.atomic.AtomicBoolean
@@ -124,7 +125,8 @@ class FieldEngine(
                 RowSign.Look.SMALL_ROW -> small(spec, row, row.sign.name, one)
             }
         }
-        val slash = row.cards.any { hasSlash(it.second) }
+        // As the cards are fitted: one still without its number makes the room it will need.
+        val slash = row.cards.any { hasSlash(fitSecond(it)) }
         val rules =
             style.secondaryRules.let { if (stacked) it else SecondaryRules.inCard(it, slash) }
         val cards = places.mapIndexed { i, place ->

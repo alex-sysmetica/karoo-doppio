@@ -65,7 +65,9 @@ object StringIds {
     val CLEAR_THIS_CARD = StringId("clear_this_card")
     val CLEAR_THIS_FIELD = StringId("clear_this_field")
     val CLIMB = StringId("climb")
+    val CLIMB_AVG_SPEED = StringId("climb_avg_speed")
     val CLIMB_HEIGHT = StringId("climb_height")
+    val CLIMB_NUMBER = StringId("climb_number")
     val COLLAPSE = StringId("collapse")
     val COLOUR = StringId("colour")
     val COLOUR_BLUEBERRY = StringId("colour_blueberry")
@@ -95,8 +97,9 @@ object StringIds {
     val DELETE = StringId("delete")
     val DELETE_FIELD = StringId("delete_field")
     val DELETE_THIS_FIELD = StringId("delete_this_field")
+    val DESC_CLIMB_NUMBER_AND_LEFT = StringId("desc_climb_number_and_left")
+    val DESC_CLIMB_TOP_AND_NUMBER = StringId("desc_climb_top_and_number")
     val DESC_CLIMB_TOP_AND_WHEN = StringId("desc_climb_top_and_when")
-    val DESC_CLIMBING_AND_DESCENDING_LEFT = StringId("desc_climbing_and_descending_left")
     val DESC_CLIMBING_LEFT_AND_TOP = StringId("desc_climbing_left_and_top")
     val DESC_CLIMBING_TO_STOP_AND_FINISH = StringId("desc_climbing_to_stop_and_finish")
     val DESC_DAYLIGHT_VS_RIDING = StringId("desc_daylight_vs_riding")
@@ -117,6 +120,7 @@ object StringIds {
     val DESC_NEXT_STOP_FAR_AND_LONG = StringId("desc_next_stop_far_and_long")
     val DESC_NOW_AND_PEAK = StringId("desc_now_and_peak")
     val DESC_NOW_AND_TOP_SPEED = StringId("desc_now_and_top_speed")
+    val DESC_NOW_VS_CLIMB = StringId("desc_now_vs_climb")
     val DESC_NOW_VS_RIDE = StringId("desc_now_vs_ride")
     val DESC_ON_TARGET = StringId("desc_on_target")
     val DESC_OUT_AND_STOPPED = StringId("desc_out_and_stopped")
@@ -126,14 +130,12 @@ object StringIds {
     val DESC_STEADIER_NOW_VS_LAP = StringId("desc_steadier_now_vs_lap")
     val DESC_STEEP_AND_FAR = StringId("desc_steep_and_far")
     val DESC_STEEP_AND_FAST = StringId("desc_steep_and_fast")
+    val DESC_STEEP_AND_NUMBER = StringId("desc_steep_and_number")
     val DESC_STEEP_NOW_AND_TO_TOP = StringId("desc_steep_now_and_to_top")
     val DESC_STILL_TO_CLIMB_AND_CLIMBED = StringId("desc_still_to_climb_and_climbed")
     val DESC_TO_CLIMB_AND_CLIMBED = StringId("desc_to_climb_and_climbed")
-    val DESC_TO_RIDE_AND_DONE = StringId("desc_to_ride_and_done")
     val DESC_TO_RIDE_AND_WHEN = StringId("desc_to_ride_and_when")
     val DESC_TO_STOP_OR_FINISH_AND_DONE = StringId("desc_to_stop_or_finish_and_done")
-    val DESC_UP_AND_DOWN_TO_NEXT_STOP = StringId("desc_up_and_down_to_next_stop")
-    val DESC_WHERE_AND_CLIMBED = StringId("desc_where_and_climbed")
     val DESC_WORKOUT_REP = StringId("desc_workout_rep")
     val DESCENT_REMAINING = StringId("descent_remaining")
     val DESCENT_TO_POI = StringId("descent_to_poi")
@@ -681,7 +683,9 @@ object StringIds {
         CLEAR_THIS_CARD,
         CLEAR_THIS_FIELD,
         CLIMB,
+        CLIMB_AVG_SPEED,
         CLIMB_HEIGHT,
+        CLIMB_NUMBER,
         COLLAPSE,
         COLOUR,
         COLOUR_BLUEBERRY,
@@ -709,8 +713,9 @@ object StringIds {
         DELETE,
         DELETE_FIELD,
         DELETE_THIS_FIELD,
+        DESC_CLIMB_NUMBER_AND_LEFT,
+        DESC_CLIMB_TOP_AND_NUMBER,
         DESC_CLIMB_TOP_AND_WHEN,
-        DESC_CLIMBING_AND_DESCENDING_LEFT,
         DESC_CLIMBING_LEFT_AND_TOP,
         DESC_CLIMBING_TO_STOP_AND_FINISH,
         DESC_DAYLIGHT_VS_RIDING,
@@ -731,6 +736,7 @@ object StringIds {
         DESC_NEXT_STOP_FAR_AND_LONG,
         DESC_NOW_AND_PEAK,
         DESC_NOW_AND_TOP_SPEED,
+        DESC_NOW_VS_CLIMB,
         DESC_NOW_VS_RIDE,
         DESC_ON_TARGET,
         DESC_OUT_AND_STOPPED,
@@ -740,14 +746,12 @@ object StringIds {
         DESC_STEADIER_NOW_VS_LAP,
         DESC_STEEP_AND_FAR,
         DESC_STEEP_AND_FAST,
+        DESC_STEEP_AND_NUMBER,
         DESC_STEEP_NOW_AND_TO_TOP,
         DESC_STILL_TO_CLIMB_AND_CLIMBED,
         DESC_TO_CLIMB_AND_CLIMBED,
-        DESC_TO_RIDE_AND_DONE,
         DESC_TO_RIDE_AND_WHEN,
         DESC_TO_STOP_OR_FINISH_AND_DONE,
-        DESC_UP_AND_DOWN_TO_NEXT_STOP,
-        DESC_WHERE_AND_CLIMBED,
         DESC_WORKOUT_REP,
         DESCENT_REMAINING,
         DESCENT_TO_POI,

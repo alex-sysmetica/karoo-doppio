@@ -43,8 +43,8 @@ class RawUnitsTest {
             RawUnits.CLOCK to listOf(ValueIds.CLOCK_TIME, ValueIds.DOPPIO_ETA_AT_TOP),
             RawUnits.ZONE to listOf(ValueIds.HR_ZONE, ValueIds.POWER_ZONE),
             RawUnits.AS_IT_IS to listOf(
-                ValueIds.LAP_NUMBER, ValueIds.WORKOUT_INTERVAL_COUNT, ValueIds.POWER,
-                ValueIds.MAX_HR_LAP, ValueIds.CADENCE,
+                ValueIds.LAP_NUMBER, ValueIds.WORKOUT_INTERVAL_COUNT, ValueIds.CLIMB_NUMBER,
+                ValueIds.POWER, ValueIds.MAX_HR_LAP, ValueIds.CADENCE,
             ),
         )
         for ((unit, ids) in expected) {

@@ -132,6 +132,7 @@ class StreamHubTest {
         port.event(EventKind.RIDE, PortEvent.Ride(RidePhase.RECORDING))
         port.event(EventKind.NAV, PortEvent.Nav(ROUTE))
         port.event(EventKind.PAGE, PortEvent.Page(PAGE))
+        port.event(EventKind.PAGES, PortEvent.Pages(PAGES))
         val speed = collect(link, SPEED)
         val hr = collect(link, HR)
         port.service(up = true)
@@ -164,6 +165,7 @@ class StreamHubTest {
         assertEquals(RidePhase.RECORDING, link.ride.value)
         assertEquals(ROUTE, link.nav.value)
         assertEquals(PAGE, link.page.value)
+        assertEquals(PAGES, link.pages.value)
     }
 
     @Test
@@ -221,16 +223,54 @@ class StreamHubTest {
         assertFalse(port.connected)
     }
 
+    /** A page that is told again is no new page, but the telling counts (KE-230). */
+    @Test
+    fun eachTellingOfThePageHasItsTime() = runTest {
+        val link = link()
+        link.acquire()
+        assertNull(link.pageToldAt)
+        advanceTimeBy(1_000)
+        port.event(EventKind.PAGE, PortEvent.Page(PAGE))
+        assertEquals(1_000L, link.pageToldAt)
+        advanceTimeBy(500)
+        port.event(EventKind.PAGE, PortEvent.Page(PAGE.copy()))
+        assertEquals(1_500L, link.pageToldAt)
+        assertNull(link.lapAt.value)
+        port.event(EventKind.LAP, PortEvent.Lap)
+        assertEquals(1_500L, link.lapAt.value)
+        link.release()
+        assertNull(link.pageToldAt)
+        assertNull(link.lapAt.value)
+    }
+
+    /** Pages that are the same again are told all the same: their views start again (KE-230). */
+    @Test
+    fun eachTellingOfThePagesIsANewOne() = runTest {
+        val link = link()
+        link.acquire()
+        val seen = mutableListOf<ToldPages?>()
+        backgroundScope.launch { link.pages.collect { seen += it } }
+        runCurrent()
+        val told = List(2) { ToldPages(listOf(PAGE)) }
+        told.forEach {
+            port.event(EventKind.PAGES, PortEvent.Pages(it))
+            runCurrent()
+        }
+        assertEquals(listOf(null) + told, seen)
+    }
+
     @Test
     fun theLastReleaseEndsTheConnectionAndForgetsProfileAndPageBeforeItDisconnects() = runTest {
         val link = link()
         link.acquire()
         port.event(EventKind.PROFILE, PortEvent.Profile(PROFILE))
         port.event(EventKind.PAGE, PortEvent.Page(PAGE))
+        port.event(EventKind.PAGES, PortEvent.Pages(PAGES))
         port.event(EventKind.RIDE, PortEvent.Ride(RidePhase.RECORDING))
         port.event(EventKind.NAV, PortEvent.Nav(ROUTE))
         assertEquals(PROFILE, link.profile.value)
         assertEquals(PAGE, link.page.value)
+        assertEquals(PAGES, link.pages.value)
 
         var atDisconnect: List<Any?> = emptyList()
         port.onDisconnect = {
@@ -244,6 +284,7 @@ class StreamHubTest {
         assertEquals(listOf(null, null, RidePhase.RECORDING), atDisconnect)
         assertNull(link.profile.value)
         assertNull(link.page.value)
+        assertNull(link.pages.value)
         // Ride and navigation keep what the Karoo last said.
         assertEquals(RidePhase.RECORDING, link.ride.value)
         assertEquals(ROUTE, link.nav.value)
@@ -333,17 +374,20 @@ class StreamHubTest {
         assertEquals(NavSnapshot(NavKind.IDLE, null, false, emptyList()), link.nav.value)
         assertNull(link.profile.value)
         assertNull(link.page.value)
+        assertNull(link.pages.value)
 
         link.acquire()
         port.event(EventKind.RIDE, PortEvent.Ride(RidePhase.PAUSED))
         port.event(EventKind.NAV, PortEvent.Nav(ROUTE))
         port.event(EventKind.PROFILE, PortEvent.Profile(PROFILE))
         port.event(EventKind.PAGE, PortEvent.Page(PAGE))
+        port.event(EventKind.PAGES, PortEvent.Pages(PAGES))
 
         assertEquals(RidePhase.PAUSED, link.ride.value)
         assertEquals(ROUTE, link.nav.value)
         assertEquals(PROFILE, link.profile.value)
         assertEquals(PAGE, link.page.value)
+        assertEquals(PAGES, link.pages.value)
     }
 
     @Test
@@ -493,7 +537,7 @@ class StreamHubTest {
     fun theDebugLogHasNothingOfWhatAnUntoldStreamSends() = runTest {
         log.recording = 1
         val untold = mapOf(SPEED to setOf("A", "B"))
-        val link = LiveKarooLink(port, backgroundScope, log, untold)
+        val link = LiveKarooLink(port, backgroundScope, log, untold) { testScheduler.currentTime }
         link.acquire()
         val a = collect(link, SPEED)
         port.sample(SPEED, StreamSample.Streaming(mapOf("A" to 7.25, "B" to 1.0)))
@@ -530,7 +574,8 @@ class StreamHubTest {
         )
     }
 
-    private fun TestScope.link() = LiveKarooLink(port, backgroundScope, log, untold = emptyMap())
+    private fun TestScope.link() =
+        LiveKarooLink(port, backgroundScope, log, untold = emptyMap()) { testScheduler.currentTime }
 
     /** What one collector of [typeId] has seen so far. */
     private class Seen(val seen: MutableList<StreamSample>, val job: Job)
@@ -577,6 +622,8 @@ class StreamHubTest {
             UnitPrefs(UnitSystem.METRIC, UnitSystem.IMPERIAL),
             ZoneCounts(hr = 5, power = 7),
         )
+        val PAGES = ToldPages(emptyList())
+
         val PAGE = PageSnapshot(
             all = listOf(60 to 30, 30 to 15),
             ofType = mapOf("TYPE_EXT::ext::field" to listOf(60 to 30)),

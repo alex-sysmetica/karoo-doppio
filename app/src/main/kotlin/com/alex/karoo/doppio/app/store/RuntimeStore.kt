@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.store
 import com.alex.karoo.doppio.app.core.store.KeyValue
 import com.alex.karoo.doppio.app.core.store.SettingsCodec
 import com.alex.karoo.doppio.app.core.sun.LastPlace
+import com.alex.karoo.doppio.app.core.values.derived.ClimbStart
 import com.alex.karoo.doppio.app.core.values.derived.RideMemory
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -11,9 +12,9 @@ import kotlinx.serialization.json.JsonObject
 import timber.log.Timber
 
 /**
- * The store of the runtime records: the ride memory, the last place and whether the rider said no
- * to a capture of the screen. Each loads on first read,
- * one writer at a time. [ride] is `null` when there is no readable memory: an unreadable one is
+ * The store of the runtime records: the ride memory, the start of the climb, the last place and
+ * whether the rider said no to a capture of the screen. Each loads on first read, one writer at a
+ * time. [ride] is `null` when there is no readable memory: an unreadable one is
  * logged, never copied aside, and the next memory replaces it.
  */
 class RuntimeStore(private val kv: KeyValue) {
@@ -29,6 +30,19 @@ class RuntimeStore(private val kv: KeyValue) {
         held.ride.value = memory
         // The latest text: a collector that runs in place may have set another memory since.
         kv.write(mapOf(SettingsCodec.RIDE_KEY to held.raw?.toString()))
+    }
+
+    private val climbState by lazy(this) { MutableStateFlow(SettingsCodec.readClimb(kv)) }
+
+    /** Where the climb began that the rider is on, or was on last (KE-233). */
+    val climb: ClimbStart? get() = climbState.value
+
+    /** Memory first, then the file. `null` removes it. The same start again writes nothing. */
+    @Synchronized
+    fun setClimb(climb: ClimbStart?) {
+        if (climbState.value == climb) return
+        climbState.value = climb
+        kv.write(mapOf(SettingsCodec.CLIMB_KEY to climb?.let(SettingsCodec::climbText)))
     }
 
     private val placeState by lazy(this) { MutableStateFlow(SettingsCodec.readPlace(kv)) }

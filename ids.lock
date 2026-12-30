@@ -432,6 +432,9 @@ key doppio/style.zoneMeter # reserved: retired by KE-202 (each Blend has its zon
 key doppio/style.zoneNumber
 key doppio/style.zoneTint
 key doppio_runtime/captureDeclined
+key doppio_runtime/climb
+key doppio_runtime/climb.distanceM
+key doppio_runtime/climb.movingMs
 key doppio_runtime/place
 key doppio_runtime/place.lat
 key doppio_runtime/place.lng
@@ -531,6 +534,7 @@ value AVERAGE_VERTICAL_SPEED_LAP
 value BATTERY_PERCENT
 value CADENCE
 value CADENCE_LAP
+value CLIMB_NUMBER
 value CLOCK_TIME
 value DESCENT_REMAINING
 value DISTANCE
@@ -593,6 +597,7 @@ value doppio:AUTO_SUN
 value doppio:AUTO_TIME_TO_SUN
 value doppio:AUTO_TO_POI_OR_DEST
 value doppio:BATTERY_LEFT
+value doppio:CLIMB_AVG_SPEED
 value doppio:CLIMB_HEIGHT
 value doppio:DESCENT_TO_POI
 value doppio:DRAIN

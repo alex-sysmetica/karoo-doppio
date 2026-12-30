@@ -30,22 +30,23 @@ import kotlinx.coroutines.launch
  * graph.
  *
  * - The first [acquire] connects and starts the connection's scope; every consumer is added
- *   inside it. The last [release] ends that scope, sets [profile] and [page] to `null`, then
- *   disconnects, in this order: the Karoo drops every consumer at a disconnect and says nothing,
- *   so nothing may wait on one after it.
+ *   inside it. The last [release] ends that scope, sets [profile], [page] and [pages] to `null`,
+ *   then disconnects, in this order: the Karoo drops every consumer at a disconnect and says
+ *   nothing, so nothing may wait on one after it.
  * - A [release] without a matching [acquire] does nothing. A later [acquire] adds everything
  *   again, also under the collectors of [stream] that outlived the connection.
- * - The events of the four kinds become [ride], [profile], [nav] and [page]. Their consumers,
- *   like the streams', are added again on the [Resubscribe] schedule after an end.
+ * - The events of the six kinds become [ride], [profile], [nav], [page], [pages] and [lapAt]. Their
+ *   consumers, like the streams', are added again on the [Resubscribe] schedule after an end.
  * - When the Karoo's service goes away under the connection, every open stream says
- *   [StreamSample.Lost], and [ride], [profile], [nav] and [page] keep what they were told. Nothing
- *   is added again here: the port's consumers go on by themselves once the service is back.
+ *   [StreamSample.Lost], and the states of the events keep what they were told. Nothing is added
+ *   again here: the port's consumers go on by themselves once the service is back.
  * - While no connection is up, [stream] emits [StreamSample.Lost] once: a stream that the link
  *   dropped has ended. Before the first [acquire] it emits nothing.
  *
  * [scope] is the process's: the connection's scope is its child. [log] counts every subscribe
  * after an end, and its detail has every end. It does not say what the streams of the
- * types in [untold] send, as long as they send no other keys than the ones given there.
+ * types in [untold] send, as long as they send no other keys than the ones given there. [now] is a
+ * clock that never steps back.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LiveKarooLink(
@@ -53,6 +54,7 @@ class LiveKarooLink(
     private val scope: CoroutineScope,
     private val log: RideLog,
     private val untold: Map<String, Set<String>>,
+    private val now: () -> Long,
 ) : KarooLink {
     /** Held while the count changes and while a consumer is added. */
     private val lock = Any()
@@ -64,11 +66,18 @@ class LiveKarooLink(
     private val rideState = MutableStateFlow(RidePhase.IDLE)
     private val navState = MutableStateFlow(NavSnapshot(NavKind.IDLE, null, false, emptyList()))
     private val pageState = MutableStateFlow<PageSnapshot?>(null)
+    private val lapState = MutableStateFlow<Long?>(null)
+    private val pagesState = MutableStateFlow<ToldPages?>(null)
 
     override val profile: StateFlow<ProfileSnapshot?> = profileState.asStateFlow()
     override val ride: StateFlow<RidePhase> = rideState.asStateFlow()
     override val nav: StateFlow<NavSnapshot> = navState.asStateFlow()
     override val page: StateFlow<PageSnapshot?> = pageState.asStateFlow()
+    override val lapAt: StateFlow<Long?> = lapState.asStateFlow()
+    override val pages: StateFlow<ToldPages?> = pagesState.asStateFlow()
+
+    @Volatile override var pageToldAt: Long? = null
+        private set
 
     override fun acquire() {
         synchronized(lock) {
@@ -99,6 +108,9 @@ class LiveKarooLink(
             hub.value = Hub.Down
             profileState.value = null
             pageState.value = null
+            pagesState.value = null
+            pageToldAt = null
+            lapState.value = null
             log.guard("link.disconnect") { port.disconnect() }
         }
     }
@@ -147,14 +159,20 @@ class LiveKarooLink(
         if (!connection.isActive) return
         when (event) {
             is PortEvent.Ride -> rideState.value = event.phase
+            is PortEvent.Lap -> lapState.value = now()
             is PortEvent.Nav -> navState.value = event.n.after(navState.value)
             is PortEvent.Profile -> {
                 profileState.value = event.p
                 if (!connection.isActive) profileState.compareAndSet(event.p, null)
             }
             is PortEvent.Page -> {
+                pageToldAt = now()
                 pageState.value = event.p
                 if (!connection.isActive) pageState.compareAndSet(event.p, null)
+            }
+            is PortEvent.Pages -> {
+                pagesState.value = event.pages
+                if (!connection.isActive) pagesState.compareAndSet(event.pages, null)
             }
         }
     }

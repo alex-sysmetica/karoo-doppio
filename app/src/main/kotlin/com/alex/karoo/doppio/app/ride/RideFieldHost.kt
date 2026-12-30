@@ -72,7 +72,7 @@ class RideFieldHost(
         val views = CellViews.of(
             context.packageName, field, frame.plan.headerBandPx, frame.description, click,
             column = tapLayer?.let {
-                val icon = FieldBitmaps.render(it.column, frame.palette, painter)
+                val icon = FieldBitmaps.render(it.column, frame.palette, painter, ground = false)
                 CellViews.Column(icon, it.topPx)
             },
         )
@@ -116,9 +116,10 @@ class RideFieldHost(
     }
 
     private fun paint(plan: FieldPlan, palette: FieldPalette): Bitmap = if (REUSE_BITMAP) {
-        FieldBitmaps.render(plan, palette, painter, into = bitmap).also { bitmap = it }
+        FieldBitmaps.render(plan, palette, painter, into = bitmap, ground = true)
+            .also { bitmap = it }
     } else {
-        FieldBitmaps.render(plan, palette, painter)
+        FieldBitmaps.render(plan, palette, painter, ground = true)
     }
 
     /** What the Karoo sends at a tap on the field. Immutable, as the Karoo's Android 12 asks. */

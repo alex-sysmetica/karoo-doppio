@@ -511,6 +511,7 @@ class ValueHub(
         private val needsRoute = def.needs == Need.ROUTE
         override val readsNav = needsRoute || start != null
         private val isCountdown = def.id in SUN_COUNTDOWNS
+        private val needsTotal = (def.source as? SourceDef.StreamPair)?.needsTotal ?: true
 
         /** The last number of a [WAY_COUNTDOWNS] value, and the metres left when it came. */
         private var ofWay: Pair<Reading.Live, Double>? = null
@@ -616,7 +617,7 @@ class ValueHub(
             val before = if (isCountdown) counted() else prev.ofThisRide(def.keepsLast)
             val made = hold.next(
                 before, if (isOld) NO_NUMBER else sample, key, nowMs, extraKey, def.keepsLast,
-                def.restsAtZero,
+                def.restsAtZero, needsTotal,
             )
             if (made is Reading.Live && !mayBeOld) ofWay = ridden?.leftM?.let { made to it }
             return if (isCountdown) countedOn(made) else riddenOn(made)
@@ -800,7 +801,7 @@ class ValueHub(
             }
             var inputs = DerivedInputs(
                 samples.toMap(), nav, phase, memory.ride.value, nowMs, sinceBoot(), firstLeft(),
-                leftPoi,
+                leftPoi, memory.climb,
             )
             if (wayLeft != null) {
                 leftPoi = calc.leftPoiM(inputs)
@@ -812,6 +813,11 @@ class ValueHub(
                 if (kept != inputs.memory) {
                     memory.setRide(kept)
                     inputs = inputs.copy(memory = kept)
+                }
+                val climb = calc.climb(inputs)
+                if (climb != inputs.climb) {
+                    memory.setClimb(climb)
+                    inputs = inputs.copy(climb = climb)
                 }
             }
             prev = next(inputs, nowMs)

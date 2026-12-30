@@ -94,7 +94,7 @@ object ColourTableGen : ColourTable {
         ColourDef(
             id = ColourIds.MOKA_POT,
             name = null,
-            light = "#858585",
+            light = "#757575",
             dark = "#B0B0B0",
             offered = false,
         ),

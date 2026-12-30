@@ -14,6 +14,7 @@ import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.FieldPlan
 import com.alex.karoo.doppio.app.core.field.FieldStyle
+import com.alex.karoo.doppio.app.core.field.Ground
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
 import com.alex.karoo.doppio.app.core.field.Second
@@ -275,6 +276,11 @@ class SessionTrace(
                 if (next.safe) append(" safe=true")
                 append(" tap=${word(next.tap)}")
                 next.tapIcon?.let { append(" ${it.word}=${it.colour}") }
+                // Where the field was taken to stand: on a page nothing is said.
+                val ground = next.palette.ground
+                if (ground != Ground.PAGE || (last?.palette?.ground ?: ground) != ground) {
+                    append(" ground=$ground")
+                }
                 append(" lane=$waitMs plan=$planMs paint=$paintMs send=$sendMs")
             }
         }
@@ -393,6 +399,7 @@ class SessionTrace(
                 ValueIds.MIN_ELEVATION_LAP,
                 ValueIds.MAX_ELEVATION_LAP,
                 ValueIds.AVERAGE_ELEVATION_LAP,
+                ValueIds.CLIMB_NUMBER,
             )
         }
 

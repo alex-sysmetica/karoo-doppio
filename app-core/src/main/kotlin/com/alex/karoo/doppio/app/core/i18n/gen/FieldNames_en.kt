@@ -24,7 +24,9 @@ object FieldNamesEn : FieldNames {
             "battery" to FieldName("BATTERY", emptyList()),
             "battery_left" to FieldName("BATTERY LEFT", listOf("BATT LEFT")),
             "cadence" to FieldName("CADENCE", emptyList()),
+            "climb_avg_speed" to FieldName("CLIMB AVG SPEED", listOf("CLIMB SPEED", "CLIMB SPD")),
             "climb_height" to FieldName("CLIMB HEIGHT", listOf("CLIMB")),
+            "climb_number" to FieldName("CLIMB #", emptyList()),
             "descent_remaining" to FieldName(
                 "DESCENT REMAINING",
                 listOf(
@@ -135,6 +137,7 @@ object FieldNamesEn : FieldNames {
             "battery" to "BATT",
             "battery_left" to "LASTS",
             "cadence" to "CAD",
+            "climb_avg_speed" to "CLB SPD",
             "descent_remaining" to "REM DSC",
             "descent_to_poi" to "POI DSC",
             "distance" to "DIST",

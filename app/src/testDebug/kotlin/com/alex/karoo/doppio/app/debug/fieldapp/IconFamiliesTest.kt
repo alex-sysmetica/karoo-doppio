@@ -25,8 +25,8 @@ class IconFamiliesTest {
     @Test
     fun everyIconStandsInExactlyOneFamily() {
         val icons = ids.filter { IconChoicesGen.of(it) == null }.toSet()
-        assertEquals(87, icons.size)
-        assertEquals(89, IconFamilies.icons.size)
+        assertEquals(89, icons.size)
+        assertEquals(91, IconFamilies.icons.size)
         assertEquals(icons + IconFamily.ZONES.keys, IconFamilies.icons.toSet())
     }
 
@@ -34,7 +34,7 @@ class IconFamiliesTest {
     @Test
     fun theDrawingsAreTheStylesOwnAndThePlainOnes() {
         val plain = ids.filter { IconPathsGen.of(it) != null }.toSet()
-        assertEquals(39, plain.size)
+        assertEquals(40, plain.size)
         assertEquals(
             plain + HeaderIconsGen.all.map { it.id },
             IconFamilies.icons.map(IconSet.HEADER::drawing).toSet(),
@@ -56,7 +56,7 @@ class IconFamiliesTest {
             IconFamily.entries.map { it.title },
         )
         assertEquals(
-            listOf(8, 13, 10, 8, 5, 15, 6, 12, 4, 3, 3, 2),
+            listOf(9, 13, 10, 8, 5, 16, 6, 12, 4, 3, 3, 2),
             IconFamily.entries.map { it.icons.size },
         )
     }
@@ -75,11 +75,11 @@ class IconFamiliesTest {
 
     @Test
     fun theIconsAreNumberedFromOneInPageOrder() {
-        assertEquals((1..89).toList(), IconFamilies.icons.map { IconFamilies.number(it) })
+        assertEquals((1..91).toList(), IconFamilies.icons.map { IconFamilies.number(it) })
         assertEquals(1, IconFamilies.number(IconIds.SPEED))
-        assertEquals(9, IconFamilies.number(IconIds.BOLT))
-        assertEquals(10, IconFamilies.number(HeaderIconIds.ZONE_BOLT))
-        assertEquals(89, IconFamilies.number(IconIds.WIND))
+        assertEquals(10, IconFamilies.number(IconIds.BOLT))
+        assertEquals(11, IconFamilies.number(HeaderIconIds.ZONE_BOLT))
+        assertEquals(91, IconFamilies.number(IconIds.WIND))
     }
 
     @Test

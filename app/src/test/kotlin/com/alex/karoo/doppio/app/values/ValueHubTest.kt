@@ -185,6 +185,42 @@ class ValueHubTest {
         )
     }
 
+    /**
+     * The climb number (KE-231), as a Karoo 3 sends it: along a route all the time and with the
+     * total, 0 before the first climb and the last climb's between two of them, and without a route
+     * the number alone, at once. It is what the stream says, whatever the rider navigates.
+     */
+    @Test
+    fun aClimbNumberIsWhatTheStreamSaysWithItsTotalOrWithoutOne() = runTest {
+        link.nav.value = ROUTE
+        link.ride.value = RidePhase.RECORDING
+        val seen = watch(hub(), ValueIds.CLIMB_NUMBER)
+        val pair = row(ValueIds.CLIMB_NUMBER).source as SourceDef.StreamPair
+        fun send(n: Double, total: Double?) {
+            val values = listOfNotNull(pair.aId to n, total?.let { pair.bId to it })
+            link.send(pair.typeId, point(*values.toTypedArray()))
+            runCurrent()
+            assertEquals(Reading.Live(n, extra = total), seen.last())
+        }
+        assertEquals(NOT_YET, seen.last())
+        send(0.0, total = 9.0)
+        send(1.0, total = 9.0)
+        send(2.0, total = 9.0)
+        link.nav.value = NO_ROUTE_NAV
+        runCurrent()
+        assertEquals(Reading.Live(2.0, extra = 9.0), seen.last())
+        send(2.0, total = null)
+        send(3.0, total = null)
+        link.nav.value = DESTINATION_NAV
+        send(0.0, total = 5.0)
+
+        // A stream that ends leaves the last number.
+        link.send(pair.typeId, StreamSample.NotAvailable)
+        runCurrent()
+        val last = Reading.Live(0.0, extra = 5.0)
+        assertEquals(Reading.Held(last, Reading.NoSensor, null), seen.last())
+    }
+
     /** AVERAGE SPEED LAST LAP: nothing before lap 2, and only what the stream says from then. */
     @Test
     fun aLastLapValueHasNoDataBeforeLapTwo() = runTest {
@@ -1716,6 +1752,46 @@ class ValueHubTest {
         assertEquals(2, kv.writes.size)
         val drain = watch(hub, ValueIds.DOPPIO_DRAIN)
         assertEquals(12.0, (drain.last() as Reading.Live).value, 1e-9)
+    }
+
+    /**
+     * The average on a climb (KE-233) counts from the foot, also where its field starts higher up,
+     * as in the climb drawer: the pin saw the foot. Between two climbs the last one's stays.
+     */
+    @Test
+    fun aClimbsAverageCountsFromItsFootBeforeItsFieldIsThere() = runTest {
+        val hub = hub()
+        hub.pin(setOf(ValueIds.DOPPIO_CLIMB_AVG_SPEED))
+        link.nav.value = ROUTE
+        link.ride.value = RidePhase.RECORDING
+        runCurrent()
+        fun ride(metres: Double, seconds: Int, onClimb: Double?) {
+            val foot = point(DerivedSdkIds.FIELD_DISTANCE_FROM_BOTTOM to (onClimb ?: 0.0))
+            link.send(
+                DerivedSdkIds.TYPE_CLIMB,
+                if (onClimb == null) StreamSample.NotAvailable else foot,
+            )
+            send(ValueIds.ELAPSED_TIME, seconds * 1_000.0)
+            send(ValueIds.DISTANCE, metres)
+        }
+        ride(9_000.0, seconds = 1_200, onClimb = null)
+        assertNull(runtime.climb)
+        ride(10_000.0, seconds = 1_400, onClimb = 0.0)
+        ride(11_000.0, seconds = 1_600, onClimb = 1_000.0)
+
+        val seen = watch(hub, ValueIds.DOPPIO_CLIMB_AVG_SPEED)
+        assertEquals(5.0, (seen.last() as Reading.Live).value, 0.05)
+        ride(14_000.0, seconds = 1_700, onClimb = null)
+        val held = seen.last() as Reading.Held
+        assertEquals(5.0, held.last.value, 0.05)
+        ride(15_000.0, seconds = 1_800, onClimb = 0.0)
+        ride(15_400.0, seconds = 2_000, onClimb = 400.0)
+        assertEquals(2.0, (seen.last() as Reading.Live).value, 0.05)
+
+        link.ride.value = RidePhase.IDLE
+        runCurrent()
+        assertNull(runtime.climb)
+        assertTrue(seen.last() is Reading.NoData)
     }
 
     @Test

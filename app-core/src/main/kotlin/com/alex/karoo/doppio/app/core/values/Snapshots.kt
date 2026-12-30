@@ -113,9 +113,9 @@ data class NavSnapshot(
 enum class NavKind { IDLE, ROUTE, DESTINATION }
 
 /**
- * The ride page on screen, as the sizes of its elements in columns and rows of the page's grid:
- * of [all], and of those of each data type id ([ofType]). [map]: the page has a map, which is one
- * of its elements.
+ * A ride page, as the sizes of its elements in columns and rows of the page's grid: of [all], and
+ * of those of each data type id ([ofType]). [map]: the page has a map, which is one of its
+ * elements.
  */
 data class PageSnapshot(
     val all: List<Pair<Int, Int>>,

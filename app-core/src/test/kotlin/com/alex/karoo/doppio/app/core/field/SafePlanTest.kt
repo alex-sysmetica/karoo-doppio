@@ -266,7 +266,7 @@ class SafePlanTest {
         assertTrue("${longest.nameSize}", 60 * longest.nameSize / 2 <= 186)
     }
 
-    /** The recording has no main value that is too wide to stand alone, and none with a '/'. */
+    /** The recording has no main value that is too wide to stand alone. */
     @Test
     fun aWideMainGetsSmallerAndKeepsTheFontsSlash() {
         // Six digits of 0.46 em and two colons of 0.22 em in 220 px.

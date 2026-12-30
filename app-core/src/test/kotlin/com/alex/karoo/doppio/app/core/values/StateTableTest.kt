@@ -40,6 +40,8 @@ class StateTableTest {
         assertMain(text("251"), ValueIds.POWER, Reading.Live(251.0))
         assertMain(text("198"), ValueIds.AVERAGE_POWER, Reading.Live(198.0))
         assertMain(text("4/8"), ValueIds.WORKOUT_INTERVAL_COUNT, Reading.Live(4.0, extra = 8.0))
+        assertMain(text("3/12"), ValueIds.CLIMB_NUMBER, Reading.Live(3.0, extra = 12.0))
+        assertMain(text("3"), ValueIds.CLIMB_NUMBER, Reading.Live(3.0))
         assertMain(text("0"), ValueIds.SPEED, Reading.Live(0.0))
         assertMain(text("0"), ValueIds.POWER, Reading.Live(0.0))
     }
@@ -140,6 +142,9 @@ class StateTableTest {
         assertSecond(secondText(ValueIds.POWER, "251"), ValueIds.POWER, Reading.Live(251.0))
         assertSecond(powerZone(3), ValueIds.POWER_ZONE, Reading.Live(3.0))
         assertSecond(secondText(ValueIds.SPEED, "0"), ValueIds.SPEED, Reading.Live(0.0))
+        val climb = ValueIds.CLIMB_NUMBER
+        assertSecond(secondText(climb, "3/12"), climb, Reading.Live(3.0, extra = 12.0))
+        assertSecond(secondText(climb, "3"), climb, Reading.Live(3.0))
     }
 
     @Test
@@ -312,7 +317,7 @@ class StateTableTest {
     @Test
     fun everyValueWithoutANumberFollowsItsRow() {
         val values = shipped.values.filter { it.role != Role.SECOND_ONLY }
-        assertEquals("values that may be the main", 84, values.size)
+        assertEquals("values that may be the main", 86, values.size)
         for (def in values) {
             val last = Reading.Live(3.0, extra = 8.0)
             val shown = mainOf(def.id, last)

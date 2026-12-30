@@ -59,6 +59,17 @@ class HouseTriosTest {
         }
     }
 
+    /**
+     * The pairs are house blends, so a card names the one it has. One is not: before dark, what is
+     * left to ride matters more than what is done, and the house blend has them the other way round.
+     */
+    @Test
+    fun allPairsButOneAreHouseBlends() {
+        val own = HouseTrios.all.flatMap { it.cards }
+            .filter { (main, second) -> catalogue.blendOf(main, second) == null }
+        assertEquals(listOf(ValueIds.DISTANCE_TO_DESTINATION to ValueIds.DISTANCE), own)
+    }
+
     @Test
     fun someHaveSpeedInTheMiddle() {
         val middle = HouseTrios.all.count { it.cards[1].first == ValueIds.SPEED }

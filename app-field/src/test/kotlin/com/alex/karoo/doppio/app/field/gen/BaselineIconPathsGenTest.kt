@@ -23,7 +23,7 @@ class BaselineIconPathsGenTest {
 
     @Test
     fun everyBaselineDrawingHasOneEvenOddPathAndNoOtherIdHasOne() {
-        assertEquals(50, BaselineIconsGen.all.size)
+        assertEquals(51, BaselineIconsGen.all.size)
         for (icon in BaselineIconsGen.all) {
             val path = checkNotNull(BaselineIconPathsGen.of(icon.id)) { icon.id.value }
             assertTrue(icon.id.value, flat.matches(path.d))

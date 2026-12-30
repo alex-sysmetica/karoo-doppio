@@ -18,10 +18,11 @@ import kotlinx.coroutines.flow.StateFlow
  * SDK type, so a test builds it from fakes.
  *
  * [engine] is the graph's ride engine, never the main thread's, and [lane] the lane its plans
- * run on. [page] is already bound to the session's data type id. [strings] and [fieldNames]
+ * run on. [place] is the session's own view, entered already. [strings] and [fieldNames]
  * are the graph's two lookups. [capture]: what the captures of the screen show on the fields and
- * whether a tap may start one at once (KE-216). [standInMetrics] makes the measurements of one stand-in, on the
- * thread that asks: those of [engine] belong to [lane], which is busy when a field is late.
+ * whether a tap may start one at once (KE-216). [standInMetrics] makes the measurements of one
+ * stand-in, on the thread that asks: those of [engine] belong to [lane], which is busy when a field
+ * is late.
  */
 class SessionDeps(
     val config: ConfigStore,
@@ -30,7 +31,7 @@ class SessionDeps(
     val engine: FieldEngine,
     val catalogue: Catalogue,
     val theme: ThemeSource,
-    val page: PageSource,
+    val place: PlacedView,
     val locale: LocaleSource,
     val policies: RidePolicies,
     val log: RideLog,

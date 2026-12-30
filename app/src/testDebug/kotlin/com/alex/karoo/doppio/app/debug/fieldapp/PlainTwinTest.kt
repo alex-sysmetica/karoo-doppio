@@ -42,6 +42,7 @@ class PlainTwinTest {
         assertEquals(IconIds.LS_ASCENT, PlainTwin.of(IconIds.LS_LAST_ASCENT))
         assertEquals(IconIds.SPEED, PlainTwin.of(IconIds.CL_VAM_NEEDLE))
         assertEquals(IconIds.SPEED, PlainTwin.of(IconIds.LS_BADGE_VAM))
+        assertEquals(IconIds.SPEED, PlainTwin.of(IconIds.CL_BADGE_AVG_SPEED))
         assertEquals(IconIds.TIMER, PlainTwin.of(IconIds.NV_TSUN_ARR_TR))
         assertEquals(IconIds.TIMER, PlainTwin.of(IconIds.BT_LEFT_WATCH))
         assertEquals(IconIds.TIMER, PlainTwin.of(IconIds.WK_WATCH_WEDGE))
@@ -52,7 +53,7 @@ class PlainTwinTest {
     @Test
     fun everyTwinIsAPlainDrawingWithoutMarks() {
         val twins = IconFamilies.icons.mapNotNull { PlainTwin.of(it) }
-        assertEquals(54, twins.size)
+        assertEquals(55, twins.size)
         assertEquals(PlainTwin.PLAIN.toSet(), twins.toSet())
         PlainTwin.PLAIN.forEach { plain ->
             assertTrue(plain.value, plain in IconFamilies.icons)

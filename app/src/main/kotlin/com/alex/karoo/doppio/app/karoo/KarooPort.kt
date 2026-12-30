@@ -40,8 +40,11 @@ interface KarooPort {
     fun remove(consumerId: String)
 }
 
-/** The four kinds of event the port listens to: one [KarooPort.events] call per kind. */
-enum class EventKind { RIDE, PROFILE, NAV, PAGE }
+/**
+ * The six kinds of event the port listens to: one [KarooPort.events] call per kind. [PROFILE] is
+ * the rider's, [PAGE] the ride page on screen, [PAGES] all pages of the ride profile.
+ */
+enum class EventKind { RIDE, PROFILE, NAV, PAGE, PAGES, LAP }
 
 /** One event of the port, as a plain type of `:app-core`: never a type of the Karoo's SDK. */
 sealed interface PortEvent {
@@ -52,4 +55,9 @@ sealed interface PortEvent {
     data class Nav(val n: NavSnapshot) : PortEvent
 
     data class Page(val p: PageSnapshot) : PortEvent
+
+    data class Pages(val pages: ToldPages) : PortEvent
+
+    /** A lap began. */
+    data object Lap : PortEvent
 }

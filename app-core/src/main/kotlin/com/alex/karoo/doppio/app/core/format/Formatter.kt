@@ -29,8 +29,9 @@ object Formatter {
     /**
      * [clock24h] and [zone] are read by `CLOCK` values only: [zone] is the rider's time zone. A
      * `ZONE` value gives its zone counted from 1, with the tenth of it the rider has come through;
-     * the caller clamps it to the rider's zones. A
-     * number that is not finite, and an n of total without its total, show `--`.
+     * the caller clamps it to the rider's zones. A number that is not finite shows `--`. So does
+     * an n of total without its total, unless the value does not need it
+     * ([SourceDef.StreamPair.needsTotal]): that is n alone.
      *
      * [hours] is read by `DURATION` values only: hours and minutes also under an hour, for a value
      * that shares its unit with the other one of its Blend (`PairUnit`).
@@ -57,7 +58,8 @@ object Formatter {
             FormatId.CLOCK -> Shown.Text(clock(base, clock24h, zone))
             FormatId.PERCENT -> Shown.Text("${decimal(base, 0)}%")
             FormatId.DRAIN -> Shown.Text(drain(base))
-            FormatId.N_OF_TOTAL -> Shown.Text(nOfTotal(base, live.extra?.let(raw::toBase)))
+            FormatId.N_OF_TOTAL ->
+                Shown.Text(nOfTotal(base, live.extra?.let(raw::toBase), needsTotal(def)))
             FormatId.ZONE -> zone(base, zoneSource(def).kind)
         }
     }
@@ -180,8 +182,14 @@ private fun twoDigits(n: Long): String = n.toString().padStart(2, '0')
 /** A loss, so it has a minus, unless it rounds to zero. A battery that gains loses nothing. */
 private fun drain(lossPerHour: Double): String = "${-maxOf(rounded(lossPerHour, 1), 0)}%/h"
 
-private fun nOfTotal(n: Double, total: Double?): String =
-    if (total?.isFinite() == true) "${decimal(n, 0)}/${decimal(total, 0)}" else NO_NUMBER
+private fun nOfTotal(n: Double, total: Double?, needsTotal: Boolean): String = when {
+    total?.isFinite() == true -> "${decimal(n, 0)}/${decimal(total, 0)}"
+    needsTotal -> NO_NUMBER
+    else -> decimal(n, 0)
+}
+
+private fun needsTotal(def: ValueDef): Boolean =
+    (def.source as? SourceDef.StreamPair)?.needsTotal ?: true
 
 /**
  * The zone of a raw zone number: its whole part. The rest says how far through the zone the rider

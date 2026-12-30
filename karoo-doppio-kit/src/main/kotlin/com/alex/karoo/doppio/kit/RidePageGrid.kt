@@ -3,7 +3,7 @@ package com.alex.karoo.doppio.kit
 import kotlin.math.max
 
 /**
- * The grid of the ride page on screen: 60 columns and 60 rows, [elements] in it as pairs of
+ * The grid of a ride page: 60 columns and 60 rows, [elements] in it as pairs of
  * columns and rows, each at the size the rider set. A map is one of them.
  *
  * It answers whether a view is on that page. The Karoo names neither the page of a view nor the
@@ -33,7 +33,8 @@ class RidePageGrid(elements: List<Pair<Int, Int>>) {
      * added ([gains]).
      *
      * When in doubt, yes: a yes too many costs frames nobody sees, a no too many leaves a field
-     * on the page empty. So a view of another page still counts when its size is one of these.
+     * on the page empty, or takes it for one that is on no page. So a view of another page still
+     * counts when its size is one of these.
      */
     fun shows(view: Pair<Int, Int>, own: List<Pair<Int, Int>>): Boolean {
         val (columns, rows) = view

@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.store
 
 import com.alex.karoo.doppio.app.core.store.KeyValue
+import com.alex.karoo.doppio.app.core.values.derived.ClimbStart
 import com.alex.karoo.doppio.app.core.values.derived.RideMemory
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.Dispatchers
@@ -39,6 +40,21 @@ class RuntimeStoreTest {
         next.setCaptureDeclined(false)
         assertFalse(next.captureDeclined.value)
         assertFalse(RuntimeStore(kv).captureDeclined.value)
+        assertEquals(emptySet<String>(), kv.keys())
+    }
+
+    /** A restart on a climb goes on with its average (KE-233). The end of the ride clears it. */
+    @Test
+    fun theStartOfAClimbSurvivesARestartUntilTheRideEnds() {
+        val kv = MemoryKeyValue()
+        val start = ClimbStart(distanceM = 40_008.5, movingMs = 7_203_000)
+        assertNull(RuntimeStore(kv).climb)
+        RuntimeStore(kv).setClimb(start)
+        val next = RuntimeStore(kv)
+        assertEquals(start, next.climb)
+        next.setClimb(null)
+        assertNull(next.climb)
+        assertNull(RuntimeStore(kv).climb)
         assertEquals(emptySet<String>(), kv.keys())
     }
 

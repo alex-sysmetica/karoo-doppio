@@ -14,6 +14,7 @@ import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import java.lang.reflect.Modifier
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -31,8 +32,9 @@ class FieldPaletteTest {
         tint: ZoneTint = ZoneTint.ALWAYS_COLOUR,
         tone: MainTone = MainTone.DEFAULT,
         lastZones: Boolean = true,
+        ground: Ground = Ground.PAGE,
     ) = FieldPalette.of(
-        PaletteSpec(theme, colour, highlight, zones, tint, tone, lastZones),
+        PaletteSpec(theme, colour, highlight, zones, tint, tone, lastZones, ground),
         ColourTableGen,
         FieldTokensGen,
     )
@@ -98,10 +100,10 @@ class FieldPaletteTest {
                 ColourRole.MainIcon to "#129A5E",
                 ColourRole.SingleIcon to "#129A5E",
                 ColourRole.IdleIcon to "#000000",
-                ColourRole.Secondary to "#858585",
+                ColourRole.Secondary to "#757575",
                 ColourRole.Cell to "#FFFFFF",
                 ColourRole.DialTrack to "#E0E0E0",
-                ColourRole.UnsetInk to "#858585",
+                ColourRole.UnsetInk to "#757575",
             ),
             plainHex(palette(Theme.LIGHT)),
         )
@@ -132,6 +134,123 @@ class FieldPaletteTest {
         assertEquals(argb(ColourTableGen.byId(ColourIds.MOKA_POT)!!.dark), grey)
     }
 
+    /**
+     * In the light theme it has the 4.5:1 that a text needs, and stands as far from the black main
+     * icons of Noir (KE-234).
+     */
+    @Test
+    fun theLightGreyReadsButIsNotBlack() {
+        val grey = argb(FieldTokensGen.colors.light.secondary)
+        assertEquals(4.61, contrast(grey, argb(FieldTokensGen.colors.light.cell)), 0.01)
+        assertEquals(4.56, contrast(grey, argb(FieldTokensGen.colors.light.text)), 0.01)
+        assertEquals(argb(ColourTableGen.byId(ColourIds.MOKA_POT)!!.light), grey)
+    }
+
+    // In a drawer of the ride page (KE-230).
+
+    /**
+     * Dark in both themes: by day a field has the colours of the night there. The grey alone has the
+     * hue of the drawer. It reads there nearly as well as the night's on black, 9.7:1, and is still
+     * a grey beside the white value.
+     */
+    @Test
+    fun inADrawerAFieldHasTheColoursOfTheDarkTheme() {
+        val greys = mapOf(Drawer.CLIMB to "#BFCAD2", Drawer.LAP to "#CDC1D3")
+        for (colour in ColourTableGen.rows) for (highlight in Highlight.entries) {
+            val dark = plainHex(palette(Theme.DARK, colour.id, highlight))
+            for (theme in Theme.entries) for (ground in Ground.entries) {
+                val drawer = ground.drawer ?: continue
+                val drawn = palette(theme, colour.id, highlight, ground = ground)
+                val grey = greys.getValue(drawer)
+                val expected = dark.mapValues { (role, hex) ->
+                    val isGrey = role == ColourRole.UnsetInk ||
+                        role == ColourRole.Secondary && highlight == Highlight.MAIN
+                    if (isGrey) grey else hex
+                }
+                assertEquals("$theme $ground", expected, plainHex(drawn))
+                assertEquals(9.1, contrast(argb(grey), argb(drawer.ground)), 0.3)
+                assertEquals(1.7, contrast(argb(grey), argb(drawn.hex(ColourRole.Text))), 0.05)
+                // Between the cards of a Trio stands the line the Karoo has round its own fields.
+                assertEquals(drawer.line, drawn.hex(ColourRole.CardEdge))
+            }
+        }
+    }
+
+    /**
+     * All that has no zone reads on the blue of the climb drawer and on the purple of the lap's.
+     */
+    @Test
+    fun everyColourReadsInTheDrawers() {
+        val roles = plain - ColourRole.Cell - ColourRole.DialTrack
+        for (colour in ColourTableGen.rows) for (highlight in Highlight.entries) {
+            for (role in roles) for (drawer in Drawer.entries) {
+                val palette =
+                    palette(Theme.LIGHT, colour.id, highlight, ground = Ground.of(drawer, true))
+                val reads = contrast(argb(palette.hex(role)), argb(drawer.ground))
+                assertTrue("${colour.id} $role $reads", reads >= 3.6)
+            }
+        }
+    }
+
+    /**
+     * What is dimmed on black would sink into a drawer's ground. So a zone still to come stands out
+     * from the ground, the rest of the rider's own zone from both, and the zone itself from all.
+     */
+    @Test
+    fun theZonesStandOutInTheDrawersAsTheyDoOnBlack() {
+        val at = ZoneColours.entries - ZoneColours.KAROO
+        for (colour in ColourTableGen.rows) for (drawer in Drawer.entries) for (mode in at) {
+            val drawn = palette(
+                Theme.LIGHT, colour.id, zones = mode, ground = Ground.of(drawer, sure = true),
+            )
+            val ground = argb(drawer.ground)
+            val off = argb(drawn.hex(ColourRole.ZoneOff))
+            assertTrue(contrast(off, ground) >= 1.65)
+            for (of in listOf(5, 7)) for (n in 1..of) {
+                fun hex(role: ColourRole) = argb(drawn.hex(role))
+                val fill = hex(ColourRole.ZoneFill(n, of, ZoneKind.HR))
+                val rest = hex(ColourRole.ZoneRest(n, of, ZoneKind.HR))
+                val main = hex(ColourRole.ZoneMain(n, of, ZoneKind.HR))
+                val name = "${colour.id.value} $drawer $mode $n/$of"
+                assertTrue("$name fill", brighter(fill, off) >= 1.45)
+                assertTrue("$name rest", brighter(rest, off) >= 1.1)
+                assertTrue("$name both", brighter(fill, rest) >= 1.25)
+                assertTrue("$name ground", contrast(rest, ground) >= 1.9)
+                assertTrue("$name main", contrast(main, ground) >= 2.5)
+            }
+        }
+    }
+
+    /** The empty parts have the hue of the drawer: a plain grey would look brown there. */
+    @Test
+    fun aZoneStillToComeHasTheHueOfTheDrawer() {
+        fun off(drawer: Drawer) =
+            palette(Theme.LIGHT, ground = Ground.of(drawer, sure = true)).hex(ColourRole.ZoneOff)
+        assertEquals("#354E62", off(Drawer.CLIMB))
+        assertEquals("#563A63", off(Drawer.LAP))
+    }
+
+    /** By how much [a] is brighter than [b]: under 1 where it is darker. */
+    private fun brighter(a: Int, b: Int): Double =
+        if (contrast(a, BLACK) >= contrast(b, BLACK)) contrast(a, b) else 1 / contrast(a, b)
+
+    /**
+     * Where nobody can say what is behind it, the field brings a ground, and its text reads on it
+     * and nowhere is it lost. At night the page is dark as well, so it needs none.
+     */
+    @Test
+    fun aFieldThatMayBeInADrawerBringsItsGroundByDay() {
+        fun ground(theme: Theme, ground: Ground) = palette(theme, ground = ground).ground
+        assertEquals("#FFFFFF", hexOf(ground(Theme.LIGHT, Ground.EITHER)!!))
+        assertEquals("#00294B", hexOf(ground(Theme.LIGHT, Ground.LIKELY_CLIMB_DRAWER)!!))
+        assertEquals("#36084D", hexOf(ground(Theme.LIGHT, Ground.LIKELY_LAP_DRAWER)!!))
+        assertEquals("#000000", palette(Theme.LIGHT, ground = Ground.EITHER).hex(ColourRole.Text))
+        for (theme in Theme.entries) {
+            Ground.entries.filter { it.sure }.forEach { assertNull(ground(theme, it)) }
+        }
+        for (ground in Ground.entries) assertNull(ground(Theme.DARK, ground))
+    }
+
     /** The bell's three colours (KE-167): the same under both Highlights and both tones. */
     @Test
     fun aTapIconKeepsItsColourUnderEverySetting() {
@@ -139,7 +258,7 @@ class FieldPaletteTest {
             fun colours(theme: Theme) = TapIconColour.entries.map {
                 palette(theme, highlight = highlight, tone = tone).hex(ColourRole.TapIcon(it))
             }
-            assertEquals(listOf("#000000", "#858585", "#129A5E"), colours(Theme.LIGHT))
+            assertEquals(listOf("#000000", "#757575", "#129A5E"), colours(Theme.LIGHT))
             assertEquals(listOf("#FFFFFF", "#B0B0B0", "#32E09A"), colours(Theme.DARK))
         }
     }
@@ -179,7 +298,7 @@ class FieldPaletteTest {
                 ColourRole.Secondary to "#129A5E",
                 ColourRole.Cell to "#FFFFFF",
                 ColourRole.DialTrack to "#E0E0E0",
-                ColourRole.UnsetInk to "#858585",
+                ColourRole.UnsetInk to "#757575",
             ),
             plainHex(palette(Theme.LIGHT, highlight = Highlight.SECONDARY)),
         )
@@ -294,11 +413,11 @@ class FieldPaletteTest {
         "#29B57D #208D62 #FFFFFF",
     )
     private val greyLight = listOf(
-        "#9D9D9D #7A7A7A #000000",
-        "#979797 #767676 #000000",
         "#919191 #717171 #000000",
-        "#8B8B8B #6C6C6C #000000",
-        "#858585 #686868 #FFFFFF",
+        "#8A8A8A #6C6C6C #000000",
+        "#838383 #666666 #000000",
+        "#7C7C7C #616161 #000000",
+        "#757575 #5B5B5B #FFFFFF",
     )
 
     private val greyDark = listOf(
@@ -544,7 +663,7 @@ class FieldPaletteTest {
         val follow = ZoneTint.FOLLOW_HIGHLIGHT
         assertEquals(listOf("#129A5E #0E7849 #000000"), palette(Theme.LIGHT).zones(1))
         assertEquals(listOf("#32E09A #27AF78 #000000"), palette(Theme.DARK).zones(1))
-        assertEquals(listOf("#858585 #686868 #000000"), palette(Theme.LIGHT, tint = follow).zones(1))
+        assertEquals(listOf("#757575 #5B5B5B #000000"), palette(Theme.LIGHT, tint = follow).zones(1))
         assertEquals(listOf("#B0B0B0 #898989 #000000"), palette(Theme.DARK, tint = follow).zones(1))
     }
 
@@ -576,7 +695,7 @@ class FieldPaletteTest {
             palette(Theme.LIGHT, ColourIds.COBALT) to
                 listOf("#E5EDF9", "#CCDCF4", "#98B8E9", "#6697DE", "#3B78D5"),
             palette(Theme.LIGHT, tint = follow) to
-                listOf("#C7C7C7", "#C0C0C0", "#B9B9B9", "#B2B2B2", "#9D9D9D"),
+                listOf("#B9B9B9", "#B1B1B1", "#A9A9A9", "#A1A1A1", "#8B8B8B"),
         )
         val dark = mapOf(
             palette(Theme.DARK) to listOf("#196C4B", "#186B4A", "#1B7752", "#1D8059", "#239A6A"),
@@ -613,7 +732,7 @@ class FieldPaletteTest {
                 val dark = palette(Theme.DARK, colour, highlight, mode, tint)
                 assertEquals("#D2D2D2", light.hex(ColourRole.ZoneOff))
                 assertEquals("#3D3D3D", dark.hex(ColourRole.ZoneOff))
-                assertEquals("#858585", light.hex(ColourRole.ZoneAverage))
+                assertEquals("#757575", light.hex(ColourRole.ZoneAverage))
                 assertEquals("#B0B0B0", dark.hex(ColourRole.ZoneAverage))
             }
         }
@@ -621,8 +740,8 @@ class FieldPaletteTest {
 
     /**
      * In every colour the fill and the rest of a zone can be told apart, the number reads on both
-     * and the rest is no part of the page. A white number on white is the least of it, then the dark
-     * colours on black, whose number is faint on the fill already.
+     * and the rest is no part of the page. A white number on white is the least of it, then the
+     * dark colours on black, whose number is faint on the fill already.
      */
     @Test
     fun theNumberReadsOnTheRestAndTheRestIsNotTheFill() {

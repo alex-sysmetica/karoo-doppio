@@ -42,6 +42,7 @@ import com.alex.karoo.doppio.app.core.model.VideoLength
 import com.alex.karoo.doppio.app.core.model.hasOwnStyle
 import com.alex.karoo.doppio.app.core.sun.LastPlace
 import com.alex.karoo.doppio.app.core.sun.Place
+import com.alex.karoo.doppio.app.core.values.derived.ClimbStart
 import com.alex.karoo.doppio.app.core.values.derived.RideMemory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -486,6 +487,20 @@ class SettingsCodecTest {
             assertEquals(bad, null, SettingsCodec.readPlace(MapKeyValue("place" to bad)))
         }
         assertEquals(null, SettingsCodec.readPlace(MapKeyValue()))
+    }
+
+    /** Where a climb began (KE-233): both numbers, or nothing at all. */
+    @Test
+    fun theStartOfAClimbIsThereAndBackAndABrokenOneIsNone() {
+        val climb = ClimbStart(distanceM = 40_008.5, movingMs = 7_203_000)
+        val text = SettingsCodec.climbText(climb)
+        assertEquals("""{"distanceM":40008.5,"movingMs":7203000}""", text)
+        assertEquals(climb, SettingsCodec.readClimb(MapKeyValue("climb" to text)))
+        val broken = listOf("", "[]", "{}", """{"distanceM":40008.5}""", """{"movingMs":7203000}""")
+        for (bad in broken) {
+            assertEquals(bad, null, SettingsCodec.readClimb(MapKeyValue("climb" to bad)))
+        }
+        assertEquals(null, SettingsCodec.readClimb(MapKeyValue()))
     }
 
     // What this build does not know.
@@ -1004,10 +1019,11 @@ class SettingsCodecTest {
             listOf(key) + recordProperties.getValue(key).map { "$key.$it" }
         }
         val ride = listOf("ride") + properties<RideMemory>().map { "ride.$it" }
+        val climb = listOf("climb") + properties<ClimbStart>().map { "climb.$it" }
         val place = listOf("place", "place.lat", "place.lng", "place.zone")
         assertEquals(
             (listOf("schema") + fields + specials + rest).map { "doppio/$it" } +
-                (ride + place + "captureDeclined").map { "doppio_runtime/$it" },
+                (ride + climb + place + "captureDeclined").map { "doppio_runtime/$it" },
             codec.keys,
         )
     }

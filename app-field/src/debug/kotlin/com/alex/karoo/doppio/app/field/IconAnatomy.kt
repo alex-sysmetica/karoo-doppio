@@ -41,6 +41,9 @@ enum class MarkKind {
     /** The lap badge. */
     BADGE,
 
+    /** The mountain in the lap badge's place: of the climb the rider is on. */
+    CLIMB,
+
     /** The target's ring and dot. */
     TARGET,
 

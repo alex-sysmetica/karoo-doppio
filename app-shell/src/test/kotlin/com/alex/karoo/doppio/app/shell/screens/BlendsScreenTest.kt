@@ -132,7 +132,7 @@ class BlendsScreenTest {
         val view = ViewState(filter = GroupIds.TRIP.value)
         val frame = BlendsScreen.build(line.ctx(view = view))
         val cards = frame.elements.filterIsInstance<FieldCard>().map { it.id.id }
-        assertEquals(listOf("b27", "b28", "b29"), cards)
+        assertEquals(listOf("b29", "b30"), cards)
         assertEquals("cx", frame.start?.id)
     }
 
@@ -144,7 +144,7 @@ class BlendsScreenTest {
         val frame = BlendsScreen.build(ctx)
         val cards = frame.elements.filterIsInstance<FieldCard>()
         assertEquals(
-            listOf("b17", "b18", "b30", "b33", "b35", "b42", "b43"),
+            listOf("b17", "b18", "b31", "b34", "b35", "b42", "b43"),
             cards.map { it.id.id },
         )
         assertTrue(cards.all { it.tags == listOf(FieldTag.AUTO_SWITCH.below(ctx)) })

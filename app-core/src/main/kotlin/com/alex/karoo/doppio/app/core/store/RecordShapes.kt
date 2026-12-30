@@ -38,6 +38,7 @@ import com.alex.karoo.doppio.app.core.model.VideoLength
 import com.alex.karoo.doppio.app.core.model.withCard
 import com.alex.karoo.doppio.app.core.sun.LastPlace
 import com.alex.karoo.doppio.app.core.sun.Place
+import com.alex.karoo.doppio.app.core.values.derived.ClimbStart
 import com.alex.karoo.doppio.app.core.values.derived.RideMemory
 import kotlin.enums.enumEntries
 import kotlinx.serialization.json.JsonElement
@@ -489,7 +490,16 @@ internal val rideShape = RecordShape(
 /** The keys no ride memory is without. */
 internal val rideNeeds = setOf("batteryPct", "rideTimeMs", "wallMs")
 
-/** As [rideShape]: a record without one of its keys is no place. */
+/** A record without one of its keys is no start of a climb. */
+internal val climbShape = RecordShape(
+    ClimbStart(distanceM = 0.0, movingMs = 0L),
+    listOf(
+        JsonKey("distanceM", double, ClimbStart::distanceM) { copy(distanceM = it) },
+        JsonKey("movingMs", long, ClimbStart::movingMs) { copy(movingMs = it) },
+    ),
+)
+
+/** As [climbShape]: a record without one of its keys is no place. */
 internal val placeShape = RecordShape(
     LastPlace(Place(lat = 0, lng = 0), zone = ""),
     listOf(

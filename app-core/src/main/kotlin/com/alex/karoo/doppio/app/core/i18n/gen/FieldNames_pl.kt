@@ -24,6 +24,10 @@ object FieldNamesPl : FieldNames {
             "battery" to FieldName("BATERIA", emptyList()),
             "battery_left" to FieldName("CZAS BATERII", listOf("ZAPAS")),
             "cadence" to FieldName("KADENCJA", emptyList()),
+            "climb_avg_speed" to FieldName(
+                "ŚR. PRĘDK. PODJAZDU",
+                listOf("PRĘDK. PODJ.", "V PODJ."),
+            ),
             "climb_height" to FieldName(
                 "WYSOKOŚĆ PODJAZDU",
                 listOf(
@@ -32,6 +36,7 @@ object FieldNamesPl : FieldNames {
                     "PODJAZD",
                 ),
             ),
+            "climb_number" to FieldName("NR PODJAZDU", listOf("NR PODJ.")),
             "descent_remaining" to FieldName("POZOSTAŁY ZJAZD", listOf("POZ. ZJAZD")),
             "descent_to_poi" to FieldName("ZJAZD DO POI", emptyList()),
             "dist_to_dest" to FieldName("DO CELU", emptyList()),
@@ -157,6 +162,7 @@ object FieldNamesPl : FieldNames {
             "avg_speed" to "V ŚR.",
             "cadence" to "KAD.",
             "climb_height" to "PODJ.",
+            "climb_number" to "NR PODJ",
             "descent_remaining" to "POZ. ZJ.",
             "descent_to_poi" to "ZJ. POI",
             "distance" to "DYST.",

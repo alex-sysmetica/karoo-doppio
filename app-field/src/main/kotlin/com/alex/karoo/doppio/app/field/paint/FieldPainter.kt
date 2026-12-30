@@ -12,6 +12,7 @@ import com.alex.karoo.doppio.app.core.field.FieldPlan
 import com.alex.karoo.doppio.app.core.field.Fill
 import com.alex.karoo.doppio.app.core.field.PlacedCard
 import com.alex.karoo.doppio.app.core.field.colour.FieldPalette
+import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.field.FontBook
 import com.alex.karoo.doppio.app.field.IconPaths
 import com.alex.karoo.doppio.app.field.textPaint
@@ -19,7 +20,7 @@ import kotlin.math.roundToInt
 
 /**
  * Paints a plan: one loop over its ops, in list order, each op as the conventions of `DrawOp`
- * say. It draws no background and no card, and never measures or aligns. Not thread-safe: one
+ * say. [draw] draws no background and no card, and never measures or aligns. Not thread-safe: one
  * painter per holder. [FontBook] and [IconPaths] are shared.
  *
  * Every text is painted with the paint it was measured with (`textPaint`): anti-aliased,
@@ -52,9 +53,23 @@ class FieldPainter(fonts: FontBook, icons: IconPaths) {
         drawOps(canvas, plan.ops) { palette.argb(it) }
     }
 
-    private fun FieldPalette.argb(role: ColourRole): Int = when (val fill = fill(role)) {
-        is Fill.Solid -> fill.argb
+    /**
+     * The ground of [palette] behind the whole of [plan], where it has one (KE-230): inside the
+     * line the Karoo draws round the cell, whose corners it has.
+     */
+    fun ground(canvas: Canvas, plan: FieldPlan, palette: FieldPalette) {
+        val fill = palette.ground ?: return
+        rect.set(CELL_LINE, CELL_LINE, plan.w - CELL_LINE, plan.h - CELL_LINE)
+        val radius = FieldTokensGen.page.cornerRadius - CELL_LINE
+        canvas.drawRoundRect(rect, radius, radius, fill(fill.argb))
     }
+
+    private fun FieldPalette.argb(role: ColourRole): Int = fill(role).argb
+
+    private val Fill.argb: Int
+        get() = when (this) {
+            is Fill.Solid -> argb
+        }
 
     /** A layer for a faint [card]: what is drawn in it is laid down as one, at the card's alpha. */
     private fun layer(canvas: Canvas, card: PlacedCard): Int {
@@ -204,6 +219,9 @@ class FieldPainter(fonts: FontBook, icons: IconPaths) {
     private companion object {
         /** The miter limit of the web canvas the retired field mock drew on; Android's own is 4. */
         const val CANVAS_MITER_LIMIT = 10f
+
+        /** The line the Karoo draws round a cell, along the edge of its view, in px. */
+        const val CELL_LINE = 1f
 
         val Double.f: Float get() = toFloat()
 

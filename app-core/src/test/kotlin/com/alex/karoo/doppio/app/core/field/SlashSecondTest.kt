@@ -107,6 +107,28 @@ class SlashSecondTest {
         }
     }
 
+    /**
+     * A count can come without its total (KE-231), "3" for "3/12": in every cell it is drawn with
+     * its icon, and never smaller than with the total.
+     */
+    @Test
+    fun aCountWithoutItsTotalIsDrawnAsAnyNumber() {
+        val styles = looks.flatMap { look ->
+            Line.entries.flatMap { line ->
+                steps.map { look.copy(line = line, secondarySize = it) }
+            }
+        }
+        for (key in full + half) for (style in styles) {
+            val alone = plan(key, "3", style)
+            val at = "$key $style: ${alone.fit}"
+            assertEquals(at, "3", alone.fit.secondText)
+            val icons = alone.ops.filterIsInstance<DrawOp.Icon>().map { it.role }
+            assertEquals(at, listOf(ColourRole.MainIcon, ColourRole.Secondary), icons)
+            val ofTotal = plan(key, "3/12", style).fit
+            assertTrue(at, alone.fit.second >= ofTotal.second)
+        }
+    }
+
     /** While the value is held its "--" is where the value was, and nothing else moves. */
     @Test
     fun aHeldSlashKeepsItsPlace() {

@@ -13,7 +13,9 @@ import org.junit.Test
  * What holds for every plan, whatever its sizes: on each case of `fits.jsonl.gz`, held seconds
  * included, and on each recorded display list.
  *
- * - The ink of every op is inside the cell.
+ * - The ink of every op is inside the cell. One foot may reach out below: that of a '/' in the main
+ *   value (KE-231). The recording has the stand-in's face, whose '/' goes under the line. On a Karoo
+ *   the values are in its own face, whose '/' stands on it.
  * - The main value sits on the cell's baseline, its advance box ends at the cell's right edge for
  *   values, and its glyphs are the ones a value run of that text places.
  * - The header band holds the ink of the whole header and none of the main value's, or it is 0.
@@ -89,7 +91,9 @@ class InvariantTest {
             val h = spec.cell.m.h + Diff.PX
             return ops.mapNotNull { op ->
                 val ink = ink(op, le)
-                val inside = ink.l >= -Diff.PX && ink.t >= -Diff.PX && ink.r <= w && ink.b <= h
+                val foot = op is DrawOp.Glyph && op.ch == '/' && isMain(op)
+                val inside = ink.l >= -Diff.PX && ink.t >= -Diff.PX && ink.r <= w &&
+                    (ink.b <= h || foot)
                 if (inside) null else "$ink is outside the cell: $op"
             }
         }

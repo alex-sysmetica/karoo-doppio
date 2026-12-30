@@ -13,7 +13,9 @@ object FieldNameIds {
     val BATTERY = FieldNameId("battery")
     val BATTERY_LEFT = FieldNameId("battery_left")
     val CADENCE = FieldNameId("cadence")
+    val CLIMB_AVG_SPEED = FieldNameId("climb_avg_speed")
     val CLIMB_HEIGHT = FieldNameId("climb_height")
+    val CLIMB_NUMBER = FieldNameId("climb_number")
     val DESCENT_REMAINING = FieldNameId("descent_remaining")
     val DESCENT_TO_POI = FieldNameId("descent_to_poi")
     val DIST_TO_DEST = FieldNameId("dist_to_dest")
@@ -100,7 +102,9 @@ object FieldNameIds {
         BATTERY,
         BATTERY_LEFT,
         CADENCE,
+        CLIMB_AVG_SPEED,
         CLIMB_HEIGHT,
+        CLIMB_NUMBER,
         DESCENT_REMAINING,
         DESCENT_TO_POI,
         DIST_TO_DEST,

@@ -11,6 +11,7 @@ import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.sun.LastPlace
+import com.alex.karoo.doppio.app.core.values.derived.ClimbStart
 import com.alex.karoo.doppio.app.core.values.derived.RideMemory
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -85,6 +86,7 @@ class SettingsCodec(colours: ColourTable) {
         record(FILE, APP_KEY, appShape)
         record(FILE, STATE_KEY, stateShape)
         record(RUNTIME_FILE, RIDE_KEY, rideShape)
+        record(RUNTIME_FILE, CLIMB_KEY, climbShape)
         record(RUNTIME_FILE, PLACE_KEY, placeShape)
         add("$RUNTIME_FILE/$DECLINED_KEY")
     }
@@ -164,6 +166,7 @@ class SettingsCodec(colours: ColourTable) {
         const val APP_KEY = "app"
         const val STATE_KEY = "state"
         const val RIDE_KEY = "ride"
+        const val CLIMB_KEY = "climb"
         const val PLACE_KEY = "place"
 
         /** 1 while the rider's last answer to a capture of the screen is no (KE-216). */
@@ -189,13 +192,23 @@ class SettingsCodec(colours: ColourTable) {
             return rideShape.merge(base, old, new) ?: base
         }
 
+        /** As [readPlace]: where the climb began, that the rider is on or was on last (KE-233). */
+        fun readClimb(kv: KeyValue): ClimbStart? = whole(kv, CLIMB_KEY, climbShape)
+
+        /** The text to store for [climb]: the record holds nothing else. */
+        fun climbText(climb: ClimbStart): String =
+            requireNotNull(climbShape.merge(EMPTY, null, climb)).toString()
+
         /**
          * Decodes the record [PLACE_KEY] of the file [RUNTIME_FILE]. It never throws: a record
          * that is not whole is no place, and the next ride writes another.
          */
-        fun readPlace(kv: KeyValue): LastPlace? {
-            val raw = kv.string(PLACE_KEY)?.let(::parse) ?: return null
-            return placeShape.takeIf { shape -> shape.keys.all { it.reads(raw) } }?.decode(raw)
+        fun readPlace(kv: KeyValue): LastPlace? = whole(kv, PLACE_KEY, placeShape)
+
+        /** The record [key] by [shape]; `null` without it, or without one of its keys. */
+        private fun <T : Any> whole(kv: KeyValue, key: String, shape: RecordShape<T>): T? {
+            val raw = kv.string(key)?.let(::parse) ?: return null
+            return shape.takeIf { all -> all.keys.all { it.reads(raw) } }?.decode(raw)
         }
 
         /** The text to store for [place]: the record holds nothing else. */

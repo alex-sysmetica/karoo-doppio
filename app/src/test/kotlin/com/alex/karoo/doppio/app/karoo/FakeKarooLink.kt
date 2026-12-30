@@ -21,6 +21,9 @@ class FakeKarooLink : KarooLink {
     override val nav: MutableStateFlow<NavSnapshot> =
         MutableStateFlow(NavSnapshot(NavKind.IDLE, null, false, emptyList()))
     override val page: MutableStateFlow<PageSnapshot?> = MutableStateFlow(null)
+    override var pageToldAt: Long? = null
+    override val lapAt: MutableStateFlow<Long?> = MutableStateFlow(null)
+    override val pages: MutableStateFlow<ToldPages?> = MutableStateFlow(null)
 
     private val streams = ConcurrentHashMap<String, MutableSharedFlow<StreamSample>>()
 

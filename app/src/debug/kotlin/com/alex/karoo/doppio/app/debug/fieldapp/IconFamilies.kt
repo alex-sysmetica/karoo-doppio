@@ -20,7 +20,7 @@ enum class IconFamily(val title: String, val icons: List<IconId>) {
         listOf(
             IconIds.SPEED, IconIds.AC_AVG_TIPS_SPEED, IconIds.SP_TR_MAX_SPEED,
             IconIds.LS_BADGE_SPEED, IconIds.LS_BADGE_AVG_SPEED, IconIds.LS_BADGE_MAX_SPEED,
-            IconIds.LS_PAST_CHECK_SPEED,
+            IconIds.LS_PAST_CHECK_SPEED, IconIds.CL_BADGE_AVG_SPEED,
             IconIds.SP_TR_MIN_SPEED,
         ),
     ),
@@ -72,7 +72,7 @@ enum class IconFamily(val title: String, val icons: List<IconId>) {
             IconIds.TT_DESCENT_REM, IconIds.TT_DESCENT_POI,
             IconIds.LS_BADGE_DESCENT, IconIds.LS_LAST_DESCENT,
             IconIds.CL_VAM_NEEDLE, IconIds.LS_BADGE_VAM,
-            IconIds.CL_CH_DIM, IconIds.CL_HTT_SKY,
+            IconIds.CL_CH_DIM, IconIds.CL_HTT_SKY, IconIds.CL_NO_SKY,
         ),
     ),
     DISTANCE(

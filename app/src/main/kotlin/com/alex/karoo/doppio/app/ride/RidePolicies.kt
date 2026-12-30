@@ -16,6 +16,12 @@ package com.alex.karoo.doppio.app.ride
  * 0.24 s: a first frame that does not wait shows `--` until the pacing lets the next one out.
  * [drawWhenPageUnknown]: a view draws while the active page is not known. [maxSendFailures]:
  * that many failed sends in a row end the session.
+ * [viewsApartMs]: the views of all pages start closer together than this, in ms: thirty take
+ * 0.4 s. [pagesStartMs]: the views of the pages start within this after the Karoo tells the page:
+ * the first ones after 0.3 s. [drawerAfterMs]: how long a later view of a field that started then
+ * waits before it counts as one of a drawer. The views of a ride the rider has left run on for
+ * 2.5 s. [lapStartMs]: a view of a drawer that starts within this after a lap is in the drawer of
+ * the lap, unless that one is open already (KE-230).
  */
 data class RidePolicies(
     val pacing: Pacing = Pacing(minGapMs = 920, idleMs = 5_000, secondLagMs = 800),
@@ -27,6 +33,10 @@ data class RidePolicies(
     val drawWhenPageUnknown: Boolean = true,
     val maxSendFailures: Int = 5,
     val clock24h: Clock24h = Clock24h.SYSTEM,
+    val viewsApartMs: Long = 1_500,
+    val pagesStartMs: Long = 2_000,
+    val drawerAfterMs: Long = 3_000,
+    val lapStartMs: Long = 3_000,
 )
 
 /**

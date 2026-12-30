@@ -280,6 +280,77 @@ class ZoneBarPlaceTest {
         }
     }
 
+    /**
+     * Beside a wider main a chip gives up its tenth before its place: wherever the plain chip has
+     * room there is one, with its tenth or as the plain one, at one size and in one place through
+     * all tenths (KE-223).
+     */
+    @Test
+    fun aChipGivesUpItsTenthBeforeItsPlace() {
+        var gaveUp = 0
+        everywhere { at, key, style, off, kind ->
+            if (kind != ZoneKind.HR || !style.averageBar) return@everywhere
+            val chips = style.copy(zoneBar = false)
+            for (main in WIDE_MAINS) for (word in listOf("ZONE", "STREFA")) {
+                fun of(tenth: Int?) = plan(
+                    key, values(kind, text(main), zone(kind, tenth = tenth, word = word)), chips,
+                    off,
+                )
+                val (plain, tenths) = of(null) to listOf(0, 6, 9).map(::of)
+                val how = "$at $main $word"
+                for ((plan, tenth) in tenths.zip(listOf(0, 6, 9))) {
+                    val texts = plan.ops.filterIsInstance<DrawOp.Line>().map { it.text }
+                    if (plain.fit.secondText == null) {
+                        assertNull(how, plan.fit.secondText)
+                    } else if (plan.fit.secondText == "$word 2") {
+                        assertEquals(how, plain.ops, plan.ops)
+                        gaveUp++
+                    } else {
+                        assertEquals(how, "$word 2.$tenth", plan.fit.secondText)
+                        assertTrue(how, "$word 2.$tenth" in texts)
+                    }
+                }
+                assertEquals(how, 1, tenths.map { it.fit.main to it.fit.second }.distinct().size)
+            }
+        }
+        assertTrue("no chip gave up its tenth", gaveUp > 0)
+    }
+
+    /**
+     * Words in the main's place keep the plain chip where the number has it, and leave a chip
+     * wherever the plain one has room beside them: the tenth goes first there too (KE-223).
+     */
+    @Test
+    fun besideWordsAChipGivesUpItsTenthToo() {
+        var (asTheNumber, besideWordsAlone) = 0 to 0
+        for (key in KEYS) for (main in WIDE_MAINS + "142") for (bold in listOf(0, 3)) {
+            for (size in MainSize.entries) for (words in listOf("No", "No Lap", "No Sensor")) {
+                val style = baselineStyle.copy(
+                    zoneBar = false, mainSize = size, mainBold = bold, secondBold = bold,
+                )
+                val probe = NameProbe(main, "2.6")
+                fun of(shown: MainText, tenth: Int?) = plan(
+                    key,
+                    values(ZoneKind.HR, shown, zone(ZoneKind.HR, tenth = tenth))
+                        .copy(nameProbe = probe),
+                    style,
+                )
+                val number = of(text(main), tenth = 6).fit.secondText
+                val (chip, plain) = listOf(6, null).map { of(MainText.Words(words), it) }
+                val at = "$key $main $bold $size $words"
+                if (number == "ZONE 2") {
+                    assertEquals(at, plain.ops, chip.ops)
+                    if (plain.fit.secondText != null) asTheNumber++
+                }
+                assertEquals(at, plain.fit.secondText == null, chip.fit.secondText == null)
+                if (number == "ZONE 2.6" && chip.fit.secondText == "ZONE 2") besideWordsAlone++
+                val texts = chip.ops.filterIsInstance<DrawOp.Line>().map { it.text }
+                assertTrue("$at $texts", chip.fit.secondText.let { it == null || it in texts })
+            }
+        }
+        assertTrue("$asTheNumber, $besideWordsAlone", asTheNumber > 0 && besideWordsAlone > 0)
+    }
+
     /** At half width words have a chip or "--" beside them, as without the bar, or nothing. */
     @Test
     fun wordsAtHalfWidthHaveNoBarOfASecondSize() {
@@ -592,6 +663,9 @@ class ZoneBarPlaceTest {
             ZoneKind.HR to listOf("0", "58", "111", "142", "188"),
             ZoneKind.POWER to listOf("0", "88", "111", "245", "1084", "1111", "2000"),
         )
+
+        /** A lap time, a distance, a steep descent, a sprint. */
+        val WIDE_MAINS = listOf("10:00", "100.0", "-10.0", "1084", "1:02:33")
         val WORDS = listOf("No Sensor", "Searching...")
         val WORD_IDS = listOf(
             StringIds.FIELD_NO_SENSOR, StringIds.FIELD_SEARCHING, StringIds.FIELD_NO_ROUTE,

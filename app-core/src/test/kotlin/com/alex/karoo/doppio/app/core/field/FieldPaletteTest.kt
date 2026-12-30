@@ -12,6 +12,7 @@ import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import java.lang.reflect.Modifier
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -623,6 +624,27 @@ class FieldPaletteTest {
     }
 
     // The arithmetic.
+
+    /**
+     * A palette keeps the last shades it searched for: what it was asked before never shows in the
+     * next answer, for any zone of any number of zones (KE-224).
+     */
+    @Test
+    fun aPaletteThatWasUsedAnswersAsANewOne() {
+        val zones = (1..12).flatMap { of -> (1..of).map { it to of } }
+        fun roles(n: Int, of: Int) = listOf(
+            ColourRole.ZoneRest(n, of, ZoneKind.HR), ColourRole.ZoneFill(n, of, ZoneKind.HR),
+        )
+        for (theme in Theme.entries) for (mode in ZoneColours.entries) {
+            for (last in listOf(true, false)) for (colour in listOf("karoo", "cobalt", "noir")) {
+                fun new() = palette(theme, ColourId(colour), zones = mode, lastZones = last)
+                val used = new()
+                for ((n, of) in zones + zones.shuffled(Random(7))) for (role in roles(n, of)) {
+                    repeat(2) { assertEquals("$theme $role", new().hex(role), used.hex(role)) }
+                }
+            }
+        }
+    }
 
     @Test
     fun coloursAreMixedChannelByChannel() {

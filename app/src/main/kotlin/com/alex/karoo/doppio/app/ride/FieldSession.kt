@@ -742,6 +742,11 @@ class FieldSession(
 
     // Plans.
 
+    /** The colours change with a setting or the theme, not with the numbers (KE-224). */
+    private val palettes = LastMade<PaletteSpec, FieldPalette> {
+        FieldPalette.of(it, ColourTableGen, FieldTokensGen)
+    }
+
     private class Planned(val plan: FieldPlan, val safeBecause: Throwable?)
 
     /**
@@ -758,7 +763,7 @@ class FieldSession(
         return try {
             FieldFrame(
                 plan = planned.plan,
-                palette = FieldPalette.of(a.palette, ColourTableGen, FieldTokensGen),
+                palette = palettes.of(a.palette),
                 description = spoken(planned.plan, a.content),
                 tap = a.key.tap,
                 safe = planned.safeBecause != null,

@@ -89,6 +89,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -1434,6 +1435,24 @@ class FieldSessionTest(private val measured: Measured) {
         val why = rig.said().filter { it.startsWith("frame ") }.map { it.split(' ')[2] }
         assertEquals(listOf("why=first", "why=palette", "why=tap"), why)
         assertTrue(rig.said().last().contains(" tap=STYLE "))
+    }
+
+    /** The colours are worked out for a look, not for a number: a tick keeps them (KE-224). */
+    @Test
+    fun aTickKeepsThePalette() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.start()
+        val palette = rig.sink.last.palette
+        val frames = rig.sink.frames.size
+        for (hr in 143..147) {
+            rig.send(ValueIds.HEART_RATE, hr.toDouble())
+            advance(1_000)
+        }
+        assertTrue(rig.sink.frames.size >= frames + 5)
+        assertSame(palette, rig.sink.last.palette)
+        rig.theme.theme.value = Theme.DARK
+        advance(1_000)
+        assertNotSame(palette, rig.sink.last.palette)
     }
 
     /** A Karoo that turns dark by itself does so at sunset: the moment says where the ride is. */

@@ -85,7 +85,7 @@ class ZoneBarLookTest {
             )
         }
 
-        /** The hashes by cell, pinned with KE-206. */
+        /** The hashes by cell, pinned with KE-206; the three low full-width cells with KE-223. */
         val APPROVED: Map<String, String> = mapOf(
             "478x200" to "c7e307f6bce264be",
             "478x190" to "6d63bf8a574a7e04",
@@ -95,8 +95,8 @@ class ZoneBarLookTest {
             "238x126L" to "d7dd6967333d0d5d",
             "236x125" to "a22c57f83eeec2af",
             "474x167" to "cc46c4f5054a610f",
-            "474x125" to "3d411054f7bec6bf",
-            "478x126" to "c457a567006e19e6",
+            "474x125" to "c0965fe0be465763",
+            "478x126" to "6d052962cef8ed88",
             "478x228" to "9adc01f2a58d8398",
             "478x216" to "7d068c76702a3c78",
             "478x168" to "1c59cb9f070c590b",
@@ -106,7 +106,7 @@ class ZoneBarLookTest {
             "238x142L" to "fe1d879649396083",
             "236x141" to "e991744a1b557a88",
             "474x188" to "d5332f16c5194259",
-            "474x141" to "596033fbfb85e0af",
+            "474x141" to "30934077a0c6f291",
         )
     }
 }

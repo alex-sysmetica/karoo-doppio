@@ -100,8 +100,12 @@ internal data class HeaderFit(
 internal object HeaderLayout : FieldLayout {
     private const val NO_NUMBER = "--"
 
-    /** The [FitKey.part] of a fit both lines share ([SecondaryRules.linesAlike]). */
+    /**
+     * The [FitKey.part] of a fit both lines share ([SecondaryRules.linesAlike]), and what is added
+     * for a field with a bar of its own: its average is kept where a plain pair's is dropped.
+     */
     private const val ALIKE = 1
+    private const val OWN_BAR = 2
 
     /** `FitInfo.step` of a fit whose second value is dropped with its icon. */
     private const val DROPPED = 4
@@ -171,8 +175,9 @@ internal object HeaderLayout : FieldLayout {
             )
         }
         // A main with more digits can be smaller, and the line under the name then stands lower. A
-        // zone bar stands where it does under the largest main, one digit (KE-206).
-        val line = if (field.bar == null || fit.second == null) {
+        // zone bar, the second value's or the field's own, stands where it does under the largest
+        // main, one digit (KE-206).
+        val line = if (field.bar == null && values.bar == null || fit.second == null) {
             fit.second
         } else {
             val rules = spec.style.secondaryRules.ofOneDigit
@@ -363,7 +368,8 @@ internal object HeaderLayout : FieldLayout {
     /**
      * What a fit reads of a field. [second] `null`: none, fitted as "--". [zone] is set where the
      * second value is fitted as a chip. [bar]: the zone is drawn as this bar, which takes the
-     * whole line whatever its word is; the text is then the chip's without its tenth.
+     * whole line whatever its word is; the text is then the chip's without its tenth. [ownBar]:
+     * the field has a bar of its own beside the second value ([FieldContent.Values.bar]).
      */
     private class Field(
         val name: FieldName,
@@ -373,13 +379,20 @@ internal object HeaderLayout : FieldLayout {
         val secondIcon: IconId?,
         val zone: Second.Zone?,
         val bar: ZoneBar? = null,
+        val ownBar: Boolean = false,
     ) {
+        /** Its share of the [FitKey.part]. */
+        val part: Int get() = if (ownBar) OWN_BAR else 0
+
         companion object {
             /** The field of [values] in [style], its second value as [fitSecond] has it. */
             fun of(values: FieldContent.Values, main: String, style: FieldStyle): Field {
                 val bar = BarPlace.ofZone(values.second, style)
                 fun of(text: String?, icon: IconId?, zone: Second.Zone?) =
-                    Field(values.name, values.icons, main, text, icon, zone, bar)
+                    Field(
+                        values.name, values.icons, main, text, icon, zone, bar,
+                        ownBar = values.bar != null,
+                    )
                 return when (val second = fitSecond(values)) {
                     is Second.Text -> of(second.text, second.icon, null)
                     is Second.Zone -> {
@@ -413,14 +426,17 @@ internal object HeaderLayout : FieldLayout {
         val shaped = if (second != null && field.zone == null) {
             val shape =
                 FitKey.shapeOf(if (values.bar != null) BarPlace.averageShape(second) else second)
-            Field(field.name, field.icons, field.main, shape, field.secondIcon, zone = null)
+            Field(
+                field.name, field.icons, field.main, shape, field.secondIcon, zone = null,
+                ownBar = field.ownBar,
+            )
         } else {
             field
         }
         if (alike) {
             val key = FitKey.of<HeaderFit>(
                 le, this, spec, values, shaped.main, shaped.second ?: NO_NUMBER,
-                shaped.secondIcon, shaped.zone, part = ALIKE,
+                shaped.secondIcon, shaped.zone, part = ALIKE + shaped.part,
             )
             return le.cache.of(key) { alike(spec, values, shaped, le) }
         }
@@ -435,7 +451,8 @@ internal object HeaderLayout : FieldLayout {
      * second value the mains are shared alone.
      *
      * Where a line keeps a "/" only under the least step ([keptUnder]), each line keeps its own
-     * fit (KE-207): the other one has room for a larger second value.
+     * fit (KE-207): the other one has room for a larger second value. So it is with the average
+     * beside a bar of the field's own (KE-223).
      */
     private fun alike(
         spec: FieldSpec,
@@ -488,7 +505,7 @@ internal object HeaderLayout : FieldLayout {
     ): HeaderFit {
         val key = FitKey.of<HeaderFit>(
             le, this, spec, values, field.main, field.second ?: NO_NUMBER, field.secondIcon,
-            field.zone,
+            field.zone, part = field.part,
         )
         return le.cache.of(key) {
             Fitter(spec.cell, spec.style, le).fitC(field, spec.style.secondarySize)
@@ -547,7 +564,9 @@ internal object HeaderLayout : FieldLayout {
          * which first steps down a size at a time, never below [SecondaryRules.leastStep] or the
          * rider's own step under it, then loses its decimals, then drops with its icon. A text
          * that reaches under its line, one with a "/", takes room from the main that no other
-         * does: it comes down to the smallest size there is before it is dropped (KE-207).
+         * does: it comes down to the smallest size there is before it is dropped (KE-207). So
+         * does the average beside a bar of the field's own: a name with a tail, a Q or an Ę, takes
+         * such room too, and the bar would go with the average (KE-223).
          */
         fun fitC(f: Field, step: Int): HeaderFit {
             val plain = fitOne(f, step, step, own = false)
@@ -572,7 +591,7 @@ internal object HeaderLayout : FieldLayout {
                 downs.firstOrNull { ok(at(it)) && at(it).second?.text == txt }
                     ?: downs.firstOrNull { ok(at(it)) } ?: -1
             var i = first(0..last)
-            if (i < 0 && reachesUnder(f)) i = first(last + 1..smallest)
+            if (i < 0 && (f.ownBar || reachesUnder(f))) i = first(last + 1..smallest)
             if (i > 0) return at(i).copy(stepDown = i)
             if (i == 0) return r
             // Dropped: the name on the first line, the main as it would be without the second.

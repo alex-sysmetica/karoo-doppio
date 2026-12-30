@@ -31,7 +31,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The 27 key and focus rules, one test each, on hand-made frames over a test context. Rules 1,
+ * The key and focus rules, a test or more each, on hand-made frames over a test context. Rules 1,
  * 22 and 23 have an Android half (the key table, the easing, the drag slop): these tests prove
  * what the engine sees of them.
  */
@@ -856,12 +856,12 @@ class ShellRulesTest {
         assertEquals("s", rig.focus)
         assertEquals("476 − 407", 69, rig.top.scroll)
 
-        rig.top { it.copy(scroll = 300) }.press(SELECT, BACK)
+        rig.top { it.copy(scroll = 270) }.press(SELECT, BACK)
         assertEquals("picker", rig.screen)
-        assertEquals("not again on a pop", 300, rig.top.scroll)
+        assertEquals("not again on a pop", 270, rig.top.scroll)
         rig.top { it.copy(focus = StopId("c0")) }.press(SELECT)
         assertEquals("k0", rig.top.view.filter)
-        assertEquals("not on a filter change", 300, rig.top.scroll)
+        assertEquals("not on a filter change", 270, rig.top.scroll)
 
         rig.open("field", ring = true).top { it.copy(focus = StopId("reset")) }.press(SELECT)
         assertEquals("not on a reset", 0, rig.top.scroll)
@@ -1074,6 +1074,151 @@ class ShellRulesTest {
         assertEquals("size-0", rig.press(SELECT).frame.focus?.id)
         rig.send(ShellEvent.PageDrag(850))
         assertEquals("dragged away: it leaves the inside", "a0", rig.press(UP).frame.focus?.id)
+    }
+
+    /**
+     * A page whose options, each a press on a flag of its own, put 206 px of rows over themselves
+     * while a flag is set, as a field's own style does; and one that is always the same.
+     */
+    private fun own(open: () -> Outcome? = { null }) = Rig(
+        "style" to {
+            val rows = if (ctx.store.flags.isEmpty()) 0.0 else 206.0
+            if (rows > 0) stop("shared", 100.0)
+            repeat(12) { k ->
+                stop("o$k", 100.0 + rows + 100 * k) {
+                    it.store.flags.toggle("o$k")
+                    open()
+                }
+            }
+            chip("chip", 30) { it.store.flags.toggle("chip"); null }
+            stop("fixed", 600.0, fixed = true) { it.store.flags.toggle("fixed"); null }
+        },
+    )
+
+    /** Where the rider sees the stop [id]. */
+    private fun Rig.seen(id: String): Double = element(id).rect.y - top.scroll
+
+    @Test
+    fun rule29APressLeavesItsStopWhereItWas() {
+        val byKey = { rig: Rig, id: String ->
+            rig.top { it.copy(focus = StopId(id), moved = true) }.press(SELECT)
+        }
+        val byTap = { rig: Rig, id: String -> rig.send(ShellEvent.Tap(StopId(id))) }
+        for (press in listOf(byKey, byTap)) for (say in listOf(null, Outcome(say = Note("done")))) {
+            val rig = own { say }.open("style", ring = true)
+            rig.send(ShellEvent.PageDrag(-300))
+            rig.top { it.copy(dragged = false) }
+            press(rig, "o6")
+            assertEquals("the rows are over it", 906.0, rig.element("o6").rect.y, 0.0)
+            assertEquals("and it stands where it was", 400.0, rig.seen("o6"), 0.0)
+            assertEquals(506, rig.top.scroll)
+            assertEquals(206, rig.last.frame.anchored)
+            assertEquals("the page is built as often", listOf("style", "style"), rig.builds)
+            press(rig, "o6")
+            assertEquals("they go again", 400.0, rig.seen("o6"), 0.0)
+            assertEquals(300, rig.top.scroll)
+            assertEquals(-206, rig.last.frame.anchored)
+            press(rig, "o6")
+            press(rig, "o7")
+            assertEquals("nothing moved", 0, rig.last.frame.anchored)
+        }
+    }
+
+    /** The page goes no further than its top: what is missing there, the stop moves up. */
+    @Test
+    fun rule29AStopFollowsThePageAsFarAsItGoes() {
+        val rig = own().open("style", ring = true)
+        rig.send(ShellEvent.Tap(StopId("o1")))
+        assertEquals("from the top too", 200.0, rig.seen("o1"), 0.0)
+        rig.send(ShellEvent.PageDrag(150))
+        assertEquals(350.0, rig.seen("o1"), 0.0)
+        rig.send(ShellEvent.Tap(StopId("o1")))
+        assertEquals(0, rig.top.scroll)
+        assertEquals(-56, rig.last.frame.anchored)
+        assertEquals(200.0, rig.seen("o1"), 0.0)
+    }
+
+    /** The page may end over the stop then: what went under it takes the stop nowhere. */
+    @Test
+    fun rule29AStopStaysWhereThePageGotShorterToo() {
+        val rig = Rig(
+            "style" to {
+                val own = ctx.store.flags.isNotEmpty()
+                stop("pick", if (own) 706.0 else 500.0) { it.store.flags += "own"; null }
+                stop("low", if (own) 800.0 else 1400.0)
+            },
+        ).open("style", ring = true)
+        rig.send(ShellEvent.PageDrag(-400))
+        rig.send(ShellEvent.Tap(StopId("pick")))
+        assertEquals(100.0, rig.seen("pick"), 0.0)
+        assertEquals(606, rig.top.scroll)
+        assertTrue("past the end", rig.top.scroll > rig.last.frame.screen.contentHeight - 800)
+    }
+
+    /**
+     * What stays in place on the screen moves no page, and a press with a place of its own wins.
+     */
+    @Test
+    fun rule29OnlyAStopThatScrollsWithThePageHoldsIt() {
+        for (id in listOf("chip", "fixed")) {
+            val rig = own().open("style", ring = true)
+            rig.send(ShellEvent.PageDrag(-300))
+            rig.send(ShellEvent.Tap(StopId(id)))
+            assertEquals(id, 300, rig.top.scroll)
+            assertEquals(id, 0, rig.last.frame.anchored)
+        }
+        val placed = own { Outcome(scroll = 0) }.open("style", ring = true)
+        placed.send(ShellEvent.PageDrag(-300))
+        placed.send(ShellEvent.Tap(StopId("o6")))
+        assertEquals(0, placed.top.scroll)
+        assertEquals(0, placed.last.frame.anchored)
+    }
+
+    /**
+     * A page opened from the focus may move it, as the colour of one field does on its Style page:
+     * on the way back by the keys it is whole again. By a finger the page stays where it was.
+     */
+    @Test
+    fun rule13TheFocusIsWholeOnTheWayBackToo() {
+        fun rig(ring: Boolean) = Rig(
+            "style" to {
+                val rows = if (ctx.store.flags.isEmpty()) 0.0 else 206.0
+                repeat(12) { k ->
+                    stop("o$k", 100.0 + rows + 100 * k) { Outcome(go = Place("colour")) }
+                }
+            },
+            "colour" to { stop("red", 100.0) { it.store.flags.toggle("red"); null } },
+        ).open("style", ring = ring)
+        val rig = rig(ring = true).top { it.copy(focus = StopId("o4"), scroll = 0) }
+        rig.press(SELECT, SELECT, BACK)
+        assertEquals("pushed under the pills", 706.0, rig.element("o4").rect.y, 0.0)
+        assertEquals("whole, over them", 664.0, rig.seen("o4") + 60, 0.0)
+        rig.top { it.copy(scroll = 590) }.press(SELECT, SELECT, BACK)
+        assertEquals("it went over the top", 500.0, rig.element("o4").rect.y, 0.0)
+        assertEquals("whole under it", 16.0, rig.seen("o4"), 0.0)
+        val touch = rig(ring = false)
+        touch.send(ShellEvent.Tap(StopId("o4")))
+        touch.send(ShellEvent.Tap(StopId("red")))
+        touch.send(ShellEvent.TapBack)
+        assertEquals(0, touch.top.scroll)
+    }
+
+    /** A stop that went with its press, as Clear does, has no place to keep. */
+    @Test
+    fun rule29AStopThatWentHoldsNothing() {
+        val rig = Rig(
+            "field" to {
+                list(8)
+                if (ctx.store.flags.isEmpty()) {
+                    stop("clear", 1000.0) { it.store.flags += "gone"; null }
+                }
+            },
+        ).open("field", ring = true)
+        rig.send(ShellEvent.PageDrag(-200))
+        rig.send(ShellEvent.Tap(StopId("clear")))
+        assertEquals("a0", rig.focus)
+        assertEquals(0, rig.last.frame.anchored)
+        assertEquals(200, rig.top.scroll)
     }
 }
 

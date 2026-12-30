@@ -153,7 +153,8 @@ internal fun ownExample(ctx: BuildCtx): OwnExample? {
 
 /**
  * What a second value shows, as the design says it: a zone as `Z` and its number, `Z2.9` where the
- * field shows [tenths].
+ * field shows [tenths]. That is the rider's setting: the example itself may have no room for the
+ * tenth beside a wide main value.
  */
 private fun sampleOf(second: Second?, tenths: Boolean): String = when (second) {
     is Second.Text -> second.text

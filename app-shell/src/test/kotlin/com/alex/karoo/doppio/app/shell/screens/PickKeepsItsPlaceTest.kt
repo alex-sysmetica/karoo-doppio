@@ -45,8 +45,8 @@ import org.junit.Test
 /**
  * The first setting of a field's own style puts two rows on top of its page, and the last one takes
  * them away. The setting stays where the rider pressed it all the same, by a key and by a finger
- * (rule 29, KE-223), and the row of a page that made it is whole on the way back. Over the app's
- * own screens and engine, with stand-ins for the measurements.
+ * (rule 29, KE-223), the row of a page that made it is whole on the way back, and Clear leaves the
+ * page at its top. Over the app's own screens and engine, with stand-ins for the measurements.
  */
 class PickKeepsItsPlaceTest {
     private val empty = RecordPlan.state("fresh").ui
@@ -223,6 +223,21 @@ class PickKeepsItsPlaceTest {
         last.press(Key.SELECT, Key.UP, Key.SELECT, Key.BACK)
         assertFalse(last.isOwn())
         last.assertWhole()
+    }
+
+    /** Clear at the end of a page that scrolls: the emptied field is what the rider sees. */
+    @Test
+    fun afterClearAPageIsAtItsTop() {
+        val pair = FieldConfig(ValueIds.SPEED, ValueIds.AVERAGE_SPEED)
+        val ui = empty.copy(fields = listOf(pair) + empty.fields.drop(1))
+        for (event in listOf(ShellEvent.Press(Key.SELECT), ShellEvent.Tap(StopId("clear")))) {
+            val run = Run(ui, Route(ScreenId.FIELD, slot = Slot(1)))
+            run.downTo("clear")
+            assertTrue("it scrolled", run.frame.scroll > 0)
+            run.send(event)
+            assertEquals(FieldConfig(), run.editor.ui.fields[0])
+            assertEquals(0, run.frame.scroll)
+        }
     }
 
     private object Measure : TextMeasure {

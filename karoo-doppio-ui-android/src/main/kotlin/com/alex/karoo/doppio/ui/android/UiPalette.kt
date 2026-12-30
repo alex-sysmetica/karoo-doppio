@@ -77,6 +77,10 @@ interface UiPalette {
     /** The current page's dot. */
     val dotOn: Int
 
+    /** The ground of a warning, a tag or a card, and the words and marks on it. */
+    val warning: Int
+    val onWarning: Int
+
     /** The arrow of a callout. */
     val calloutArrow: Int
 

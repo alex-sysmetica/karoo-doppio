@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.app.shell.screens
 
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
+import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.hasOwnStyle
 import com.alex.karoo.doppio.app.core.model.isThere
 import com.alex.karoo.doppio.app.core.model.pours
@@ -47,7 +48,10 @@ object SpecialsScreen : Screen<BuildCtx> {
         val config = ctx.ui.specials[slot.n - 1]
         // As on Fields, what is empty has no tag: neither a card nor a Trio without any value.
         val poured = config.shown.filter { it.pours(ctx.catalogue) }
-        val tags = FieldTag.ofField(ctx, poured, config.hasOwnStyle && poured.isNotEmpty())
+        // Its On tap is kept in the left card, empty or not (KE-221).
+        val tap = config.cards.first().tap.takeIf { poured.isNotEmpty() } ?: TapIds.NONE
+        val own = config.hasOwnStyle && poured.isNotEmpty()
+        val tags = FieldTag.ofField(ctx, poured, own, tap)
         fieldCard(
             col, ctx, idOf(slot), Samples.ofList(ctx, slot, config),
             Specialty.name(ctx, slot), Specialty.line(ctx, config),

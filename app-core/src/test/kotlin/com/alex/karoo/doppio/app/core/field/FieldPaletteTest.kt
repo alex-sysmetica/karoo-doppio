@@ -144,6 +144,29 @@ class FieldPaletteTest {
         }
     }
 
+    /** The dot of a recording (KE-216): red in every colour of the rider, and seen on its cell. */
+    @Test
+    fun theDotOfARecordingIsRedUnderEverySetting() {
+        for ((theme, red) in listOf(Theme.LIGHT to "#E0202B", Theme.DARK to "#FF5A55")) {
+            for (highlight in Highlight.entries) {
+                val palette = palette(theme, highlight = highlight)
+                assertEquals(red, palette.hex(ColourRole.RecordDot))
+                val clear = contrast(argb(red), argb(palette.hex(ColourRole.Cell)))
+                assertTrue("$theme $clear", clear >= 4.5)
+            }
+        }
+    }
+
+    /** The warning triangle (KE-216): yellow with a black line, by day and at night. */
+    @Test
+    fun aWarningIsYellowAndBlackUnderEverySetting() {
+        for (theme in Theme.entries) for (highlight in Highlight.entries) {
+            val palette = palette(theme, highlight = highlight)
+            val hexes = listOf(ColourRole.Warning, ColourRole.WarningInk).map { palette.hex(it) }
+            assertEquals(listOf("#FFC83D", "#000000"), hexes)
+        }
+    }
+
     /** The main icons take the text colour, never the grey. A single keeps the colour. */
     @Test
     fun highlightSecondaryPutsTheColourOnTheSecondValue() {

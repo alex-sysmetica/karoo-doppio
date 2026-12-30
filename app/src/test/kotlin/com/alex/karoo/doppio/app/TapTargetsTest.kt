@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app
 
+import com.alex.karoo.doppio.app.capture.CaptureRequest
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.model.BellVolume
 import com.alex.karoo.doppio.app.core.model.Blends
@@ -9,6 +10,7 @@ import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.core.model.TapId
 import com.alex.karoo.doppio.app.core.model.TapIds
+import com.alex.karoo.doppio.app.core.model.VideoLength
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -42,6 +44,25 @@ class TapTargetsTest {
         for (volume in BellVolume.STEPS) {
             val tap = TapTargets.of(config.copy(bellVolume = volume), slot, false, false, CELL)
             assertEquals(RingBell(volume), tap)
+        }
+    }
+
+    /** KE-216: what is captured is the field's, whether it may start at once is not. */
+    @Test
+    fun aCaptureOpensNoPageOfDoppios() {
+        for (direct in listOf(true, false)) for (beep in listOf(true, false)) {
+            fun tap(config: FieldConfig) =
+                TapTargets.of(config.copy(captureBeep = beep), slot, false, false, CELL, direct)
+            assertEquals(
+                CaptureTap(CaptureRequest.screenshot(beep), direct),
+                tap(blend(TapIds.SCREENSHOT)),
+            )
+            for (seconds in VideoLength.SECONDS) {
+                assertEquals(
+                    CaptureTap(CaptureRequest.video(seconds, beep), direct),
+                    tap(blend(TapIds.RECORD_VIDEO).copy(videoLength = seconds)),
+                )
+            }
         }
     }
 

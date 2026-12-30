@@ -11,7 +11,8 @@ import kotlinx.serialization.json.JsonObject
 import timber.log.Timber
 
 /**
- * The store of the runtime records: the ride memory and the last place. Each loads on first read,
+ * The store of the runtime records: the ride memory, the last place and whether the rider said no
+ * to a capture of the screen. Each loads on first read,
  * one writer at a time. [ride] is `null` when there is no readable memory: an unreadable one is
  * logged, never copied aside, and the next memory replaces it.
  */
@@ -43,10 +44,30 @@ class RuntimeStore(private val kv: KeyValue) {
         kv.write(mapOf(SettingsCodec.PLACE_KEY to SettingsCodec.placeText(place)))
     }
 
+    private val declinedState by lazy(this) {
+        MutableStateFlow(kv.int(SettingsCodec.DECLINED_KEY) == DECLINED)
+    }
+
+    /** The rider's last answer to a capture of the screen is no (KE-216). */
+    val captureDeclined: StateFlow<Boolean> get() = declinedState
+
+    /** Memory first, then the file. The same answer again writes nothing. */
+    @Synchronized
+    fun setCaptureDeclined(declined: Boolean) {
+        if (declinedState.value == declined) return
+        declinedState.value = declined
+        kv.write(mapOf(SettingsCodec.DECLINED_KEY to DECLINED.takeIf { declined }))
+    }
+
     private fun firstRead(): Held {
         val loaded = SettingsCodec.readRide(kv)
         if (loaded.corrupt) Timber.w("store.bad key=%s", SettingsCodec.RIDE_KEY)
         return Held(loaded.ride, loaded.raw)
+    }
+
+    private companion object {
+        /** What is stored for a no; nothing is for a yes, or before the first question. */
+        const val DECLINED = 1
     }
 
     /** The memory and the raw object behind it: swapped together, under the lock. */

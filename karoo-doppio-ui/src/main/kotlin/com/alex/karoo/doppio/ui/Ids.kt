@@ -85,6 +85,9 @@ object MarkIds {
     /** A paint roller: something with a look of its own, the mark of a [Tag]. */
     val PAINT = MarkId("paint")
 
+    /** A triangle with an exclamation mark: something needs the rider, the mark of a [Tag]. */
+    val WARNING = MarkId("warning")
+
     /** ‹•› Change: go inside a row of options, where ▲ ▼ move sideways. */
     val CHANGE = MarkId("change")
 

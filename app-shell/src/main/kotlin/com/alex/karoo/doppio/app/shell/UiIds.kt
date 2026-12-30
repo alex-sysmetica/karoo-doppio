@@ -46,13 +46,18 @@ object RowSlots {
 
 /**
  * The icons of the On tap picker that are not a row's (KE-38): None, the sign "not"; Open this
- * field, the Fields grid with one cell filled; Ring the bell, a bell (KE-167); More actions, an
- * update arrow.
+ * field, the Fields grid with one cell filled; Ring the bell, a bell (KE-167); Take a screenshot, a
+ * camera, and Record a video, a camcorder (KE-216); More actions, an update arrow.
  */
 object TapIcons {
     val NONE = IconSlot("tap_none")
     val OPEN_FIELD = IconSlot("tap_open_field")
     val RING_BELL = IconSlot("tap_ring_bell")
+    val SCREENSHOT = IconSlot("tap_screenshot")
+    val RECORD_VIDEO = IconSlot("tap_record_video")
+
+    /** The triangle of a capture that is not allowed. */
+    val WARNING = IconSlot("tap_warning")
     val MORE = IconSlot("tap_more")
 }
 

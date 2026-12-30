@@ -160,6 +160,15 @@ sealed interface ColourRole {
     /** The icon that says what a tap on the field does ([TapMark]), in its own [colour]. */
     data class TapIcon(val colour: TapIconColour) : ColourRole
 
+    /** The dot beside a tap icon while a video is recorded ([TapSign.DOT]): red in every style. */
+    data object RecordDot : ColourRole
+
+    /** The warning triangle in a tap icon's place ([TapSign.WARNING]): yellow in every style. */
+    data object Warning : ColourRole
+
+    /** The line round the triangle and the sign in it: black in every style. */
+    data object WarningInk : ColourRole
+
     data object Secondary : ColourRole
 
     data object Cell : ColourRole

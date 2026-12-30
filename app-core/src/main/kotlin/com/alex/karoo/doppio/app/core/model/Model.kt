@@ -28,9 +28,11 @@ import com.alex.karoo.doppio.app.core.field.ZoneTint
  * [main] absent: an empty cup. [second] absent with a main: a Single shot. [tap]: what a tap on
  * the field on a ride page does, one of [TapIds.OFFERED]; while the field shows its placeholder,
  * a tap opens the Blend's page instead (KE-119). [tapIcon]: whether the field shows the icon of
- * its tap, which only Ring the bell has (`TapMark`); [tapIconColour]: that icon's colour.
- * [bellVolume]: how loud Ring the bell rings, a step of [BellVolume] (KE-196). The three stay
- * stored under another [tap]. [style]: the settings this Blend has its own value for, over the
+ * its tap, which only the taps of [TapIds.WITH_ICON] have (`TapMark`); [tapIconColour]: that
+ * icon's colour. [bellVolume]: how loud Ring the bell rings, a step of [BellVolume] (KE-196).
+ * [videoLength]: how long Record a video records, in seconds, one of [VideoLength];
+ * [captureBeep]: whether the Karoo beeps for a capture (KE-216). The five stay stored under
+ * another [tap]. [style]: the settings this Blend has its own value for, over the
  * style of all Blends (`withOwn`, KE-199); `null`, as in every record of 1.0.0, when it has none.
  *
  * The stored key `zoneDetail`, what a zone showed beside its number (KE-202), is retired: how a
@@ -44,6 +46,8 @@ data class FieldConfig(
     val tapIcon: Boolean = false,
     val tapIconColour: TapIconColour = TapIconColour.TEXT,
     val bellVolume: Int = BellVolume.DEFAULT,
+    val videoLength: Int = VideoLength.DEFAULT,
+    val captureBeep: Boolean = true,
     val style: StylePatch? = null,
 )
 
@@ -54,6 +58,12 @@ data class FieldConfig(
 object BellVolume {
     val STEPS = 1..8
     const val DEFAULT = 6
+}
+
+/** The lengths a video of the screen may have, in seconds, in the order of the page (KE-216). */
+object VideoLength {
+    val SECONDS = listOf(5, 15, 30, 60)
+    const val DEFAULT = 15
 }
 
 /** The one test of an empty cup: no main value. A second value without a main stays empty. */
@@ -74,9 +84,9 @@ fun FieldConfig.pours(catalogue: Catalogue): Boolean = !isEmpty && known(catalog
  *
  * [kind] absent: an empty place. [cards]: what each card shows, [Specials.CARDS] of them, the left
  * one first. A card of a Trio may be empty, as a Blend may, and a new Trio has three such (KE-221).
- * The field's On tap and Bell volume are kept in the left card, empty or not; the others have none.
- * [names]: what a name becomes that is too long for its card. [style]: the settings of the style
- * that are this field's own, for all its cards (KE-209).
+ * The field's On tap and the settings of it are kept in the left card, empty or not; the others
+ * have none. [names]: what a name becomes that is too long for its card. [style]: the settings of
+ * the style that are this field's own, for all its cards (KE-209).
  *
  * A field of one value ([zoneKind], KE-206) has its pair in the first card, and what its Power
  * switch says is that card's main value ([ZoneFields]). The other two are empty. It has the icon

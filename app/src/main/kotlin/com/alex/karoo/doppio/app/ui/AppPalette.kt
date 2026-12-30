@@ -83,6 +83,9 @@ class AppPalette private constructor(
     override val version = muted
     override val dot = tone(0x8F8F8F, 0x7F7F7F)
     override val dotOn = tone(0x555555, 0xFFFFFF)
+    /** One yellow by day and at night, with black on it, as the ride field's triangle (KE-216). */
+    override val warning = tone(0xFFC83D, 0xFFC83D)
+    override val onWarning = tone(0x000000, 0x000000)
     override val calloutArrow = tone(0x555555, 0xBCBCBC)
     override val chip = tone(0xDCDCDC, 0x636363)
     override val chipPicked = tone(0x000000, 0xFFFFFF)

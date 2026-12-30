@@ -42,6 +42,7 @@ class DoppioExtension : KarooExtension(BuildConfig.EXTENSION_ID, BuildConfig.VER
         val graph = graph
         graph.log.i("build stamp=${BuildConfig.BUILD_STAMP}")
         graph.link.acquire()
+        graph.grabber.stay()
         (graph.port as? SdkKarooPort)?.let { port ->
             notices = UpdateNotices(this, port.service, graph).apply { start(registry.scope) }
             val texts = DrawerCardTexts(
@@ -69,6 +70,7 @@ class DoppioExtension : KarooExtension(BuildConfig.EXTENSION_ID, BuildConfig.VER
         cards?.cancel()
         cards = null
         graph.values.pin(emptySet())
+        graph.grabber.rest()
         graph.link.release()
         super.onDestroy()
     }

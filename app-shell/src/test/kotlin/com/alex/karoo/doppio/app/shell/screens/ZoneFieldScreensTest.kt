@@ -64,6 +64,7 @@ import com.alex.karoo.doppio.ui.ViewState
 import com.alex.karoo.doppio.ui.kit.Dims
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -797,6 +798,25 @@ class ZoneFieldScreensTest {
         assertTrue(cards.settings().none { it == "bellIcon" || it == "bellColour" })
         assertTrue(cards.elements.none { it is Panel })
         assertNull(pages.build(page(2)).elements.flatMap { it.shots() }.first().tapIcon)
+    }
+
+    /** The camera of a capture as well (KE-216); a Trio has the settings without the icon's. */
+    @Test
+    fun onTapHasTheCameraOfAFieldWithRoomForIt() {
+        fun onTap(n: Int) = Route(ScreenId.ON_TAP, special = SpecialSlot(n), card = 0)
+        for (tap in TapIds.CAPTURES) {
+            val pages = Pages(heart(), trio)
+            for (n in 1..2) assertNull("a new pick stays", pages.press(onTap(n), "tap-${tap.value}"))
+            val own = if (tap == TapIds.RECORD_VIDEO) "videoLength" else "captureBeep"
+            val frame = pages.build(onTap(1))
+            val all = listOf("cameraIcon", "cameraColour", "captureBeep", own)
+            assertTrue(tap.value, frame.settings().containsAll(all))
+            val icon = if (tap == TapIds.RECORD_VIDEO) TapMark.VIDEO else TapMark.CAMERA
+            assertEquals(TapIcon(icon), frame.onTop().tapIcon)
+            val cards = pages.build(onTap(2)).settings()
+            assertTrue(tap.value, cards.containsAll(listOf("captureBeep", own)))
+            assertTrue(tap.value, cards.none { it.startsWith("camera") })
+        }
     }
 
     /**

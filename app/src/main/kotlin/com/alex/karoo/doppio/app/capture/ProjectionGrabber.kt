@@ -24,6 +24,7 @@ import java.time.LocalDateTime
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelChildren
@@ -47,9 +48,9 @@ import kotlinx.coroutines.withTimeoutOrNull
  * capture.
  *
  * The screen is read only while a capture runs: the projection starts with the first one and ends
- * with the last. [CaptureService] starts with the first too, but stays until [rest]: Android lets
- * nobody start it from a tap on the ride page, where Doppio itself is in the background, so a
- * capture may start at once only while it is up.
+ * with the last. [CaptureService] starts with the first too, but stays until the ride ends
+ * ([ServiceStay]): Android lets nobody start it from a tap on the ride page, where Doppio itself is
+ * in the background, so a capture may start at once only while it is up.
  *
  * Main thread only; the slow calls go to other threads by themselves.
  */
@@ -62,11 +63,7 @@ class ProjectionGrabber(private val context: Context, private val log: RideLog) 
     /** [CaptureService] is in the foreground. */
     private var serviceUp = false
 
-    /** [CaptureService] was asked to start and has not answered yet. */
-    private var starting = false
-
-    /** [rest] came while a capture ran or began: the last one to end stops the service. */
-    private var restDue = false
+    private val stay = ServiceStay(MainScope(), ::endService)
 
     private val directNow = MutableStateFlow(false)
     override val direct: StateFlow<Boolean> = directNow.asStateFlow()
@@ -84,18 +81,10 @@ class ProjectionGrabber(private val context: Context, private val log: RideLog) 
         directNow.value = allowed && serviceUp
     }
 
-    /** The Karoo needs Doppio's fields no more, the ride is over: the service ends. */
-    fun rest() {
-        if (live != null || starting) restDue = true else endService()
-    }
-
-    /** The Karoo needs the fields after all, as after a restart in a ride: the service stays. */
-    fun stay() {
-        restDue = false
-    }
+    /** Whether a ride is [on], as far as the Karoo's fields need the captures. */
+    fun ride(on: Boolean) = stay.ride(on)
 
     private fun endService() {
-        restDue = false
         if (!serviceUp) return
         serviceUp = false
         CaptureService.stop(context)
@@ -176,6 +165,15 @@ class ProjectionGrabber(private val context: Context, private val log: RideLog) 
 
     /** Runs [grab] with a projection. A throw of it is a capture that failed. */
     private suspend fun capture(settleMs: Long, grab: suspend (Live) -> Unit): Grab {
+        stay.began()
+        return try {
+            captureOnce(settleMs, grab)
+        } finally {
+            stay.ended()
+        }
+    }
+
+    private suspend fun captureOnce(settleMs: Long, grab: suspend (Live) -> Unit): Grab {
         val live = lock.withLock {
             // One that Android has ended gives no picture any more, though its video is still saved.
             val running = live?.takeUnless { it.lost.isCompleted }
@@ -198,16 +196,10 @@ class ProjectionGrabber(private val context: Context, private val log: RideLog) 
     private suspend fun open(): Live? {
         val data = consent ?: return null
         if (!serviceUp) {
-            starting = true
-            serviceUp = try {
-                CaptureService.start(context)
-            } finally {
-                starting = false
-            }
+            serviceUp = CaptureService.start(context)
             tellDirect()
         }
         if (!serviceUp) {
-            restDue = false
             log.w("capture.refused: no service")
             return null
         }
@@ -240,7 +232,7 @@ class ProjectionGrabber(private val context: Context, private val log: RideLog) 
         if (live !== left) return
         live = null
         val once = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
-        if (once) forget() else if (restDue) endService()
+        if (once) forget()
     }
 
     private fun forget() {

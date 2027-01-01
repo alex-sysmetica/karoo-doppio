@@ -746,6 +746,37 @@ class FieldSessionTest(private val measured: Measured) {
         }
     }
 
+    /**
+     * Without a route the way to the destination says No Route all ride long. The distance beside
+     * it still has its beat: the resend goes right after one of its numbers, not in the way of the
+     * next text.
+     */
+    @Test
+    fun theResendIsInStepBesideAValueWithoutData() = runTest {
+        assumeTrue("no recorded numbers", measured == Measured.FAKE)
+        val pair = FieldConfig(ValueIds.DISTANCE, ValueIds.DISTANCE_TO_DESTINATION)
+        for (beatMs in listOf(1_000L, 1_015L, 1_040L, 1_066L)) for (stands in 3..12) {
+            val rig = rig(pair)
+            rig.start()
+            val way = CATALOGUE.byId(ValueIds.DISTANCE_TO_DESTINATION)!!.source as SourceDef.Stream
+            rig.link.send(way.typeId, StreamSample.NotAvailable)
+            rig.send(ValueIds.DISTANCE, 10_000.0)
+            advance(3_000)
+            // Each beat has a number of its own, and the text turns with the last one alone.
+            for (i in 1..stands) {
+                rig.send(ValueIds.DISTANCE, 10_000.0 + i)
+                advance(beatMs)
+            }
+            val now = testScheduler.currentTime
+            rig.send(ValueIds.DISTANCE, 10_100.0)
+            advance(beatMs)
+            val at = rig.sink.frames.first { "10.1" in it.frame.description }.at
+            assertEquals("$beatMs ms, $stands beats", now, at)
+            assertEquals(0, rig.log.count(Counter.TOO_SOON))
+            rig.session.close()
+        }
+    }
+
     // The idle resend and the page.
 
     /** A changed On tap sends the field again with its new tap, at once (KE-38). */

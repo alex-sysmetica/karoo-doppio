@@ -269,7 +269,9 @@ class FieldSession(
                     inputs().collectLatest { inputs ->
                         if (!inputs.visible) hidden++
                         // Before the first wait: a newer input ends this block there.
-                        if (heard?.record != inputs.record) pair = pairRhythm()
+                        if (heard?.record != inputs.record || inputs.secondIsSilent()) {
+                            pair = pairRhythm()
+                        }
                         heard?.let { pair.hears(it, inputs) }
                         heard = inputs
                         // Two values that turn together come one after the other, and a frame
@@ -303,16 +305,25 @@ class FieldSession(
 
     /**
      * Tells which numbers of the field changed from [last] to [next]. Numbers alone: a value that
-     * gets its first one or loses its sensor is drawn at once.
+     * gets its first one or loses its sensor is drawn at once. Beside a second value without a
+     * number the main one's still count: the resend goes in step with them.
      */
     private fun PairRhythm.hears(last: Inputs, next: Inputs) {
         val main = 2 * (next.pair ?: return)
-        fun live(inputs: Inputs, i: Int) = inputs.readings.getOrNull(i)?.reading as? Reading.Live
-        if (live(next, main) == null) return
-        if (next.readings.getOrNull(main + 1) != null && live(next, main + 1) == null) return
-        fun moved(i: Int) = live(last, i).let { it != null && it != live(next, i) }
-        changed(now(), main = moved(main), second = moved(main + 1))
+        if (next.live(main) == null) return
+        fun moved(i: Int) = last.live(i).let { it != null && it != next.live(i) }
+        changed(
+            now(), main = moved(main), second = next.live(main + 1) != null && moved(main + 1),
+        )
     }
+
+    /** Whether the pair has a second value, and that one has no number: nothing waits for it. */
+    private fun Inputs.secondIsSilent(): Boolean {
+        val second = 2 * (pair ?: return false) + 1
+        return readings.getOrNull(second) != null && live(second) == null
+    }
+
+    private fun Inputs.live(i: Int) = readings.getOrNull(i)?.reading as? Reading.Live
 
     /** Step 1: the lines of a cell that is not exact, and of an alignment that is not designed. */
     private fun writeCellLines() {

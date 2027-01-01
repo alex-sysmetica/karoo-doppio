@@ -86,10 +86,26 @@ class GitTest {
         assertEquals(emptyList<String>(), uncommittedFiles(root))
     }
 
+    /** A log pulled into the assets would be in the APK, and `git status` never names it. */
+    @Test
+    fun namesTheIgnoredFilesAmongTheSourcesAlone() {
+        root.resolve(".gitignore").writeText("build/\n*.log\n.DS_Store\n")
+        for (path in listOf("app/src/main/assets", "app/src/debug/assets", "app/build/src/main")) {
+            root.resolve(path).mkdirs()
+            root.resolve("$path/ride.log").writeText("1")
+        }
+        root.resolve("app/src/main/.DS_Store").writeText("1")
+        root.resolve("app/src/main/New.kt").writeText("val b = 1\n")
+        root.resolve(".gitignore").appendText("trees/\n")
+        commitOneFile(root.resolve("trees/other").apply { mkdirs() }, "Another checkout")
+        assertEquals(listOf("app/src/main/assets/ride.log"), ignoredSources(root))
+    }
+
     @Test
     fun aFolderThatIsNoCheckoutHasNoAnswer() {
         root.resolve(".git").deleteRecursively()
         assertNull(uncommittedFiles(root))
+        assertNull(ignoredSources(root))
         assertNull(headCommit(root))
         assertNull(describedCommit(root))
     }

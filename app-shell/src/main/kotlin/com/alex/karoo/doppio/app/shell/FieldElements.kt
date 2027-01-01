@@ -20,7 +20,6 @@ import com.alex.karoo.doppio.ui.Tag
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.TickAt
 import com.alex.karoo.doppio.ui.kit.Dims
-import com.alex.karoo.doppio.ui.kit.Heights
 import kotlin.math.ceil
 
 // The app's own elements. They keep the kit's element form: a data class that starts
@@ -112,7 +111,6 @@ interface RideLoop<out S : Shot> {
 
 /**
  * Two fields side by side in one element, with one spoken text. [pad]: the space at each side.
- * [loop]: the looping zone examples, or `null` for the still frame [a] and [b].
  */
 data class FieldPair(
     override val id: ElementId,
@@ -122,17 +120,10 @@ data class FieldPair(
     val b: FieldShot,
     val scale: Double,
     val pad: Int,
-    val loop: ZoneLoop? = null,
     override val spoken: Spoken? = null,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)
 }
-
-/**
- * The frames of a [FieldPair]'s zone loop: one per zone, from zone 1 to the top zone of each
- * field. Both fields step together through one cycle of [cycleMs].
- */
-data class ZoneLoop(val a: List<FieldShot>, val b: List<FieldShot>, val cycleMs: Int)
 
 /**
  * A card that shows one or two fields and a caption: a preset card, or an option card of a

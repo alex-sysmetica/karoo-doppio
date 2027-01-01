@@ -9,7 +9,6 @@ import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Pill
 import com.alex.karoo.doppio.ui.PillTone
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -37,7 +36,6 @@ class Intro3ScreenTest {
             listOf("r1", "r2").forEach { id ->
                 val row = elements.getValue(id) as FieldPair
                 assertEquals("${line.where} · $id", 12, row.pad)
-                assertNull("${line.where} · $id", row.loop)
             }
         }
     }

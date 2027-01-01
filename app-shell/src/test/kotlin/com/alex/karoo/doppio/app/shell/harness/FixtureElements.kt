@@ -119,7 +119,7 @@ private fun ScreenLine.toElement(e: ElementLine, ctx: BuildCtx): Element {
             shadow = e.type == "cell.onbp", spoken = spoken,
         )
         "cells" -> FieldPair(
-            id, rect, e.fixed, shots[0], shots[1], e.scale ?: 1.0, pad = 0, loop = null, spoken,
+            id, rect, e.fixed, shots[0], shots[1], e.scale ?: 1.0, pad = 0, spoken,
         )
         "bp" -> Panel(id, rect, e.fixed, innerOf(e, shots, ctx), spoken)
         "callout" ->

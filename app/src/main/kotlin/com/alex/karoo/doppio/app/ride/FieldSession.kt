@@ -128,7 +128,9 @@ class FieldSession(
     /** The stand-in's: apart from [job], so it does not queue behind what makes that one late. */
     @Volatile private var standIn: Job? = null
 
-    private val rhythm = with(deps.policies.pacing) { SendRhythm(minGapMs, idleMs, secondLagMs) }
+    private val rhythm = with(deps.policies.pacing) {
+        SendRhythm(minGapMs, idleMs, secondLagMs, idleStepMs)
+    }
     private val env = FieldEnv(cardsOff = !view.boundaries, align = view.align)
     private val resolved = CellResolver.resolve(view, CellTableGen)
     private val trace = SessionTrace(
@@ -300,13 +302,14 @@ class FieldSession(
     private fun pairRhythm() = with(deps.policies.pacing) { PairRhythm(pairMs, pairMisses, beatMs) }
 
     /**
-     * Tells which numbers of the field's pair changed from [last] to [next]. Numbers alone: a
-     * value that gets its first one or loses its sensor is drawn at once.
+     * Tells which numbers of the field changed from [last] to [next]. Numbers alone: a value that
+     * gets its first one or loses its sensor is drawn at once.
      */
     private fun PairRhythm.hears(last: Inputs, next: Inputs) {
         val main = 2 * (next.pair ?: return)
         fun live(inputs: Inputs, i: Int) = inputs.readings.getOrNull(i)?.reading as? Reading.Live
-        if (live(next, main) == null || live(next, main + 1) == null) return
+        if (live(next, main) == null) return
+        if (next.readings.getOrNull(main + 1) != null && live(next, main + 1) == null) return
         fun moved(i: Int) = live(last, i).let { it != null && it != live(next, i) }
         changed(now(), main = moved(main), second = moved(main + 1))
     }
@@ -508,7 +511,7 @@ class FieldSession(
         /** The record its content is of: not that of [facts] when the last good one stands in. */
         val of: Record = facts.record,
     ) {
-        /** Its second value came when the main one does ([PairRhythm]). */
+        /** A number of it has just come ([PairRhythm.taken]). */
         var inStep = false
 
         val content: FieldContent get() = key.content
@@ -676,7 +679,7 @@ class FieldSession(
             }
             val seenHidden = hidden
             val change = changeOf(a, seenHidden)
-            when (val next = rhythm.next(now(), change)) {
+            when (val next = rhythm.next(now(), change, a.inStep)) {
                 NextSend.Now -> {
                     val sent = if (change == Change.NOTHING) {
                         resend()
@@ -723,10 +726,10 @@ class FieldSession(
         if (a.facts != last.facts || a.kinds != last.kinds) return Change.LOOK
         // A capture's sign and its next tap never wait for a value to go with (KE-216).
         if (a.key.tapIcon != last.key.tapIcon || a.key.tap != last.key.tap) return Change.LOOK
-        return when {
-            mainPart(a.content) != mainPart(last.content) -> Change.MAIN_VALUE
-            a.inStep -> Change.SECOND_IN_STEP
-            else -> Change.SECOND_VALUE
+        return if (mainPart(a.content) != mainPart(last.content)) {
+            Change.MAIN_VALUE
+        } else {
+            Change.SECOND_VALUE
         }
     }
 
@@ -762,7 +765,7 @@ class FieldSession(
     private suspend fun sendLatest(a: Assembled, seenHidden: Int, change: Change): Sent {
         val frame = frameOf(a) ?: return if (anySent) Sent.NOT_STAMPED else deliver(blank())
         val last = lastFrame
-        if (change in SECOND_ALONE && last != null &&
+        if (change == Change.SECOND_VALUE && last != null &&
             frame.plan == last.plan && frame.description == last.description
         ) {
             sent = a
@@ -976,8 +979,6 @@ class FieldSession(
         const val TURN_MS = 50L
 
         val TIMES = setOf(FormatId.DURATION, FormatId.CLOCK)
-
-        val SECOND_ALONE = setOf(Change.SECOND_VALUE, Change.SECOND_IN_STEP)
 
         /** How long a still frame waits for a debug log that was just turned on. */
         const val TELL_MS = 1_000L

@@ -26,7 +26,7 @@ package com.alex.karoo.doppio.app.ride
 data class RidePolicies(
     val pacing: Pacing = Pacing(
         minGapMs = 920, idleMs = 5_300, secondLagMs = 800,
-        pairMs = 70, pairMisses = 3, beatMs = 900,
+        pairMs = 70, pairMisses = 3, beatMs = 900, idleStepMs = 4_000,
     ),
     val standInAfterMs: Long = 100,
     val firstWaitMs: Long = 250,
@@ -45,12 +45,12 @@ data class RidePolicies(
 /**
  * The send rhythm's numbers, in ms. [minGapMs]: never two sends closer than this.
  * [idleMs]: resend while visible, to repair a dropped frame. It holds back what comes within
- * [minGapMs] after it, and the Karoo's numbers are a little over a second apart: after five whole
- * seconds it was in the way of the fifth one. [secondLagMs]: a change of the second value alone
+ * [minGapMs] after it. So where numbers come, it goes right after one of them, once [idleStepMs]
+ * have passed. [secondLagMs]: a change of the second value alone
  * waits for the next main frame, at most this long. It stays well under a second: at a whole one
  * the next second of a running time overtakes the one that waits.
  *
- * The other three bring a number and its average or its zone into one frame. [pairMs]: how long
+ * The next three bring a number and its average or its zone into one frame. [pairMs]: how long
  * one waits for the other. An average comes 10 to 50 ms after its number, a zone up to 65 ms.
  * [pairMisses]: that many main numbers in a row may come without the second one before
  * they stop waiting for it. [beatMs]: the numbers of one sensor are never closer than this.
@@ -62,6 +62,7 @@ data class Pacing(
     val pairMs: Long,
     val pairMisses: Int,
     val beatMs: Long,
+    val idleStepMs: Long,
 )
 
 /**

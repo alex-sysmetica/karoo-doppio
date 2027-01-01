@@ -713,6 +713,39 @@ class FieldSessionTest(private val measured: Measured) {
         rig.assertHappy()
     }
 
+    /**
+     * The rider's heart rate stands and its average moves behind the point. The resend goes right
+     * after one of those averages, so it never stands in the way of the next heart rate, however
+     * far apart the sensor's numbers are.
+     */
+    @Test
+    fun theResendIsInStepWithTheNumbers() = runTest {
+        assumeTrue("no recorded numbers", measured == Measured.FAKE)
+        for (beatMs in listOf(1_015L, 1_040L, 1_066L, 1_090L)) for (stands in 3..12) {
+            val rig = rig(HR_PAIR)
+            val from = testScheduler.currentTime
+            settle(rig, ValueIds.HEART_RATE to 139.0, ValueIds.AVERAGE_HR to 130.0)
+            var mean = 130.0
+            fun beat(number: Double) {
+                rig.send(ValueIds.HEART_RATE, number)
+                advance(20)
+                mean += 0.001
+                rig.send(ValueIds.AVERAGE_HR, mean)
+                advance(beatMs - 20)
+            }
+            for (i in 0..3) beat(140.0 + i)
+            repeat(stands) { beat(143.0) }
+            val now = testScheduler.currentTime
+            beat(144.0)
+            val at = rig.sink.frames.first { "144" in it.frame.description }.at
+            assertEquals("$beatMs ms, $stands beats", now + 20, at)
+            val gaps = (rig.sink.times.filter { it >= from } + now).zipWithNext { a, b -> b - a }
+            assertTrue("a resend meanwhile: $gaps", gaps.all { it <= PACING.idleMs })
+            assertEquals(0, rig.log.count(Counter.TOO_SOON))
+            rig.session.close()
+        }
+    }
+
     // The idle resend and the page.
 
     /** A changed On tap sends the field again with its new tap, at once (KE-38). */

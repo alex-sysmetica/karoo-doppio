@@ -59,12 +59,12 @@ class PairRhythm(
     }
 
     /**
-     * The next frame is made of what came so far. True: the second number of a pair is in it, at
-     * the moment of its main one. Should nothing else of the field look new, this is still the
-     * time to send it ([Change.SECOND_IN_STEP]).
+     * The next frame is made of what came so far. True: a main number is in it, or the second one
+     * of a pair, which comes at its moment. Even if nothing of that shows, no main number comes
+     * for a beat now: a good time to send what waits ([SendRhythm.next]).
      */
     fun taken(): Boolean {
-        val inStep = isPair && second
+        val inStep = main || isPair && second
         main = false
         second = false
         since = null

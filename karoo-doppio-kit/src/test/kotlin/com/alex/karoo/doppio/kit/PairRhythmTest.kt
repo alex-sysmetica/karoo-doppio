@@ -25,7 +25,7 @@ class PairRhythmTest {
         assertEquals(0, pair.wait(0))
         main(0)
         assertEquals(0, pair.wait(0))
-        assertFalse(pair.taken())
+        pair.taken()
         second(5_000)
         assertEquals(0, pair.wait(5_000))
         assertFalse("no main number near it", pair.taken())
@@ -43,7 +43,6 @@ class PairRhythmTest {
 
         main(2_000)
         assertEquals("it did not come", 0, pair.wait(2_060))
-        assertFalse(pair.taken())
     }
 
     /** The Karoo's two streams may overtake each other by a few ms. */
@@ -102,6 +101,14 @@ class PairRhythmTest {
         assertFalse("a frame now would hold the next main number back", pair.taken())
         main(2_000)
         assertEquals(0, pair.wait(2_000))
+    }
+
+    /** A main number that changes nothing to see still tells where the beat is. */
+    @Test
+    fun aMainNumberIsAlwaysInStep() {
+        main(0)
+        assertTrue(pair.taken())
+        assertFalse("nothing came since", pair.taken())
     }
 
     @Test

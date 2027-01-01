@@ -8,12 +8,6 @@ enum class Change {
     /** The second value and nothing else. */
     SECOND_VALUE,
 
-    /**
-     * The second value and nothing else, at the moment the main one comes too when it changes
-     * ([PairRhythm]). The next main value is a whole beat away.
-     */
-    SECOND_IN_STEP,
-
     /** The main value, with or without the second. */
     MAIN_VALUE,
 
@@ -41,9 +35,13 @@ sealed interface NextSend {
  * - A frame that stands for [idleMs] is sent again, which repairs one the Karoo dropped.
  * - A second value that changes alone waits up to [secondWaitMs] for the main value to change
  *   too, so one frame carries both.
- * - In step with the main value ([PairRhythm]) it goes at once, as the next main value is a whole
- *   beat away. If the gap does not let it, it goes with that one: the frame would come right before
- *   it and hold it back. Should none come, it goes [secondWaitMs] after the gap.
+ *
+ * A frame holds back a main value that comes within [gapMs] after it. In step with the numbers
+ * ([PairRhythm]), when one has just come, the next main value is a whole beat away. So then:
+ *
+ * - A second value goes at once. If the gap does not let it, it goes with the next main value, and
+ *   should none come, [secondWaitMs] after the gap.
+ * - A frame that stands is sent again after [idleStepMs] already.
  *
  * Not for several threads at once: each view has its own.
  */
@@ -51,6 +49,7 @@ class SendRhythm(
     private val gapMs: Long,
     private val idleMs: Long,
     private val secondWaitMs: Long,
+    private val idleStepMs: Long,
 ) {
     /** The last send. `null`: none yet. */
     private var sentAt: Long? = null
@@ -58,16 +57,21 @@ class SendRhythm(
     /** Since when the second value alone is out of date. `null`: it is not. */
     private var secondSince: Long? = null
 
-    /** What to do at [now], with [change] between the shown frame and the latest one. */
-    fun next(now: Long, change: Change): NextSend {
-        secondSince = if (change == Change.SECOND_VALUE) secondSince ?: now else null
+    /**
+     * What to do at [now], with [change] between the shown frame and the latest one. [inStep]: a
+     * number of the field has just come ([PairRhythm.taken]).
+     */
+    fun next(now: Long, change: Change, inStep: Boolean = false): NextSend {
+        secondSince = if (change == Change.SECOND_VALUE && !inStep) secondSince ?: now else null
         val sent = sentAt
             ?: return if (change == Change.NOTHING) NextSend.OnChange else NextSend.Now
         val due = when (change) {
-            Change.NOTHING -> sent + idleMs
-            Change.SECOND_VALUE -> (secondSince ?: now) + secondWaitMs
-            Change.SECOND_IN_STEP ->
-                if (now >= sent + gapMs) now else sent + gapMs + secondWaitMs
+            Change.NOTHING -> if (inStep && now >= sent + idleStepMs) now else sent + idleMs
+            Change.SECOND_VALUE -> when {
+                !inStep -> (secondSince ?: now) + secondWaitMs
+                now >= sent + gapMs -> now
+                else -> sent + gapMs + secondWaitMs
+            }
             Change.MAIN_VALUE, Change.LOOK -> now
         }
         val wait = maxOf(due, sent + gapMs) - now

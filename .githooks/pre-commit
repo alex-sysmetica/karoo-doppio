@@ -9,8 +9,9 @@
 status=0
 
 # 1. The e-mails of the author and of the committer stay in the history: only GitHub noreply
-#    addresses. They differ after a rebase, a cherry-pick and an amend. GitHub itself commits
-#    with an address of its own.
+#    addresses. They differ after an amend, and after a rebase or a cherry-pick. Git runs no
+#    hook for these two when they apply cleanly: scripts/local-check.sh finds them before the
+#    push. GitHub itself commits with an address of its own.
 for who in AUTHOR COMMITTER; do
     email=$(git var "GIT_${who}_IDENT" | sed -E 's/^.*<([^>]*)>.*$/\1/')
     case "$who $email" in

@@ -5,12 +5,10 @@
 # looks like a key, a token or personal data. It prints nothing when the text
 # is clean.
 
-# One extended regular expression per line. A folder called home inside a path is nobody's home:
-# /home counts at the start of a path only, also right after a flag such as -I.
+# One extended regular expression per line.
 private_patterns() {
     cat <<'EOF'
-/Users/[A-Za-z0-9._-]+/
-(^|[^A-Za-z0-9._-]|-[A-Za-z])/home/[A-Za-z0-9._-]+/
+(/Users|/home)/[A-Za-z0-9._-]+/
 [A-Za-z]:\\Users\\
 trello\.com/[bc]/
 -----BEGIN [A-Z ]*PRIVATE KEY-----
@@ -30,7 +28,8 @@ EOF
 }
 
 find_private_data() {
-    input=$(cat)
+    # core/home/ is a folder of this repository and nobody's home.
+    input=$(sed 's|core/home/|core/|g')
     [ -z "$input" ] && return 0
 
     private_patterns | while IFS= read -r pattern; do

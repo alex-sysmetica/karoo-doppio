@@ -6,7 +6,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SendRhythmTest {
-    private val rhythm = SendRhythm(gapMs = 900, idleMs = 4_000, secondWaitMs = 1_500)
+    private val rhythm = rhythm(secondWaitMs = 1_500)
+
+    private fun rhythm(secondWaitMs: Long) =
+        SendRhythm(gapMs = 900, idleMs = 4_000, secondWaitMs = secondWaitMs, idleStepMs = 3_000)
 
     @Test
     fun beforeTheFirstFrameItWaitsForAChange() {
@@ -17,7 +20,7 @@ class SendRhythmTest {
     @Test
     fun theFirstFrameGoesAtOnceWhateverChanged() {
         for (change in Change.entries - Change.NOTHING) {
-            val fresh = SendRhythm(gapMs = 900, idleMs = 4_000, secondWaitMs = 1_500)
+            val fresh = rhythm(secondWaitMs = 1_500)
             assertEquals("$change", NextSend.Now, fresh.next(7, change))
         }
     }
@@ -53,6 +56,37 @@ class SendRhythmTest {
     }
 
     @Test
+    fun aSecondValueInStepGoesAtOnceWhereTheGapLetsIt() {
+        rhythm.sent(10_000)
+        assertEquals(NextSend.Now, rhythm.next(10_900, Change.SECOND_VALUE, inStep = true))
+    }
+
+    /** After the gap its frame would hold back the next main value, which takes it along. */
+    @Test
+    fun aSecondValueInStepInsideTheGapGoesWithTheNextMainValue() {
+        fun second(now: Long) = rhythm.next(now, Change.SECOND_VALUE, inStep = true)
+        rhythm.sent(10_000)
+        assertEquals(NextSend.After(2_370), second(10_030))
+        assertEquals(NextSend.Now, rhythm.next(11_040, Change.MAIN_VALUE, inStep = true))
+        // None comes: it does not wait for ever.
+        rhythm.sent(11_040)
+        assertEquals(NextSend.After(2_370), second(11_070))
+        assertEquals(NextSend.Now, second(13_440))
+    }
+
+    /** A number that changed nothing has just come: the next one is a whole beat away. */
+    @Test
+    fun aFrameThatStandsIsSentAgainInStep() {
+        fun stands(now: Long) = rhythm.next(now, Change.NOTHING, inStep = true)
+        rhythm.sent(10_000)
+        assertEquals("too soon to repair", NextSend.After(1_001), stands(12_999))
+        assertEquals(NextSend.Now, stands(13_000))
+        rhythm.sent(13_000)
+        val alone = rhythm.next(16_000, Change.NOTHING)
+        assertEquals("no number has come", NextSend.After(1_000), alone)
+    }
+
+    @Test
     fun aMainValueTakesAWaitingSecondAlong() {
         rhythm.sent(10_000)
         assertEquals(NextSend.After(1_500), rhythm.next(12_000, Change.SECOND_VALUE))
@@ -71,7 +105,7 @@ class SendRhythmTest {
 
     @Test
     fun aShortSecondWaitStillKeepsTheGap() {
-        val quick = SendRhythm(gapMs = 900, idleMs = 4_000, secondWaitMs = 0)
+        val quick = rhythm(secondWaitMs = 0)
         quick.sent(10_000)
         assertEquals(NextSend.After(700), quick.next(10_200, Change.SECOND_VALUE))
         assertEquals(NextSend.Now, quick.next(10_900, Change.SECOND_VALUE))

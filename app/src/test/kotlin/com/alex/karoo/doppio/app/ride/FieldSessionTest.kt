@@ -545,6 +545,207 @@ class FieldSessionTest(private val measured: Measured) {
         rig.assertHappy()
     }
 
+    /** The heart rate moves as well, and its moment drifts through that of the clock. */
+    @Test
+    fun aRunningTimeBesideAMovingNumberSkipsNoSecond() = runTest {
+        assumeTrue("no recorded numbers", measured == Measured.FAKE)
+        val rig = rig(FieldConfig(main = ValueIds.HEART_RATE, second = ValueIds.RIDE_TIME))
+        rig.start()
+        val told = (1..120).map { it * 1_000L to it } + (1..115).map { it * 1_040L to null }
+        for ((at, second) in told.sortedBy { it.first }) {
+            advance(at - testScheduler.currentTime)
+            if (second != null) {
+                rig.send(ValueIds.RIDE_TIME, 600_000.0 + second * 1_000)
+            } else {
+                rig.send(ValueIds.HEART_RATE, 100.0 + at / 1_040)
+            }
+        }
+        advance(3_000)
+        val seen = rig.sink.frames.map { it.frame.description.substringAfterLast(", ") }.distinct()
+        assertEquals((1..120).map { "%d:%02d".format(10 + it / 60, it % 60) }, seen - "--")
+        rig.assertHappy()
+    }
+
+    // A number and its second value in one frame.
+
+    /** The first number of each of [ids], and time for the frames of the start to go by. */
+    private fun TestScope.settle(rig: Rig, vararg ids: Pair<ValueId, Double>) {
+        rig.start()
+        for ((id, number) in ids) rig.send(id, number)
+        advance(3_000)
+    }
+
+    /** When the field first said [text]. */
+    private fun Rig.saidAt(text: String): Long =
+        sink.frames.first { text in it.frame.description }.at
+
+    /**
+     * The Karoo sends the average a moment after its number. A frame between the two would need
+     * another one a gap later, which holds the next numbers back.
+     */
+    @Test
+    fun aNumberAndItsAverageGoOutInOneFrame() = runTest {
+        assumeTrue("no recorded numbers", measured == Measured.FAKE)
+        val rig = rig(HR_PAIR)
+        settle(rig, ValueIds.HEART_RATE to 119.0, ValueIds.AVERAGE_HR to 99.0)
+        val due = LinkedHashMap<String, Long>()
+        for (i in 0 until 60) {
+            val after = AVERAGE_AFTER[i % AVERAGE_AFTER.size]
+            due["HR, ${120 + i}, ${100 + i}"] = testScheduler.currentTime + after
+            rig.send(ValueIds.HEART_RATE, 120.0 + i)
+            advance(after)
+            rig.send(ValueIds.AVERAGE_HR, 100.0 + i)
+            advance(1_040 - after)
+        }
+        // The first beat shows that the two come together.
+        for ((text, at) in due.entries.drop(1)) assertEquals(text, at, rig.saidAt(text))
+        assertEquals(0, rig.log.count(Counter.TOO_SOON))
+        rig.assertHappy()
+    }
+
+    /** The heart rate stands and its average moves: that frame is out of the next one's way. */
+    @Test
+    fun anAverageThatMovesAloneDoesNotHoldTheNextNumberBack() = runTest {
+        assumeTrue("no recorded numbers", measured == Measured.FAKE)
+        val rig = rig(HR_PAIR)
+        settle(rig, ValueIds.HEART_RATE to 139.0, ValueIds.AVERAGE_HR to 129.0)
+        fun beat(number: Double, mean: Double) {
+            rig.send(ValueIds.HEART_RATE, number)
+            advance(30)
+            rig.send(ValueIds.AVERAGE_HR, mean)
+            advance(1_010)
+        }
+        for (i in 0..3) beat(140.0 + i, 130.0 + i / 10.0)
+        beat(143.0, 130.4)
+        beat(143.0, 131.0)
+        assertEquals("HR, 143, 131", rig.sink.last.description)
+        val now = testScheduler.currentTime
+        // It waited for a heart rate, in vain, and then for nothing else.
+        assertEquals(now - 1_010 + PACING.pairMs, rig.sink.times.last())
+        rig.send(ValueIds.HEART_RATE, 144.0)
+        advance(30)
+        rig.send(ValueIds.AVERAGE_HR, 131.2)
+        assertEquals("HR, 144, 131", rig.sink.last.description)
+        assertEquals(now + 30, rig.sink.times.last())
+        rig.assertHappy()
+    }
+
+    /** Beside a maximum, which hardly ever moves, each number goes out at once. */
+    @Test
+    fun aNumberDoesNotWaitForASecondValueThatStands() = runTest {
+        assumeTrue("no recorded numbers", measured == Measured.FAKE)
+        val rig = rig(FieldConfig(main = ValueIds.POWER, second = ValueIds.MAX_POWER))
+        settle(rig, ValueIds.POWER to 100.0, ValueIds.MAX_POWER to 100.0)
+        // A start at full power: for three beats each number is a new maximum.
+        for (watts in listOf(300.0, 400.0, 500.0)) {
+            rig.send(ValueIds.POWER, watts)
+            advance(40)
+            rig.send(ValueIds.MAX_POWER, watts)
+            advance(1_020)
+        }
+        for (i in 1..20) {
+            val now = testScheduler.currentTime
+            rig.send(ValueIds.POWER, 200.0 + i)
+            val waits = if (i <= PACING.pairMisses) PACING.pairMs else 0
+            advance(waits)
+            assertEquals("POWER, ${200 + i}, 500", rig.sink.last.description)
+            assertEquals("number $i", now + waits, rig.sink.times.last())
+            advance(1_060 - waits)
+        }
+        rig.assertHappy()
+    }
+
+    /** An average that stopped is no number of a pair: the next heart rate does not wait for it. */
+    @Test
+    fun aNumberDoesNotWaitForAValueWithoutData() = runTest {
+        val rig = rig(HR_PAIR)
+        settle(rig, ValueIds.HEART_RATE to 142.0, ValueIds.AVERAGE_HR to 133.0)
+        rig.send(ValueIds.HEART_RATE, 143.0)
+        advance(20)
+        rig.send(ValueIds.AVERAGE_HR, 136.0)
+        advance(2_000)
+        rig.sendIdle(ValueIds.AVERAGE_HR)
+        advance(2_000)
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        assertEquals("HR, 142, 136", rig.sink.last.description)
+        assertEquals(testScheduler.currentTime, rig.sink.times.last())
+        rig.assertHappy()
+    }
+
+    /**
+     * The three main values of a Trio come at three moments of each second and take every frame
+     * there is: none of them waits for its second one.
+     */
+    @Test
+    fun inARowOfCardsNoNumberWaits() = runTest {
+        val rig = special()
+        rig.start()
+        for (speed in listOf(8.0, 9.0, 10.0)) {
+            rig.send(ValueIds.SPEED, speed)
+            advance(20)
+            rig.send(ValueIds.AVERAGE_SPEED, speed / 2)
+            advance(2_020)
+        }
+        rig.send(ValueIds.SPEED, 11.0)
+        assertEquals("SPEED, 39.6, 18.0", rig.cards()[0])
+        assertEquals(testScheduler.currentTime, rig.sink.times.last())
+        rig.assertHappy()
+    }
+
+    /** Five numbers of the Karoo take more than five seconds: the resend comes after them. */
+    @Test
+    fun theResendIsNotInTheWayOfTheFifthNumber() = runTest {
+        val rig = rig(FieldConfig(main = ValueIds.HEART_RATE))
+        rig.start()
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        advance(3_000)
+        rig.send(ValueIds.HEART_RATE, 143.0)
+        for (beatMs in listOf(1_020L, 1_040L, 1_055L)) {
+            advance(5 * beatMs)
+            val number = if (rig.sink.last.description == "HR, 143") 142.0 else 143.0
+            rig.send(ValueIds.HEART_RATE, number)
+            assertEquals("$beatMs", testScheduler.currentTime, rig.sink.times.last())
+        }
+        // Nothing for longer than that: the frame goes out again.
+        val frames = rig.sink.frames.size
+        advance(PACING.idleMs)
+        assertEquals(frames + 1, rig.sink.frames.size)
+        rig.assertHappy()
+    }
+
+    /**
+     * The rider's heart rate stands and its average moves behind the point. The resend goes right
+     * after one of those averages, so it never stands in the way of the next heart rate, however
+     * far apart the sensor's numbers are.
+     */
+    @Test
+    fun theResendIsInStepWithTheNumbers() = runTest {
+        assumeTrue("no recorded numbers", measured == Measured.FAKE)
+        for (beatMs in listOf(1_015L, 1_040L, 1_066L, 1_090L)) for (stands in 3..12) {
+            val rig = rig(HR_PAIR)
+            val from = testScheduler.currentTime
+            settle(rig, ValueIds.HEART_RATE to 139.0, ValueIds.AVERAGE_HR to 130.0)
+            var mean = 130.0
+            fun beat(number: Double) {
+                rig.send(ValueIds.HEART_RATE, number)
+                advance(20)
+                mean += 0.001
+                rig.send(ValueIds.AVERAGE_HR, mean)
+                advance(beatMs - 20)
+            }
+            for (i in 0..3) beat(140.0 + i)
+            repeat(stands) { beat(143.0) }
+            val now = testScheduler.currentTime
+            beat(144.0)
+            val at = rig.sink.frames.first { "144" in it.frame.description }.at
+            assertEquals("$beatMs ms, $stands beats", now + 20, at)
+            val gaps = (rig.sink.times.filter { it >= from } + now).zipWithNext { a, b -> b - a }
+            assertTrue("a resend meanwhile: $gaps", gaps.all { it <= PACING.idleMs })
+            assertEquals(0, rig.log.count(Counter.TOO_SOON))
+            rig.session.close()
+        }
+    }
+
     // The idle resend and the page.
 
     /** A changed On tap sends the field again with its new tap, at once (KE-38). */
@@ -716,7 +917,7 @@ class FieldSessionTest(private val measured: Measured) {
         advance(920)
         val good = rig.sink.last
         advance(15_000)
-        assertEquals(listOf(0L, 920L, 5_920L, 10_920L, 15_920L), rig.sink.times)
+        assertEquals(listOf(0L, 920L, 6_220L, 11_520L), rig.sink.times)
         rig.sink.frames.drop(1).forEach { assertSame(good, it.frame) }
         rig.assertHappy()
     }
@@ -1088,7 +1289,7 @@ class FieldSessionTest(private val measured: Measured) {
     @Test
     fun framesAndTooSoonAreCountedAtTheStamp() = runTest {
         val tight =
-            AT_ONCE.copy(pacing = Pacing(minGapMs = 500, idleMs = 5_000, secondLagMs = 0))
+            AT_ONCE.copy(pacing = PACING.copy(minGapMs = 500, secondLagMs = 0))
         val rig = rig(HR_PAIR, policies = tight)
         rig.start()
         repeat(4) { i ->
@@ -3148,8 +3349,13 @@ class FieldSessionTest(private val measured: Measured) {
          */
         val AT_ONCE = RidePolicies(firstWaitMs = 0)
 
+        val PACING = RidePolicies().pacing
+
+        /** How long after its number an average comes, in ms: as on a ride. */
+        val AVERAGE_AFTER = listOf(26L, 10L, 54L, 33L)
+
         /** The pacer's gap of the default policies. */
-        val GAP_MS = RidePolicies().pacing.minGapMs
+        val GAP_MS = PACING.minGapMs
 
         val PROFILE = ProfileSnapshot(
             UnitPrefs(UnitSystem.METRIC, UnitSystem.METRIC),

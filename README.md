@@ -240,6 +240,8 @@ Five of the twenty fields do more than show a pair. Each can be Heart rate, Powe
 
 On the field's page, under Zone colours, pick **Karoo**. All that's filled then takes the colour of the zone you're in, the one you know from the Karoo's own fields. The bar for heart rate does it, too. Or stay with the colour of your jersey.
 
+A bar along the edge of the screen is more your thing? [How do I get a power bar on the Karoo?](https://doppiocycling.com/blog/karoo-power-bar) has both ways, step by step.
+
 <br>
 
 ## 🧗 Room in the drawer

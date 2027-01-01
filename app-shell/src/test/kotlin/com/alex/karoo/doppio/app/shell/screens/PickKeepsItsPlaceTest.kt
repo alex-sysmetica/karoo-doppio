@@ -15,6 +15,7 @@ import com.alex.karoo.doppio.app.core.model.SpecialIds
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
+import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.hasOwnStyle
 import com.alex.karoo.doppio.app.core.model.withCard
 import com.alex.karoo.doppio.app.shell.BuildCtx
@@ -237,6 +238,29 @@ class PickKeepsItsPlaceTest {
             run.send(event)
             assertEquals(FieldConfig(), run.editor.ui.fields[0])
             assertEquals(0, run.frame.scroll)
+        }
+    }
+
+    /**
+     * On tap opens with its pick whole in sight: at the page's top, but with a pick in the middle
+     * that is under the bottom pills there, as the last choice, Record a video.
+     */
+    @Test
+    fun onTapOpensWithItsPickInSight() {
+        for (tap in TapIds.OFFERED) {
+            val pair = FieldConfig(ValueIds.SPEED, ValueIds.AVERAGE_SPEED, tap = tap)
+            val ui = empty.copy(fields = listOf(pair) + empty.fields.drop(1))
+            val run = Run(ui, Route(ScreenId.FIELD, slot = Slot(1)))
+            run.downTo("rTap")
+            run.press(Key.SELECT)
+            val pick = OnTapScreen.idOf(tap)
+            assertEquals(pick, run.frame.focus?.id)
+            val seen = run.seen(pick)
+            assertTrue("${tap.value}: $seen", seen.y >= Dims.TEXT_TOP - Dims.CONTENT_GAP)
+            assertTrue("${tap.value}: $seen", seen.y + seen.h <= Dims.BOTTOM)
+            val covered = seen.y + run.frame.scroll + seen.h > Dims.BOTTOM
+            assertEquals(tap.value, covered, run.frame.scroll > 0)
+            if (tap == TapIds.RECORD_VIDEO) assertTrue(covered)
         }
     }
 

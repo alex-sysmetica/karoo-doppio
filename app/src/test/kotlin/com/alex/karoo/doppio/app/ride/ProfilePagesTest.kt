@@ -93,7 +93,7 @@ class ProfilePagesTest {
         val told = told(page(FIELD to HALF))
         val all = arrayOf(onPage(told), onPage(told, since = APART - 1))
         all.forEach { assertEquals(Ground.EITHER, told.ground(it, *all)) }
-        // Until the rider changes the profile: only the views of its pages start again.
+        // Until the rider puts the field on a page anew: only its view there starts again.
         val after = told(page(FIELD to HALF))
         val new = onPage(after, since = 60_000)
         assertEquals(Ground.PAGE, after.ground(new, all[0], new))
@@ -124,7 +124,7 @@ class ProfilePagesTest {
         assertEquals(Ground.LIKELY_CLIMB_DRAWER, after.ground(drawer, drawer, page))
     }
 
-    /** Only a drawer was changed: the pages are the same, but told and started again. */
+    /** A drawer was changed and the ride opened again: the same pages, told and started again. */
     @Test
     fun theSamePagesToldAgainHaveViewsOfTheirOwn() {
         val before = told(page(FIELD to HALF))

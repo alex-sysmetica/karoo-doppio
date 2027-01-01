@@ -607,9 +607,12 @@ object StringIds {
     val TAP_CAMERA_COLOUR = StringId("tap_camera_colour")
     val TAP_CAMERA_ICON = StringId("tap_camera_icon")
     val TAP_CAMERA_ICON_HELP = StringId("tap_camera_icon_help")
-    val TAP_CAPTURE_CONSENT = StringId("tap_capture_consent")
     val TAP_DEFAULT = StringId("tap_default")
     val TAP_DEFAULT_IS = StringId("tap_default_is")
+    val TAP_FIRST = StringId("tap_first")
+    val TAP_FIRST_ASKS = StringId("tap_first_asks")
+    val TAP_FIRST_BEFORE = StringId("tap_first_before")
+    val TAP_FIRST_THEN = StringId("tap_first_then")
     val TAP_NEEDS_OK = StringId("tap_needs_ok")
     val TAP_NEEDS_OK_HELP = StringId("tap_needs_ok_help")
     val TAP_NEW_BODY = StringId("tap_new_body")
@@ -1291,9 +1294,12 @@ object StringIds {
         TAP_CAMERA_COLOUR,
         TAP_CAMERA_ICON,
         TAP_CAMERA_ICON_HELP,
-        TAP_CAPTURE_CONSENT,
         TAP_DEFAULT,
         TAP_DEFAULT_IS,
+        TAP_FIRST,
+        TAP_FIRST_ASKS,
+        TAP_FIRST_BEFORE,
+        TAP_FIRST_THEN,
         TAP_NEEDS_OK,
         TAP_NEEDS_OK_HELP,
         TAP_NEW_BODY,

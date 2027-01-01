@@ -689,12 +689,16 @@ object StringsPlMechanic : Strings {
             "tap_camera_colour" to "Kolor ikony",
             "tap_camera_icon" to "Pokaż ikonę",
             "tap_camera_icon_help" to "Mała ikona na polu pokazuje, gdzie dotknąć.",
-            "tap_capture_consent" to "Przy pierwszym dotknięciu podczas jazdy Karoo zapyta o " +
-                "zgodę na przechwytywanie ekranu.",
             "tap_default" to "Działanie domyślne",
             "tap_default_is" to "Domyślnie: {0}",
+            "tap_first" to "Pierwsze dotknięcie podczas jazdy",
+            "tap_first_asks" to "Android zapyta o zgodę na nagrywanie lub przesyłanie ekranu, " +
+                "nawet przy zrzucie. Dotknij „Start now”.",
+            "tap_first_before" to "Dotknij raz, zanim ruszysz, a pytanie będzie już za tobą.",
+            "tap_first_then" to "Pierwsze dotknięcie tylko pyta. Każde kolejne od razu " +
+                "przechwytuje ekran. Doppio robi to tylko po dotknięciu i nie nagrywa dźwięku.",
             "tap_needs_ok" to "Potrzebna zgoda",
-            "tap_needs_ok_help" to "Android zapytał, a odpowiedź to Anuluj. Dotknij, aby zezwolić.",
+            "tap_needs_ok_help" to "Android zapytał, a odpowiedź to Cancel. Dotknij, aby zezwolić.",
             "tap_new_body" to "Dotknięciem pola zrobisz teraz zrzut ekranu lub nagrasz wideo " +
                 "strony jazdy.",
             "tap_new_heading" to "Dwa nowe działania",

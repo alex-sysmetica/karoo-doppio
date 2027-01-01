@@ -213,23 +213,35 @@ object OnTapScreen : Screen<BuildCtx> {
 
     /**
      * The settings of a tap that captures the screen (KE-216): for a video its length
-     * (`FieldConfig.videoLength`), then the switch Beep (`FieldConfig.captureBeep`), then where
-     * the captures are kept and that the Karoo asks first.
+     * (`FieldConfig.videoLength`), then what the first tap of a ride does ([firstTap]), the switch
+     * Beep (`FieldConfig.captureBeep`) and where the captures are kept.
      */
     private fun capture(col: Column<BuildCtx>, ctx: BuildCtx, cup: Cup, tap: TapId) {
         val video = tap == TapIds.RECORD_VIDEO
         val config = cup.of(ctx.ui)
         if (video) length(col, ctx, cup)
+        firstTap(col, ctx)
         val help = if (video) StringIds.TAP_BEEP_VIDEO_HELP else StringIds.TAP_BEEP_SHOT_HELP
         val beep = switchItem(
             ctx, "captureBeep", ctx.t[StringIds.TAP_BEEP], ctx.t[help], on = config.captureBeep,
         ) { c -> cup.edit(c.editor) { it.copy(captureBeep = !it.captureBeep) } }
         rowList(col, listOf(beep), gap = HELP_GAP, toggleWords = false)
         val kept = if (video) StringIds.TAP_RECORD_VIDEO_HELP else StringIds.TAP_SCREENSHOT_HELP
-        settingHelp(col, ctx, "helpCapture", kept, gapAfter = HOLD_GAP)
-        settingHelp(
-            col, ctx, "helpConsent", StringIds.TAP_CAPTURE_CONSENT, gapAfter = STRIP_GAP,
-        )
+        settingHelp(col, ctx, "helpCapture", kept, gapAfter = STRIP_GAP)
+    }
+
+    /**
+     * What to expect of the first tap of a ride: it opens Android's question, which speaks of
+     * recording and casting for a single picture too, and it only asks. Over the switch Beep and
+     * not at the page's end: ▼ past the last stop scrolls the page, and with much text under it
+     * that stop would leave the screen.
+     */
+    private fun firstTap(col: Column<BuildCtx>, ctx: BuildCtx) {
+        val name = ctx.t[StringIds.TAP_FIRST]
+        settingLabel(col, ctx, "l-firstTap", name, SETTING_HELP_GAP)
+        settingHelp(col, ctx, "firstTapAsks", StringIds.TAP_FIRST_ASKS, gapAfter = HOLD_GAP)
+        settingHelp(col, ctx, "firstTapThen", StringIds.TAP_FIRST_THEN, gapAfter = HOLD_GAP)
+        settingHelp(col, ctx, "firstTapBefore", StringIds.TAP_FIRST_BEFORE, gapAfter = STRIP_GAP)
     }
 
     /** Video length: its name over a strip of the lengths of [VideoLength]. */

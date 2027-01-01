@@ -156,11 +156,15 @@ private inline fun <reified E : Enum<E>> enumOf() =
 /** A value id is kept whether this build's catalogue knows it or not. */
 private val valueId = JsonType({ json -> json.text?.let(::ValueId) }, { JsonPrimitive(it.value) })
 
-/** The On tap choices this build offers ([TapIds.OFFERED]). Every other reads as `none`. */
-private val tapId = JsonType(
-    { json -> json.text?.let(::TapId)?.takeIf { it in TapIds.OFFERED } },
+/** An On tap choice out of [offered]. Every other reads as the default. */
+private fun tapIn(offered: List<TapId>) = JsonType(
+    { json -> json.text?.let(::TapId)?.takeIf { it in offered } },
     { JsonPrimitive(it.value) },
 )
+
+/** The choices of a field, and those for all fields. */
+private val tapId = tapIn(TapIds.OFFERED)
+private val tapForAll = tapIn(TapIds.FOR_ALL)
 
 /** A step of Bell volume. A number that is none reads as the default. */
 private val bellVolume = JsonType(
@@ -451,6 +455,7 @@ internal val appShape = RecordShape(
         JsonKey("homeRider", enumOf<HomeRider>(), AppSettings::homeRider) {
             copy(homeRider = it)
         },
+        JsonKey("tap", tapForAll, AppSettings::tap) { copy(tap = it) },
     ),
 )
 

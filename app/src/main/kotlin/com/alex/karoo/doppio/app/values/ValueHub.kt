@@ -186,9 +186,9 @@ class ValueHub(
      * The sides of [auto], one after the other. The choice is made at each reading of either side,
      * and once more when the event that shows is over. The two readings of one moment come one
      * after the other, so a new side, and numbers of another way, wait [SETTLE_MS] for the other
-     * reading before they show or are remembered, and the choice is made again from both. So does,
-     * once, the first word of one side while the other has said nothing: a field's first frame
-     * would have the wrong side.
+     * reading before they show or are remembered, and the choice is made again from both. So does
+     * the first word of one side while the other has said nothing, at the start and on the next
+     * way after an old one: the field would show the wrong side first.
      *
      * The side is remembered while no field shows the value, so a field on another page comes back
      * as it was. A ride that starts or ends forgets it.
@@ -201,7 +201,7 @@ class ValueHub(
         var ride = rideEdges.value
         return channelFlow {
             var on = pick.side(null, null)
-            var heardBoth = false
+            var heardAny = false
             combine(reading(first.id), reading(second.id), rideEdges, ::Triple)
                 .collectLatest { (a, b, edges) ->
                     if (edges != ride) pick.forget()
@@ -210,9 +210,9 @@ class ValueHub(
                         val up = AutoPick.number(first, a, now())
                         val down = AutoPick.number(second, b, now())
                         val next = pick.side(up, down)
-                        val alone = !heardBoth && (a == NOT_YET) != (b == NOT_YET)
+                        val alone = !heardAny && (a == NOT_YET) != (b == NOT_YET)
                         if (next != on || alone || pick.startsAnew(up, down)) delay(SETTLE_MS)
-                        heardBoth = heardBoth || a != NOT_YET || b != NOT_YET
+                        heardAny = a != NOT_YET || b != NOT_YET
                         on = next
                         // Counted on in a gap they are no word of the Karoo: the real ones may be
                         // larger again on the same way.

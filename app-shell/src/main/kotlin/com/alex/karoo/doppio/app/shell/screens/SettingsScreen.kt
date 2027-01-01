@@ -33,8 +33,8 @@ import com.alex.karoo.doppio.ui.kit.Speak
 /**
  * The screen `settings`: one list of rows and two plain bands from the top, then the footer.
  *
- * Light or dark app (KE-176), the switch Update notices, Language, Who rides on Home (KE-204), the
- * row Accessibility (its switches on a page of their own), the band Control Center with its switch
+ * Light or dark app (KE-176), the switch Update notices, Language, Who rides on Home (KE-204), On
+ * tap, for all fields (KE-238), the row Accessibility (its switches on a page of their own), the band Control Center with its switch
  * and Card colour, then the band About with Help build Doppio, Developer (its rows on a page of
  * their own) and Licences. A switch flips its setting and the page stays; a row opens its screen.
  * The footer names the version and the repository's short address. The page lies on grey, which
@@ -75,6 +75,7 @@ object SettingsScreen : Screen<BuildCtx> {
                 ctx.t.format(StringIds.SETTINGS_LANGUAGE_LABEL, language),
             ) { Outcome(go = Route(ScreenId.LANG_SET)) },
             rider(ctx),
+            tap(ctx),
             // The Accessibility switches one level deeper, on their own page.
             nav(
                 ctx, "rAcc", RowSlots.ACCESSIBILITY, StringIds.ACCESSIBILITY,
@@ -117,6 +118,15 @@ object SettingsScreen : Screen<BuildCtx> {
             ctx, "rRider", RowSlots.RIDER, StringIds.HOME_RIDER, rides,
             ctx.texts.joinPeriod(ctx.t[StringIds.HOME_RIDER], rides),
         ) { Outcome(go = Route(ScreenId.HOME_RIDER)) }
+    }
+
+    /** On tap, for all fields: the pick is its second line, and its page offers the others. */
+    private fun tap(ctx: BuildCtx): PickerItem<BuildCtx> {
+        val picked = ctx.t[TapAllScreen.nameOf(ctx.ui.app.tap)]
+        return nav(
+            ctx, "rTap", RowSlots.ON_TAP, StringIds.TAP_ALL, picked,
+            ctx.texts.joinPeriod(ctx.t[StringIds.TAP_ALL], picked),
+        ) { Outcome(go = Route(ScreenId.TAP_ALL)) }
     }
 
     /**

@@ -101,6 +101,11 @@ class KarooPageSource(
                         emit(Told(ground))
                     }
                     if (ground != null) profile?.keep(own, ground)
+                    if (ground == Ground.PAGE) {
+                        // Until then another view can start that is on the page as likely.
+                        delay(policies.viewsApartMs)
+                        own.wasOnPage = true
+                    }
                 },
             )
         }

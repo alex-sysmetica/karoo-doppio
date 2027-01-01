@@ -53,6 +53,24 @@ class SendRhythmTest {
     }
 
     @Test
+    fun aSecondValueInStepGoesAtOnceWhereTheGapLetsIt() {
+        rhythm.sent(10_000)
+        assertEquals(NextSend.Now, rhythm.next(10_900, Change.SECOND_IN_STEP))
+    }
+
+    /** After the gap its frame would hold back the next main value, which takes it along. */
+    @Test
+    fun aSecondValueInStepInsideTheGapGoesWithTheNextMainValue() {
+        rhythm.sent(10_000)
+        assertEquals(NextSend.After(2_370), rhythm.next(10_030, Change.SECOND_IN_STEP))
+        assertEquals(NextSend.Now, rhythm.next(11_040, Change.MAIN_VALUE))
+        // None comes: it does not wait for ever.
+        rhythm.sent(11_040)
+        assertEquals(NextSend.After(2_370), rhythm.next(11_070, Change.SECOND_IN_STEP))
+        assertEquals(NextSend.Now, rhythm.next(13_440, Change.SECOND_IN_STEP))
+    }
+
+    @Test
     fun aMainValueTakesAWaitingSecondAlong() {
         rhythm.sent(10_000)
         assertEquals(NextSend.After(1_500), rhythm.next(12_000, Change.SECOND_VALUE))

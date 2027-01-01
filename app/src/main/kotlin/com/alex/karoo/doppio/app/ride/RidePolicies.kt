@@ -24,7 +24,10 @@ package com.alex.karoo.doppio.app.ride
  * the lap, unless that one is open already (KE-230).
  */
 data class RidePolicies(
-    val pacing: Pacing = Pacing(minGapMs = 920, idleMs = 5_000, secondLagMs = 800),
+    val pacing: Pacing = Pacing(
+        minGapMs = 920, idleMs = 5_300, secondLagMs = 800,
+        pairMs = 70, pairMisses = 3, beatMs = 900,
+    ),
     val standInAfterMs: Long = 100,
     val firstWaitMs: Long = 250,
     val shortRow: ShortRow = ShortRow.SPLIT_FIT_END,
@@ -40,12 +43,26 @@ data class RidePolicies(
 )
 
 /**
- * The send rhythm's three numbers, in ms. [minGapMs]: never two sends closer than this.
- * [idleMs]: resend while visible, to repair a dropped frame. [secondLagMs]: a change of the
- * second value alone waits for the next main frame, at most this long. It stays well under a
- * second: at a whole one the next second of a running time overtakes the one that waits.
+ * The send rhythm's numbers, in ms. [minGapMs]: never two sends closer than this.
+ * [idleMs]: resend while visible, to repair a dropped frame. It holds back what comes within
+ * [minGapMs] after it, and the Karoo's numbers are a little over a second apart: after five whole
+ * seconds it was in the way of the fifth one. [secondLagMs]: a change of the second value alone
+ * waits for the next main frame, at most this long. It stays well under a second: at a whole one
+ * the next second of a running time overtakes the one that waits.
+ *
+ * The other three bring a number and its average or its zone into one frame. [pairMs]: how long
+ * one waits for the other. An average comes 10 to 50 ms after its number, a zone up to 65 ms.
+ * [pairMisses]: that many main numbers in a row may come without the second one before
+ * they stop waiting for it. [beatMs]: the numbers of one sensor are never closer than this.
  */
-data class Pacing(val minGapMs: Long, val idleMs: Long, val secondLagMs: Long)
+data class Pacing(
+    val minGapMs: Long,
+    val idleMs: Long,
+    val secondLagMs: Long,
+    val pairMs: Long,
+    val pairMisses: Int,
+    val beatMs: Long,
+)
 
 /**
  * What a frame does in a row that got lower than the frame. [SPLIT_FIT_END]: the header stays as

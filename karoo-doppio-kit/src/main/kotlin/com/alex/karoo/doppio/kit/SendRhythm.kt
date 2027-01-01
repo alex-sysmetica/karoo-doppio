@@ -8,6 +8,12 @@ enum class Change {
     /** The second value and nothing else. */
     SECOND_VALUE,
 
+    /**
+     * The second value and nothing else, at the moment the main one comes too when it changes
+     * ([PairRhythm]). The next main value is a whole beat away.
+     */
+    SECOND_IN_STEP,
+
     /** The main value, with or without the second. */
     MAIN_VALUE,
 
@@ -35,6 +41,9 @@ sealed interface NextSend {
  * - A frame that stands for [idleMs] is sent again, which repairs one the Karoo dropped.
  * - A second value that changes alone waits up to [secondWaitMs] for the main value to change
  *   too, so one frame carries both.
+ * - In step with the main value ([PairRhythm]) it goes at once, as the next main value is a whole
+ *   beat away. If the gap does not let it, it goes with that one: the frame would come right before
+ *   it and hold it back. Should none come, it goes [secondWaitMs] after the gap.
  *
  * Not for several threads at once: each view has its own.
  */
@@ -57,6 +66,8 @@ class SendRhythm(
         val due = when (change) {
             Change.NOTHING -> sent + idleMs
             Change.SECOND_VALUE -> (secondSince ?: now) + secondWaitMs
+            Change.SECOND_IN_STEP ->
+                if (now >= sent + gapMs) now else sent + gapMs + secondWaitMs
             Change.MAIN_VALUE, Change.LOOK -> now
         }
         val wait = maxOf(due, sent + gapMs) - now

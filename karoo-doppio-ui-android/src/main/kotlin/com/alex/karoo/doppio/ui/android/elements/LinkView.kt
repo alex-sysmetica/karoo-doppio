@@ -17,7 +17,8 @@ import com.alex.karoo.doppio.ui.kit.Dims
  * The view of [Link], by its look: [LinkLook.PLAIN], its word in the middle and no ground;
  * [LinkLook.BUTTON], a pill, white with an outline unless [Link.outline] is off, holding its mark
  * and its word as a row's icon and second line ([TextStyle.SUB], the row's grey), at the places of
- * [LinkButton]. The focus rings the pill and changes no colour.
+ * [LinkButton]; with [Link.accent] it is filled in the rider's colour. The focus rings the pill and
+ * changes no colour.
  */
 class LinkView(context: Context) : ElementView<Link>(context) {
     private val pen = TextPen()
@@ -53,7 +54,12 @@ class LinkView(context: Context) : ElementView<Link>(context) {
                 pen.draw(canvas, e.text, 0f, (h - TEXT_SIZE) / 2, w, TEXT_SIZE, TextAlign.CENTER)
             }
             LinkLook.BUTTON -> {
-                if (e.outline) {
+                if (e.accent) {
+                    box.set(0f, 0f, w, h)
+                    paint.style = Paint.Style.FILL
+                    paint.color = palette.accent
+                    canvas.drawRoundRect(box, h / 2, h / 2, paint)
+                } else if (e.outline) {
                     box.set(OUTLINE / 2, OUTLINE / 2, w - OUTLINE / 2, h - OUTLINE / 2)
                     paint.style = Paint.Style.FILL
                     paint.color = palette.page
@@ -66,9 +72,11 @@ class LinkView(context: Context) : ElementView<Link>(context) {
                 val middle = ((height + 1) / 2).toFloat()
                 e.mark?.let {
                     val cx = LinkButton.MARK_X.toFloat()
-                    Marks.draw(canvas, deps.icons, it, MarkSlot.PILL, cx, middle, palette.rowIcon)
+                    val ink = if (e.accent) palette.onAccent else palette.rowIcon
+                    Marks.draw(canvas, deps.icons, it, MarkSlot.PILL, cx, middle, ink)
                 }
-                pen.set(deps.fonts, TextStyle.SUB, palette.muted)
+                val ink = if (e.accent) palette.onAccent else palette.muted
+                pen.set(deps.fonts, TextStyle.SUB, ink)
                 val start = if (e.mark == null) LinkButton.PLAIN_PAD else LinkButton.TEXT_X
                 val left = start.toFloat()
                 pen.draw(canvas, e.text, left, (h - SUB_LINE) / 2, w - left, SUB_LINE)

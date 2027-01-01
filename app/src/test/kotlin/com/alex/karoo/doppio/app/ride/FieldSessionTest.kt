@@ -804,6 +804,23 @@ class FieldSessionTest(private val measured: Measured) {
         rig.assertHappy()
     }
 
+    /** The tap for all fields, changed during a ride, reaches a field that follows it (KE-238). */
+    @Test
+    fun theTapForAllFieldsReachesARunningField() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.start()
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        advance(1_000)
+        assertNull(rig.sink.last.tap)
+        rig.store.edit { app { it.copy(tap = TapIds.OPEN_STYLE) } }
+        advance(1_000)
+        assertEquals(TapTarget(PageLink.STYLE, Slot(1)), rig.sink.last.tap)
+        rig.store.edit { field(Slot(1)) { it.copy(tap = TapIds.NONE) } }
+        advance(1_000)
+        assertNull("its own None", rig.sink.last.tap)
+        rig.assertHappy()
+    }
+
     /**
      * Show the bell (KE-167): the switch sends the field again with the icon in its plan, in the
      * page editor's preview too; it has none under another On tap.

@@ -30,6 +30,7 @@ import com.alex.karoo.doppio.ui.Spoken
 import com.alex.karoo.doppio.ui.WHOLE
 import com.alex.karoo.doppio.ui.android.elements.ElementView
 import com.alex.karoo.doppio.ui.android.elements.ElementViewFactory
+import com.alex.karoo.doppio.ui.android.elements.SwipeView
 import com.alex.karoo.doppio.ui.android.elements.UiDeps
 import com.alex.karoo.doppio.ui.android.elements.bindAny
 import com.alex.karoo.doppio.ui.android.elements.speak
@@ -316,6 +317,20 @@ class ShellHost(
         }
     }
 
+    /** What a finger held at ([x], [y]) means: only what scrolls can be held, where it is seen. */
+    private fun holdAt(x: Int, y: Int): ShellEvent? {
+        val screen = frame?.screen ?: return null
+        val hidden = pills.covers(x, y, false) || chrome.covers(x, y) ||
+            screen.hidesAt(y, page.scrollY)
+        if (screen.holds.isEmpty() || hidden) return null
+        val at = y + page.scrollY
+        val ids = screen.holds.mapTo(HashSet()) { it.element }
+        return screen.elements.lastOrNull {
+            val (left, top, w, h) = it.rect
+            it.id in ids && x >= left && x < left + w && at >= top && at < top + h
+        }?.let { ShellEvent.Hold(it.id) }
+    }
+
     /** The host alone reads the finger: no view under it is touched. */
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean = true
 
@@ -345,6 +360,7 @@ class ShellHost(
         private val fastestFling = system.scaledMaximumFlingVelocity.toFloat()
         private val fling = OverScroller(context)
         private val tick = Runnable { finger.onFrame() }
+        private val held = Runnable { finger.onHold() }
 
         /** The speed of the finger that is down. */
         private var speed: VelocityTracker? = null
@@ -361,7 +377,7 @@ class ShellHost(
                 }
                 MotionEvent.ACTION_UP -> {
                     speed?.addMovement(event)
-                    finger.up(event.x, event.y, ::velocity)
+                    finger.up(event.x, event.y, ::across, ::velocity)
                     recycle()
                 }
                 MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_CANCEL -> {
@@ -384,10 +400,27 @@ class ShellHost(
             if (inBand) requestUnbufferedDispatch(event)
         }
 
-        private fun velocity(): Int {
+        private fun velocity(): Int = speedOf { it.yVelocity }
+
+        private fun across(): Int = speedOf { it.xVelocity }
+
+        private fun speedOf(way: (VelocityTracker) -> Float): Int {
             val speed = speed ?: return 0
             speed.computeCurrentVelocity(MS_PER_S, fastestFling)
-            return speed.yVelocity.roundToInt()
+            return way(speed).roundToInt()
+        }
+
+        private val swiped: SwipeView?
+            get() = frame?.screen?.swipe?.let { view(it.element) as? SwipeView }
+
+        override val swipes: Boolean get() = swiped != null
+
+        override fun swipe(dx: Int) {
+            swiped?.swipe(dx.toFloat())
+        }
+
+        override fun swiped(dx: Int, velocity: Int) {
+            swiped?.letGo(dx.toFloat(), velocity.toFloat()) { events(ShellEvent.Swipe(it)) }
         }
 
         private fun recycle() {
@@ -400,6 +433,20 @@ class ShellHost(
 
         override fun press(x: Int, y: Int) {
             pressAt(x, y)?.let(events)
+        }
+
+        override fun hold(x: Int, y: Int): Boolean {
+            val event = holdAt(x, y) ?: return false
+            events(event)
+            return true
+        }
+
+        override fun askHold() {
+            postDelayed(held, ViewConfiguration.getLongPressTimeout().toLong())
+        }
+
+        override fun dropHold() {
+            removeCallbacks(held)
         }
 
         override fun dragStrip(start: Int, by: Int) = events(ShellEvent.StripDrag(start, by))
@@ -467,6 +514,9 @@ internal class Presses private constructor(
     fun of(e: Element): List<PartPress> = when {
         e.id == PillBar.CONTEXTUAL -> listOf(PartPress(ShellEvent.TapPill))
         e is Pill && e.side == PillSide.BACK -> listOf(PartPress(ShellEvent.TapBack))
+        // Around the stops of an element that is a target too, a tap means the target.
+        e.id in stops && e.id in targets ->
+            stops.getValue(e.id) + PartPress(ShellEvent.TapTarget(e.id), part = WHOLE)
         e.id in stops -> stops.getValue(e.id)
         e.id in targets -> listOf(PartPress(ShellEvent.TapTarget(e.id)))
         else -> emptyList()
@@ -610,7 +660,10 @@ internal open class ElementLayer(
     fun pressAt(x: Int, y: Int, reach: Boolean = false): ShellEvent? {
         var target: ShellEvent? = null
         for (shown in byId.values.toList().asReversed()) {
-            shown.presses.filter { it.part != WHOLE }.forEach { press ->
+            val presses = shown.presses.filter {
+                it.part != WHOLE || it.event is ShellEvent.TapTarget
+            }
+            presses.forEach { press ->
                 if (shown.isAt(x, y, shown.view.touchView(press.part), reach)) {
                     if (press.event !is ShellEvent.TapTarget) return press.event
                     target = target ?: press.event

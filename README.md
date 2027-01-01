@@ -231,6 +231,17 @@ Five of the twenty fields do more than show a pair. Each can be Heart rate, Powe
 
 </details>
 
+### ⚡ A power bar in the colour of your zone
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-power-bar-dark.webp">
+  <img src="docs/images/readme-power-bar-light.webp" width="880" alt="The Power field on a ride. The watts go up and down, and a bar with seven parts fills up with them, from light green in zone 1 over yellow and orange to purple in zone 7. The average, 198, stands beside the watts.">
+</picture>
+
+On the field's page, under Zone colours, pick **Karoo**. All that's filled then takes the colour of the zone you're in, the one you know from the Karoo's own fields. The bar for heart rate does it, too. Or stay with the colour of your jersey.
+
+A bar along the edge of the screen is more your thing? [How do I get a power bar on the Karoo?](https://doppiocycling.com/blog/karoo-power-bar) has both ways, step by step.
+
 <br>
 
 ## 🧗 Room in the drawer
@@ -276,7 +287,7 @@ You set it all up on the Karoo itself, in an app that looks and works like the r
 - **Buttons or touch.** Gloves on, rain on the screen? The buttons reach every setting.
 - **What you see is what you ride.** The previews are drawn by the same code that draws your fields on the ride.
 - **Light or dark.** The app goes dark with your ride pages, and after sunset when no ride is active. Or keep it always light, or always dark.
-- **A tap can do something.** You choose what, field by field: open its settings, ring a bell, take a screenshot or record a video of your ride page.
+- **A tap can do something.** Open its settings, ring a bell, take a screenshot or record a video of your ride page: you choose what, field by field, with a default for the rest.
 - **Barista or mechanic.** Doppio talks like a café. Too much coffee? The mechanic keeps it plain, and calls a house blend a *Ready-made pair*.
 - **Seven languages.** English, Deutsch (German), Français (French), Italiano (Italian), Polski (Polish), Українська (Ukrainian) and 日本語 (Japanese).
 
@@ -389,7 +400,9 @@ The plain Kotlin parts hold most of Doppio's own code. They have never heard of 
 
 ## 🔒 Privacy
 
-No account, no ads, no tracking. Your screenshots and videos stay on the Karoo. The only thing Doppio sends is an update check to GitHub, and you can switch it off in Settings.
+No account, no ads, no tracking. The only thing Doppio sends over the internet is an update check to GitHub, and you can switch it off in Settings.
+
+Your screenshots and videos stay on the Karoo, until you show their QR code to your phone. Then they go straight to it over your Wi-Fi, with no server in between, and only while that page is open. Where there is no Wi-Fi, the Karoo can make its own. Android asks for your location before that: Doppio needs the permission for the Wi-Fi only.
 
 <br>
 

@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.app
 
 import com.alex.karoo.doppio.app.capture.CaptureRequest
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
+import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.CardPage
 import com.alex.karoo.doppio.app.core.model.FieldConfig
@@ -13,6 +14,7 @@ import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.hasOwnStyle
 import com.alex.karoo.doppio.app.core.model.hasOwnZones
+import com.alex.karoo.doppio.app.core.model.tapOf
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
 
@@ -163,7 +165,8 @@ data class TapTarget(
  * The tap of a ride field (KE-38). None, and the profile editor's preview, have no target: such a
  * field takes no tap, so the Karoo's own long-press stays. An [unset] field, the placeholder of
  * an empty one, always opens its page, whatever its tap, until a value is picked (KE-119).
- * [cell]: the key of the cell the field has. [direct]: whether a capture may start at once.
+ * [cell]: the key of the cell the field has. [direct]: whether a capture may start at once. [app]
+ * has the tap of every field without a choice of its own (KE-238).
  */
 object TapTargets {
     fun of(
@@ -173,11 +176,12 @@ object TapTargets {
         unset: Boolean,
         cell: String,
         direct: Boolean = false,
+        app: AppSettings = AppSettings(),
     ): FieldTap? {
         if (preview) return null
         val own = PageLink.of(slot)
         if (unset) return TapTarget(own, slot)
-        val link = when (config.tap) {
+        val link = when (config.tapOf(app)) {
             TapIds.OPEN_BLEND -> own
             TapIds.OPEN_FIELDS -> PageLink.FIELDS
             TapIds.OPEN_STYLE -> PageLink.STYLE

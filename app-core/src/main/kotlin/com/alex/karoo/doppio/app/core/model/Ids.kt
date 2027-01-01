@@ -77,14 +77,19 @@ object SpecialIds {
 @JvmInline value class TapId(val value: String)
 
 /**
- * The On tap choices of 1.0.0 (KE-38), in the picker's order: with [NONE] Doppio attaches no tap
- * to the field, so the Karoo's own long-press stays; [OPEN_BLEND], [OPEN_FIELDS] and [OPEN_STYLE]
- * open a Doppio page alone; [RING_BELL] rings the Karoo's beeper and opens nothing (KE-167).
- * [SCREENSHOT] and [RECORD_VIDEO] capture the Karoo's screen (KE-216). The ids are frozen in
- * `ids.lock`.
+ * The On tap choices (KE-38), in the picker's order: a field with [DEFAULT] does what Settings say
+ * for all fields (`AppSettings.tap`, KE-238); with [NONE] Doppio attaches no tap to the field, so
+ * the Karoo's own long-press stays; [OPEN_BLEND], [OPEN_FIELDS] and [OPEN_STYLE] open a Doppio page
+ * alone; [RING_BELL] rings the Karoo's beeper and opens nothing (KE-167). [SCREENSHOT] and
+ * [RECORD_VIDEO] capture the Karoo's screen (KE-216). The ids are frozen in `ids.lock`.
+ *
+ * Up to 1.1.1 `none` was the only None and the default. Nobody could tell it from a field that was
+ * never set, so it is [DEFAULT]'s id now, and [NONE] has a new one. Those builds read that as None
+ * too.
  */
 object TapIds {
-    val NONE = TapId("none")
+    val DEFAULT = TapId("none")
+    val NONE = TapId("off")
     val OPEN_BLEND = TapId("open_blend")
     val OPEN_FIELDS = TapId("open_fields")
     val OPEN_STYLE = TapId("open_style")
@@ -92,9 +97,13 @@ object TapIds {
     val SCREENSHOT = TapId("screenshot")
     val RECORD_VIDEO = TapId("record_video")
 
+    /** The choices of one field. */
     val OFFERED: List<TapId> = listOf(
-        NONE, OPEN_BLEND, OPEN_FIELDS, OPEN_STYLE, RING_BELL, SCREENSHOT, RECORD_VIDEO,
+        DEFAULT, NONE, OPEN_BLEND, OPEN_FIELDS, OPEN_STYLE, RING_BELL, SCREENSHOT, RECORD_VIDEO,
     )
+
+    /** The choices for all fields: those without settings or an icon of their own. */
+    val FOR_ALL: List<TapId> = listOf(NONE, OPEN_BLEND, OPEN_FIELDS, OPEN_STYLE)
 
     /** The taps that act on the spot. The field may show an icon of each (`TapMark`). */
     val WITH_ICON: Set<TapId> = setOf(RING_BELL, SCREENSHOT, RECORD_VIDEO)

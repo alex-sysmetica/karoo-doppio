@@ -49,10 +49,11 @@ import com.alex.karoo.doppio.ui.kit.Speak
 
 /**
  * The screen `onTap`, a field's On tap, opened by the On tap row of its page (KE-38): the
- * choices of [TapIds.OFFERED], None first, the one stored with the tick. ● stores a choice and
- * goes back to the Blend, as a value picker does; only a new pick of a tap that acts on the spot
- * ([TapIds.WITH_ICON]) stays: it turns the field's icon of it on and brings its example and its
- * settings ([icon]; [volume] of the bell, KE-167; [capture], KE-216). The page lies on
+ * choices of [TapIds.OFFERED], the one stored with the tick. First comes Default action with what
+ * that is now, as Settings say for all fields ([TapAllScreen], KE-238), then None. ● stores a
+ * choice and goes back to the Blend, as a value picker does; only a new pick of a tap that acts on
+ * the spot ([TapIds.WITH_ICON]) stays: it turns the field's icon of it on and brings its example
+ * and its settings ([icon]; [volume] of the bell, KE-167; [capture], KE-216). The page lies on
  * grey, its cards as far apart as a value picker's (KE-146). Under them a greyed More actions
  * card, no stop, under the construction tape: more come later (POI and more). Two lines at the
  * bottom say what a tap on the field does and that it costs the field the Karoo's long-press
@@ -62,14 +63,14 @@ import com.alex.karoo.doppio.ui.kit.Speak
  * Power have all of the settings, as a Blend (KE-206). No card of a Trio has room for the icon of
  * its tap, so a Trio has the settings without the icon's ([Cup.hasTapIcon]).
  *
- * A tap text this build does not know reads as None ([TapIds.OFFERED]), so one of the choices is
- * always ticked.
+ * A tap text this build does not know reads as the default ([TapIds.OFFERED]), so one of the
+ * choices is always ticked.
  */
 object OnTapScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
         val cup = Cup.of(ctx.route)
         val stored = cup.of(ctx.ui).tap
-        val current = stored.takeIf { it in TapIds.OFFERED } ?: TapIds.NONE
+        val current = stored.takeIf { it in TapIds.OFFERED } ?: TapIds.DEFAULT
         val title = ctx.t[StringIds.ON_TAP]
         // A pick that the bottom pills cover at the page's top opens in the middle (rule 24).
         var covered = false
@@ -298,6 +299,7 @@ object OnTapScreen : Screen<BuildCtx> {
 
     /** The word of [tap] on the picker and on the Blend's On tap row. Unknown: None. */
     fun nameOf(tap: TapId): StringId = when (tap) {
+        TapIds.DEFAULT -> StringIds.TAP_DEFAULT
         TapIds.OPEN_BLEND -> StringIds.TAP_OPEN_BLEND
         TapIds.OPEN_FIELDS -> StringIds.TAP_OPEN_FIELDS
         TapIds.OPEN_STYLE -> StringIds.TAP_OPEN_STYLE
@@ -312,6 +314,7 @@ object OnTapScreen : Screen<BuildCtx> {
      * pages they open, Fields and Style.
      */
     internal fun iconOf(tap: TapId): IconSlot = when (tap) {
+        TapIds.DEFAULT -> RowSlots.SETTINGS
         TapIds.OPEN_BLEND -> TapIcons.OPEN_FIELD
         TapIds.OPEN_FIELDS -> RowSlots.FIELDS
         TapIds.OPEN_STYLE -> RowSlots.STYLE
@@ -332,16 +335,38 @@ object OnTapScreen : Screen<BuildCtx> {
         k: Int,
         title: String,
     ): PickerItem<BuildCtx> {
-        val name = ctx.t[nameOf(tap)]
+        val now = ctx.t[nameOf(ctx.ui.app.tap)].takeIf { tap == TapIds.DEFAULT }
+        val place = ctx.texts.positionOptionIn(k + 1, TapIds.OFFERED.size, title)
+        return option(ctx, tap, ctx.t[nameOf(tap)], now, selected, place) { c ->
+            if (!selected) cup.edit(c.editor) { it.picked(tap) }
+            when {
+                tap in TapIds.WITH_ICON && !selected -> null
+                c.root -> Outcome(leave = true)
+                else -> Outcome(pop = 1)
+            }
+        }
+    }
+
+    /** The card of [tap] with its [name], a second line [sub] and its stop. [place]: as it is said. */
+    internal fun option(
+        ctx: BuildCtx,
+        tap: TapId,
+        name: String,
+        sub: String?,
+        selected: Boolean,
+        place: String,
+        press: (BuildCtx) -> Outcome?,
+    ): PickerItem<BuildCtx> {
         val lines = Lines.split(name, TextStyle.TITLE, TITLE_W, ctx.measure)
+        val more = sub?.let { Lines.split(it, TextStyle.SUB, TITLE_W, ctx.measure) }.orEmpty()
         val id = idOf(tap)
         return PickerItem(
             Option(
                 id = ElementId(id),
-                rect = Column.listRect(Heights.option(lines.size, 0, OPTION_H)),
+                rect = Column.listRect(Heights.option(lines.size, more.size, OPTION_H)),
                 variant = OptionVariant.VALUE,
                 title = lines,
-                sub = emptyList(),
+                sub = more,
                 lead = null,
                 flag = null,
                 sample = emptyList(),
@@ -355,19 +380,9 @@ object OnTapScreen : Screen<BuildCtx> {
                 element = ElementId(id),
                 pill = PillWord.SELECT,
                 spoken = Speak.option(
-                    ctx,
-                    name,
-                    selected,
-                    ctx.texts.positionOptionIn(k + 1, TapIds.OFFERED.size, title),
+                    ctx, if (sub == null) name else ctx.texts.joinPeriod(name, sub), selected, place,
                 ),
-                press = { c ->
-                    if (!selected) cup.edit(c.editor) { it.picked(tap) }
-                    when {
-                        tap in TapIds.WITH_ICON && !selected -> null
-                        c.root -> Outcome(leave = true)
-                        else -> Outcome(pop = 1)
-                    }
-                },
+                press = press,
             ),
         )
     }
@@ -378,7 +393,7 @@ object OnTapScreen : Screen<BuildCtx> {
 
     /** An option: 84 px at least, and as far from the next as a value picker's. */
     private const val OPTION_H = 84
-    private const val OPTION_GAP = Dims.LIST_GAP
+    internal const val OPTION_GAP = Dims.LIST_GAP
 
     /** The words' width: the card less its icon, the tick and their padding. */
     private const val TITLE_W = 328.0
@@ -390,11 +405,11 @@ object OnTapScreen : Screen<BuildCtx> {
     private const val STRIP_GAP = 20
 
     /** Between More actions and the line under it. */
-    private const val HELP_GAP = 16
+    internal const val HELP_GAP = 16
 
     /**
      * Between the line on what a tap does and the one on the long-press it costs: a field with a
      * tap loses the Karoo's long-press; None keeps it.
      */
-    private const val HOLD_GAP = 12
+    internal const val HOLD_GAP = 12
 }

@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import com.alex.karoo.doppio.ui.Qr
+import com.alex.karoo.doppio.ui.kit.QrCode
 import kotlin.math.min
 
 /**
@@ -28,7 +29,7 @@ class QrView(context: Context) : ElementView<Qr>(context) {
         require(size >= SMALLEST && e.rows.all { it.length == size }) {
             "The matrix of ${e.id.id} is no square of $SMALLEST modules or more: $size rows"
         }
-        module = min(e.rect.w, e.rect.h).toInt() / (size + 2 * QUIET)
+        module = min(e.rect.w, e.rect.h).toInt() / (size + 2 * QrCode.QUIET)
         require(module >= 1) { "${e.id.id} has no room for $size modules a side" }
         speakOrHide(e.spoken)
         rows = e.rows
@@ -64,9 +65,6 @@ class QrView(context: Context) : ElementView<Qr>(context) {
     private companion object {
         const val RADIUS = 16f
         const val DARK = '1'
-
-        /** The free modules round the code. */
-        const val QUIET = 4
 
         /** The modules a side of the smallest QR code. */
         const val SMALLEST = 21

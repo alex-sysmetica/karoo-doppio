@@ -350,6 +350,46 @@ object StringIds {
     val PAIR_TITLE = StringId("pair_title")
     val PAUSED_TIME = StringId("paused_time")
     val PER_FIELD = StringId("per_field")
+    val PHONE_AGAIN = StringId("phone_again")
+    val PHONE_ASK = StringId("phone_ask")
+    val PHONE_ASK_NOTE = StringId("phone_ask_note")
+    val PHONE_BODY = StringId("phone_body")
+    val PHONE_CODE_1 = StringId("phone_code_1")
+    val PHONE_CODE_2 = StringId("phone_code_2")
+    val PHONE_CODE_AGAIN = StringId("phone_code_again")
+    val PHONE_DROPPED = StringId("phone_dropped")
+    val PHONE_DROPPED_NOTE = StringId("phone_dropped_note")
+    val PHONE_ENDED = StringId("phone_ended")
+    val PHONE_ENDED_NOTE = StringId("phone_ended_note")
+    val PHONE_FAILED = StringId("phone_failed")
+    val PHONE_JOIN = StringId("phone_join")
+    val PHONE_JOIN_NOTE = StringId("phone_join_note")
+    val PHONE_KEEP = StringId("phone_keep")
+    val PHONE_LINKED = StringId("phone_linked")
+    val PHONE_LINKED_LABEL = StringId("phone_linked_label")
+    val PHONE_LINKED_NOTE = StringId("phone_linked_note")
+    val PHONE_LOCATION = StringId("phone_location")
+    val PHONE_LOCATION_BODY = StringId("phone_location_body")
+    val PHONE_LOOKING = StringId("phone_looking")
+    val PHONE_MAKING = StringId("phone_making")
+    val PHONE_NO = StringId("phone_no")
+    val PHONE_NOTE = StringId("phone_note")
+    val PHONE_OK = StringId("phone_ok")
+    val PHONE_OK_BODY = StringId("phone_ok_body")
+    val PHONE_OPEN_NOTE = StringId("phone_open_note")
+    val PHONE_OPEN_OWN = StringId("phone_open_own")
+    val PHONE_OWN = StringId("phone_own")
+    val PHONE_OWN_FAILED = StringId("phone_own_failed")
+    val PHONE_QR_LABEL = StringId("phone_qr_label")
+    val PHONE_QUIET = StringId("phone_quiet")
+    val PHONE_QUIET_NOTE = StringId("phone_quiet_note")
+    val PHONE_SETTINGS = StringId("phone_settings")
+    val PHONE_STOP = StringId("phone_stop")
+    val PHONE_TITLE = StringId("phone_title")
+    val PHONE_TRY = StringId("phone_try")
+    val PHONE_UNPLUG = StringId("phone_unplug")
+    val PHONE_UNPLUG_LABEL = StringId("phone_unplug_label")
+    val PHONE_WIFI_OFF = StringId("phone_wifi_off")
     val PICK_VALUE_ALREADY_IN_FIELD = StringId("pick_value_already_in_field")
     val PICK_VALUE_ALREADY_MAIN = StringId("pick_value_already_main")
     val PICK_VALUE_ALREADY_SECOND = StringId("pick_value_already_second")
@@ -471,6 +511,20 @@ object StringIds {
     val SHADES = StringId("shades")
     val SHORTEN = StringId("shorten")
     val SHORTEN_DESC = StringId("shorten_desc")
+    val SHOTS = StringId("shots")
+    val SHOTS_ALL = StringId("shots_all")
+    val SHOTS_ALL_SUB = StringId("shots_all_sub")
+    val SHOTS_DELETE = StringId("shots_delete")
+    val SHOTS_DELETE_ASK = StringId("shots_delete_ask")
+    val SHOTS_DELETE_MANY = StringId("shots_delete_many")
+    val SHOTS_DELETE_MANY_NOTE = StringId("shots_delete_many_note")
+    val SHOTS_DELETE_NOTE = StringId("shots_delete_note")
+    val SHOTS_EMPTY = StringId("shots_empty")
+    val SHOTS_NONE = StringId("shots_none")
+    val SHOTS_QR = StringId("shots_qr")
+    val SHOTS_QR_SUB = StringId("shots_qr_sub")
+    val SHOTS_SHARE = StringId("shots_share")
+    val SHOTS_SUB = StringId("shots_sub")
     val SHOW_ALL = StringId("show_all")
     val SHOW_ALL_CATEGORIES_LABEL = StringId("show_all_categories_label")
     val SHOW_EACH_TIME = StringId("show_each_time")
@@ -536,6 +590,9 @@ object StringIds {
     val SWITCH_NEW_BODY = StringId("switch_new_body")
     val SWITCH_NEW_HEADING = StringId("switch_new_heading")
     val SWITCH_NEW_NOTE = StringId("switch_new_note")
+    val TAP_ALL = StringId("tap_all")
+    val TAP_ALL_HELP = StringId("tap_all_help")
+    val TAP_ALL_LONG_PRESS = StringId("tap_all_long_press")
     val TAP_BEEP = StringId("tap_beep")
     val TAP_BEEP_SHOT_HELP = StringId("tap_beep_shot_help")
     val TAP_BEEP_VIDEO_HELP = StringId("tap_beep_video_help")
@@ -551,6 +608,8 @@ object StringIds {
     val TAP_CAMERA_ICON = StringId("tap_camera_icon")
     val TAP_CAMERA_ICON_HELP = StringId("tap_camera_icon_help")
     val TAP_CAPTURE_CONSENT = StringId("tap_capture_consent")
+    val TAP_DEFAULT = StringId("tap_default")
+    val TAP_DEFAULT_IS = StringId("tap_default_is")
     val TAP_NEEDS_OK = StringId("tap_needs_ok")
     val TAP_NEEDS_OK_HELP = StringId("tap_needs_ok_help")
     val TAP_NEW_BODY = StringId("tap_new_body")
@@ -562,6 +621,7 @@ object StringIds {
     val TAP_OPEN_BLEND = StringId("tap_open_blend")
     val TAP_OPEN_FIELDS = StringId("tap_open_fields")
     val TAP_OPEN_STYLE = StringId("tap_open_style")
+    val TAP_OPEN_TAPPED = StringId("tap_open_tapped")
     val TAP_RECORD_VIDEO = StringId("tap_record_video")
     val TAP_RECORD_VIDEO_HELP = StringId("tap_record_video_help")
     val TAP_RING_BELL = StringId("tap_ring_bell")
@@ -645,6 +705,42 @@ object StringIds {
     val VOICE_NEW_DESC = StringId("voice_new_desc")
     val VOICE_ROW = StringId("voice_row")
     val W_KG = StringId("w_kg")
+    val WEB_AWAY = StringId("web_away")
+    val WEB_AWAY_NOTE = StringId("web_away_note")
+    val WEB_BACK = StringId("web_back")
+    val WEB_CLOSE = StringId("web_close")
+    val WEB_CLOSE_SIDE = StringId("web_close_side")
+    val WEB_CLOSED = StringId("web_closed")
+    val WEB_CLOSED_NOTE = StringId("web_closed_note")
+    val WEB_DELETE_ASK = StringId("web_delete_ask")
+    val WEB_DELETE_MANY = StringId("web_delete_many")
+    val WEB_EMPTY = StringId("web_empty")
+    val WEB_FAILED = StringId("web_failed")
+    val WEB_GB = StringId("web_gb")
+    val WEB_GONE = StringId("web_gone")
+    val WEB_KEEP_MANY = StringId("web_keep_many")
+    val WEB_LEFT = StringId("web_left")
+    val WEB_MB = StringId("web_mb")
+    val WEB_NEWER = StringId("web_newer")
+    val WEB_OLD = StringId("web_old")
+    val WEB_OLD_NOTE = StringId("web_old_note")
+    val WEB_OLDER = StringId("web_older")
+    val WEB_PICK = StringId("web_pick")
+    val WEB_PICK_ALL = StringId("web_pick_all")
+    val WEB_PICKED = StringId("web_picked")
+    val WEB_RIGHT = StringId("web_right")
+    val WEB_SAVE = StringId("web_save")
+    val WEB_SIZE_LARGE = StringId("web_size_large")
+    val WEB_SIZE_MEDIUM = StringId("web_size_medium")
+    val WEB_SIZE_SMALL = StringId("web_size_small")
+    val WEB_STOP = StringId("web_stop")
+    val WEB_STOP_ASK = StringId("web_stop_ask")
+    val WEB_STOP_GONE = StringId("web_stop_gone")
+    val WEB_STORAGE = StringId("web_storage")
+    val WEB_STORAGE_OWN = StringId("web_storage_own")
+    val WEB_STORAGE_USED = StringId("web_storage_used")
+    val WEB_THEME = StringId("web_theme")
+    val WEB_VIDEO = StringId("web_video")
     val WELCOME_BODY = StringId("welcome_body")
     val WELCOME_LEAD = StringId("welcome_lead")
     val WELCOME_SETUP = StringId("welcome_setup")
@@ -987,6 +1083,43 @@ object StringIds {
         PAIR_TITLE,
         PAUSED_TIME,
         PER_FIELD,
+        PHONE_AGAIN,
+        PHONE_ASK,
+        PHONE_ASK_NOTE,
+        PHONE_BODY,
+        PHONE_CODE_1,
+        PHONE_CODE_2,
+        PHONE_CODE_AGAIN,
+        PHONE_DROPPED,
+        PHONE_DROPPED_NOTE,
+        PHONE_ENDED,
+        PHONE_ENDED_NOTE,
+        PHONE_FAILED,
+        PHONE_JOIN,
+        PHONE_JOIN_NOTE,
+        PHONE_KEEP,
+        PHONE_LINKED,
+        PHONE_LINKED_NOTE,
+        PHONE_LOCATION,
+        PHONE_LOCATION_BODY,
+        PHONE_LOOKING,
+        PHONE_MAKING,
+        PHONE_NO,
+        PHONE_NOTE,
+        PHONE_OK,
+        PHONE_OK_BODY,
+        PHONE_OPEN_NOTE,
+        PHONE_OPEN_OWN,
+        PHONE_OWN,
+        PHONE_OWN_FAILED,
+        PHONE_QUIET,
+        PHONE_QUIET_NOTE,
+        PHONE_SETTINGS,
+        PHONE_STOP,
+        PHONE_TITLE,
+        PHONE_TRY,
+        PHONE_UNPLUG,
+        PHONE_WIFI_OFF,
         PICK_VALUE_ALREADY_IN_FIELD,
         PICK_VALUE_ALREADY_MAIN,
         PICK_VALUE_ALREADY_SECOND,
@@ -1079,6 +1212,20 @@ object StringIds {
         SHADES,
         SHORTEN,
         SHORTEN_DESC,
+        SHOTS,
+        SHOTS_ALL,
+        SHOTS_ALL_SUB,
+        SHOTS_DELETE,
+        SHOTS_DELETE_ASK,
+        SHOTS_DELETE_MANY,
+        SHOTS_DELETE_MANY_NOTE,
+        SHOTS_DELETE_NOTE,
+        SHOTS_EMPTY,
+        SHOTS_NONE,
+        SHOTS_QR,
+        SHOTS_QR_SUB,
+        SHOTS_SHARE,
+        SHOTS_SUB,
         SHOW_ALL,
         SHOW_EACH_TIME,
         SHOW_IN_CONTROL_CENTER,
@@ -1127,6 +1274,9 @@ object StringIds {
         SWITCH_NEW_BODY,
         SWITCH_NEW_HEADING,
         SWITCH_NEW_NOTE,
+        TAP_ALL,
+        TAP_ALL_HELP,
+        TAP_ALL_LONG_PRESS,
         TAP_BEEP,
         TAP_BEEP_SHOT_HELP,
         TAP_BEEP_VIDEO_HELP,
@@ -1142,6 +1292,8 @@ object StringIds {
         TAP_CAMERA_ICON,
         TAP_CAMERA_ICON_HELP,
         TAP_CAPTURE_CONSENT,
+        TAP_DEFAULT,
+        TAP_DEFAULT_IS,
         TAP_NEEDS_OK,
         TAP_NEEDS_OK_HELP,
         TAP_NEW_BODY,
@@ -1153,6 +1305,7 @@ object StringIds {
         TAP_OPEN_BLEND,
         TAP_OPEN_FIELDS,
         TAP_OPEN_STYLE,
+        TAP_OPEN_TAPPED,
         TAP_RECORD_VIDEO,
         TAP_RECORD_VIDEO_HELP,
         TAP_RING_BELL,
@@ -1233,6 +1386,41 @@ object StringIds {
         VOICE_NEW,
         VOICE_NEW_DESC,
         VOICE_ROW,
+        WEB_AWAY,
+        WEB_AWAY_NOTE,
+        WEB_BACK,
+        WEB_CLOSE,
+        WEB_CLOSED,
+        WEB_CLOSED_NOTE,
+        WEB_CLOSE_SIDE,
+        WEB_DELETE_ASK,
+        WEB_DELETE_MANY,
+        WEB_EMPTY,
+        WEB_FAILED,
+        WEB_GB,
+        WEB_GONE,
+        WEB_KEEP_MANY,
+        WEB_LEFT,
+        WEB_MB,
+        WEB_NEWER,
+        WEB_OLD,
+        WEB_OLDER,
+        WEB_OLD_NOTE,
+        WEB_PICK,
+        WEB_PICKED,
+        WEB_PICK_ALL,
+        WEB_RIGHT,
+        WEB_SAVE,
+        WEB_SIZE_LARGE,
+        WEB_SIZE_MEDIUM,
+        WEB_SIZE_SMALL,
+        WEB_STOP,
+        WEB_STOP_ASK,
+        WEB_STOP_GONE,
+        WEB_STORAGE,
+        WEB_STORAGE_OWN,
+        WEB_STORAGE_USED,
+        WEB_THEME,
         W_KG,
         WELCOME_BODY,
         WELCOME_LEAD,
@@ -1288,6 +1476,9 @@ object StringIds {
         JOIN_PERIOD,
         LANG_HEADING_LABEL,
         PAGE_DOTS_LABEL,
+        PHONE_LINKED_LABEL,
+        PHONE_QR_LABEL,
+        PHONE_UNPLUG_LABEL,
         PICK_VALUE_SINGLE_LABEL,
         POSITION_CATEGORY,
         POSITION_COLOUR,
@@ -1336,6 +1527,7 @@ object StringIds {
         STYLE_ZONE_EXAMPLES_LABEL,
         TINT_EXAMPLE_LABEL,
         TINT_HEADING_LABEL,
+        WEB_VIDEO,
     )
 
     val EXTRA_EN: List<StringId> = emptyList()

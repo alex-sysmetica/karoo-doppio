@@ -31,6 +31,25 @@ as the text of its Licences screen.
   ships inside the app as `assets/licences/OFL.txt`.
 - Source: https://github.com/google/fonts
 
+## QR Code generator library
+
+- `karoo-doppio-ui/src/main/kotlin/com/alex/karoo/doppio/ui/kit/QrCode.kt` is written along the
+  lines of this library of Project Nayuki, in Kotlin and for the sizes Doppio needs.
+- Copyright © Project Nayuki. Licence: MIT. Source:
+  https://www.nayuki.io/page/qr-code-generator-library
+
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+> associated documentation files (the "Software"), to deal in the Software without restriction,
+> including without limitation the rights to use, copy, modify, merge, publish, distribute,
+> sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions: The above copyright notice and this
+> permission notice shall be included in all copies or substantial portions of the Software. The
+> Software is provided "as is", without warranty of any kind, express or implied, including but not
+> limited to the warranties of merchantability, fitness for a particular purpose and
+> noninfringement. In no event shall the authors or copyright holders be liable for any claim,
+> damages or other liability, whether in an action of contract, tort or otherwise, arising from, out
+> of or in connection with the Software or the use or other dealings in the Software.
+
 ## Icon shapes of the Karoo
 
 - 56 of the 89 value icons, those marked `IconOrigin.KAROO` in `IconPaths.kt`,

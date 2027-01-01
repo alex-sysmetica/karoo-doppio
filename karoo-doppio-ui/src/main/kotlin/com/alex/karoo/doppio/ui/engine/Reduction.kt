@@ -16,6 +16,7 @@ import com.alex.karoo.doppio.ui.ShellFrame
 import com.alex.karoo.doppio.ui.ShellState
 import com.alex.karoo.doppio.ui.Stop
 import com.alex.karoo.doppio.ui.StopId
+import com.alex.karoo.doppio.ui.TouchTarget
 import com.alex.karoo.doppio.ui.UiCtx
 import com.alex.karoo.doppio.ui.motion.PillBar
 import kotlin.math.max
@@ -66,7 +67,9 @@ internal class Reduction<C : UiCtx>(
             ShellEvent.TapPill -> press(Key.SELECT)
             is ShellEvent.Tap -> tap(event.stop)
             ShellEvent.TapBack -> tapBack()
-            is ShellEvent.TapTarget -> tapTarget(event.element)
+            is ShellEvent.TapTarget -> tapTarget(event.element) { it.touch }
+            is ShellEvent.Hold -> tapTarget(event.element) { it.holds }
+            is ShellEvent.Swipe -> swipe(event.next)
             is ShellEvent.StripDrag -> stripDrag(event.start, event.dx)
             is ShellEvent.PageDrag -> pageDrag(event.dy)
             ShellEvent.Refresh -> Unit
@@ -292,10 +295,21 @@ internal class Reduction<C : UiCtx>(
         if (!out) back(page)
     }
 
-    /** A tap on a touch-only target: hide the ring, keep the focus, run its press (rule 7). */
-    private fun tapTarget(element: ElementId) {
+    /** A finger went sideways: hide the ring, keep the focus, show the next or the one before. */
+    private fun swipe(next: Boolean) {
         val page = build()
-        val target = page.frame.touch.firstOrNull { it.element == element } ?: return
+        val swipe = page.frame.swipe ?: return
+        hideRing()
+        (if (next) swipe.next else swipe.previous)?.invoke(page.ctx)?.let(::apply)
+    }
+
+    /**
+     * A tap on a touch-only target, or a finger held on one: hide the ring, keep the focus, run its
+     * press (rule 7).
+     */
+    private fun tapTarget(element: ElementId, of: (ScreenFrame<C>) -> List<TouchTarget<C>>) {
+        val page = build()
+        val target = of(page.frame).firstOrNull { it.element == element } ?: return
         hideRing()
         target.press(page.ctx)?.let(::apply)
     }

@@ -71,10 +71,15 @@ object OnTapScreen : Screen<BuildCtx> {
         val stored = cup.of(ctx.ui).tap
         val current = stored.takeIf { it in TapIds.OFFERED } ?: TapIds.NONE
         val title = ctx.t[StringIds.ON_TAP]
+        // A pick that the bottom pills cover at the page's top opens in the middle (rule 24).
+        var covered = false
         return menuPage(ctx, ctx.texts.upper(title), top = Dims.TEXT_TOP, exit = ctx.root) {
             val items = TapIds.OFFERED.mapIndexed { k, tap ->
                 item(ctx, cup, tap, tap == current, k, title)
             }
+            val before = items.take(TapIds.OFFERED.indexOf(current))
+            covered = y + before.sumOf { it.element.rect.h + OPTION_GAP } +
+                items[before.size].element.rect.h > Dims.BOTTOM
             optionList(this, items, gap = OPTION_GAP)
             if (FieldTag.of(ctx, current) != null) needsOk(this, ctx)
             if (cup.hasTapIcon(ctx.ui)) Mark.of(current)?.let { icon(this, ctx, cup, it) }
@@ -86,7 +91,7 @@ object OnTapScreen : Screen<BuildCtx> {
             settingHelp(this, ctx, "help", StringIds.ON_TAP_HELP, gapAfter = HOLD_GAP)
             settingHelp(this, ctx, "helpHold", StringIds.ON_TAP_LONG_PRESS)
             start = StopId(idOf(current))
-        }.copy(onGrey = true)
+        }.copy(onGrey = true, centreStart = covered)
     }
 
     /**

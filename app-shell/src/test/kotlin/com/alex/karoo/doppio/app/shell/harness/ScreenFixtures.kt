@@ -24,7 +24,7 @@ object ScreenFixtures {
     /** The languages of the fixtures, English first. */
     val langs: List<Lang> = LanguageTableGen.rows.map { it.id }
 
-    /** The eleven files, as the folder must hold them. */
+    /** The files, as the folder must hold them: two of each language and the walks. */
     val files: List<String> =
         langs.flatMap { listOf(screenFile(it), textFile(it)) } + WALK_FILE
 

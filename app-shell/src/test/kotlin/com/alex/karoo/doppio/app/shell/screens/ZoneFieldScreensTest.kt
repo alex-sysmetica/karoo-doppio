@@ -64,7 +64,6 @@ import com.alex.karoo.doppio.ui.ViewState
 import com.alex.karoo.doppio.ui.kit.Dims
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue

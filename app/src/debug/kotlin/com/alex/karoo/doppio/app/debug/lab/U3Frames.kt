@@ -29,7 +29,6 @@ import com.alex.karoo.doppio.app.shell.FieldOptionCard
 import com.alex.karoo.doppio.app.shell.FieldPair
 import com.alex.karoo.doppio.app.shell.IconLead
 import com.alex.karoo.doppio.app.shell.IconLeads
-import com.alex.karoo.doppio.app.shell.ZoneLoop
 import com.alex.karoo.doppio.app.shell.ZoneRowSpec
 import com.alex.karoo.doppio.app.shell.ZoneRows
 import com.alex.karoo.doppio.ui.Element
@@ -67,8 +66,7 @@ object U3Frames {
     val all: Map<String, (LabEnv) -> ShellFrame<*>> = mapOf(
         "u3-field" to { _ -> frame("u3-field", fields()) },
         "u3-field-intro4" to { _ -> frame("u3-field-intro4", intro4()) },
-        "u3-pair" to { _ -> frame("u3-pair", listOf(pair(loop = false))) },
-        "u3-pair-loop" to { _ -> frame("u3-pair-loop", listOf(pair(loop = true))) },
+        "u3-pair" to { _ -> frame("u3-pair", listOf(pair())) },
         "u3-cards-corner" to { _ -> frame("u3-cards-corner", presetCards()) },
         "u3-cards-by-name" to { _ -> frame("u3-cards-by-name", optionCards()) },
         "u3-field-cards" to { _ -> frame("u3-field-cards", fieldCards()) },
@@ -147,21 +145,16 @@ object U3Frames {
         field("plain", 24.0, 560.0, shot(SPEED), 0.80),
     )
 
-    /** The zones step's pair: HR and POWER, still or climbing through their zones. */
-    private fun pair(loop: Boolean): FieldPair {
-        val hr = HR_LOOP.mapIndexed { i, main -> zoneShot(HR_ZONE, main, i + 1) }
-        val power = POWER_LOOP.mapIndexed { i, main -> zoneShot(POWER_ZONE, main, i + 1) }
-        return FieldPair(
-            ElementId("pair"),
-            RectPx(0.0, 154.0, 480.0, 120.0),
-            a = hr[HR_STILL],
-            b = power[POWER_STILL],
-            scale = 0.95,
-            pad = 12,
-            loop = if (loop) ZoneLoop(hr, power, LOOP_MS) else null,
-            spoken = Spoken("Two example fields: heart rate and power", null, SpokenRole.IMAGE),
-        )
-    }
+    /** A pair of fields with zones: HR and POWER. */
+    private fun pair() = FieldPair(
+        ElementId("pair"),
+        RectPx(0.0, 154.0, 480.0, 120.0),
+        a = zoneShot(HR_ZONE, 152, 3),
+        b = zoneShot(POWER_ZONE, 312, 5),
+        scale = 0.95,
+        pad = 12,
+        spoken = Spoken("Two example fields: heart rate and power", null, SpokenRole.IMAGE),
+    )
 
     /** Preset cards, two to a row, selected and not. */
     private fun presetCards(): List<Element> {
@@ -407,13 +400,6 @@ object U3Frames {
     private const val HR_ZONE = "heart-rate.hr-zone"
     private const val POWER_ZONE = "smoothed-3s-average-power.power-zone"
     private val CASES = setOf(SPEED, POWER, ASC_REM, WIND, HR_ZONE, POWER_ZONE)
-
-    /** The zone loop: a value per zone; the still frame HR 152 in zone 3, POWER 312 in zone 5. */
-    private val HR_LOOP = listOf(112, 131, 152, 168, 183)
-    private val POWER_LOOP = listOf(128, 176, 215, 252, 312, 352, 461)
-    private const val HR_STILL = 2
-    private const val POWER_STILL = 4
-    private const val LOOP_MS = 3500
 
     private const val ZONE_SIZE = 25
     private const val LEAD = 29.0

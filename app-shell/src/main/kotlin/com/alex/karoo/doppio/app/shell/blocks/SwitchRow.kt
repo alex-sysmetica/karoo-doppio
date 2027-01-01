@@ -18,8 +18,7 @@ import com.alex.karoo.doppio.ui.kit.Speak
 /**
  * A switch row across the screen, without an icon, for the kit's [rowList]: [title], the line
  * [help] under it, the toggle in the state [on]. ● runs [press] and the focus stays. The row is a
- * row's height, or as high as its title and its line need ([Heights.row]). With [unavailable] it
- * is greyed and no stop, and that word is its spoken state.
+ * row's height, or as high as its title and its line need ([Heights.row]).
  *
  * [rowList] gives the stop its pill. The toggle has no On / Off word, so give [rowList]
  * `toggleWords = false`: the texts run to 16 px before the toggle.
@@ -30,7 +29,6 @@ fun switchItem(
     title: String,
     help: String,
     on: Boolean,
-    unavailable: String? = null,
     press: (BuildCtx) -> Unit,
 ): PickerItem<BuildCtx> {
     val titleLines = Lines.split(title, TextStyle.TITLE, TEXT_W, ctx.measure)
@@ -54,8 +52,6 @@ fun switchItem(
             toggleWord = null,
             count = null,
             open = null,
-            enabled = unavailable == null,
-            spoken = unavailable?.let { Speak.switch(ctx, label, on, it) },
         ),
         Stop(
             id = StopId(id),

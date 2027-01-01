@@ -80,7 +80,7 @@ class ElementViewFactory {
     }
 
     companion object {
-        /** A registry with the views of the kit's 24 element types. */
+        /** A registry with the views of the kit's element types. */
         fun withKitViews(): ElementViewFactory = ElementViewFactory().apply {
             register(TitleBar::class.java) { c, _ -> TitleBarView(c) }
             register(Pill::class.java) { c, _ -> PillView(c) }

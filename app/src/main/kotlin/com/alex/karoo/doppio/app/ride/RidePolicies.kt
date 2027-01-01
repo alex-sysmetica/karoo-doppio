@@ -1,4 +1,3 @@
-// Owned by R2
 package com.alex.karoo.doppio.app.ride
 
 // The ride side's device unknowns as data. Each default is what is built until the device
@@ -68,7 +67,7 @@ data class Pacing(
 /**
  * What a frame does in a row that got lower than the frame. [SPLIT_FIT_END]: the header stays as
  * it is, and what is under it gets smaller. [DRAW_SHORT]: while navigating, every frame is drawn
- * for 0.87 × the height in the first place.
+ * for 0.87 × the height in the first place. That one is not built: nothing reads this policy yet.
  */
 enum class ShortRow { SPLIT_FIT_END, DRAW_SHORT }
 

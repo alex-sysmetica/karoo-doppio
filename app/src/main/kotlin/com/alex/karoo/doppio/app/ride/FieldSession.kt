@@ -995,7 +995,7 @@ class FieldSession(
         const val TELL_MS = 1_000L
 
         /** Cells of the table that no Karoo has shown yet (S2). */
-        val UNCHECKED = setOf("236x141", "474x125", "474x141", "474x167", "474x188")
+        val UNCHECKED = setOf("236x141", "474x141", "474x188")
 
         val NOT_YET = Reading.NoData(Why.NOT_YET)
         val NO_PROFILE_UNITS = UnitPrefs(UnitSystem.METRIC, UnitSystem.METRIC)

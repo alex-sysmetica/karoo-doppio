@@ -57,7 +57,7 @@ import timber.log.Timber
  * - `line`: a line of `screens-<lang>.jsonl` by its id, `<screen>[-<slot>[-<role>]]__<state>`:
  *   its route, view and records. It reaches the lines `states.json` cannot: Blends 2 to 4 and the
  *   second value in `filled`, the second value in `fields_en`.
- * - `lang`: `en`, `de`, `pl`, `uk` or `ja`.
+ * - `lang`: a language of the fixtures.
  * - The records are read through the store's own strict decoder (`StateJson.read`) and the
  *   language is pinned ([ScreenTargets.pin]); every record is written through
  *   `ConfigStore.edit`; `MainActivity` starts in a new task (`NEW_TASK | CLEAR_TASK`) with the
@@ -112,7 +112,7 @@ import timber.log.Timber
  * then one line per fixture line that is no plain pass:
  * `{line, result: fail|debugRow, diffs: [{id, kind, fixture, device}]}`, `kind` one of `rect`,
  * `text`, `missing`, `extra`, `timeout`, `open`, `key`, `error`, `debugRow` (`id` `null` for
- * the whole line). One log line per language, `screencheck lang=en lines=198 pass=… fail=…
+ * the whole line). One log line per language, `screencheck lang=en lines=… pass=… fail=…
  * debugRow=… notCompared=…`, then `DONE` (the summary) or `FAILED` (why). The emulator needs
  * its clock at 24 h (`settings put system time_12_24 24`) and the animator scale at 1, as the
  * recording pins.
@@ -126,7 +126,7 @@ import timber.log.Timber
  * adb exec-out run-as $APP cat files/lab/screencheck/walks-en.jsonl
  * ```
  *
- * Replays the key walks of `walks.jsonl` (`keys` true, 15 per language) in this process: each
+ * Replays the key walks of `walks.jsonl` (`keys` true) in this process: each
  * opens its start (the records of its state, its route) as `open` does, then sends its keys
  * one by one (▲ `KEYCODE_DPAD_UP`, ▼ `KEYCODE_DPAD_DOWN`, ● `KEYCODE_DPAD_CENTER`, ◀
  * `KEYCODE_BACK`, as `KeyMap` maps them), and compares the dump line, once stable, with the
@@ -136,7 +136,7 @@ import timber.log.Timber
  *
  * Output: `walks-<lang>.jsonl`, whose head is `{lang, walks, steps, pass, fail, skipped}`, then
  * one line per failing step: `{walk, step (from 1), event, fixture, device, skipped, note?}`.
- * One log line per language, `screenwalk lang=en walks=15 steps=… pass=… fail=… skipped=…`,
+ * One log line per language, `screenwalk lang=en walks=… steps=… pass=… fail=… skipped=…`,
  * then `DONE` or `FAILED`.
  *
  * `check` and `walk` delete `DONE`, `FAILED` and their own earlier output first, `shots/` only

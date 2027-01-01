@@ -7,6 +7,7 @@ import java.io.DataInputStream
 import java.io.EOFException
 import java.io.File
 import java.io.StringReader
+import java.util.Properties
 import javax.xml.parsers.DocumentBuilderFactory
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
@@ -244,9 +245,9 @@ abstract class ReleaseManifest : DefaultTask() {
     @get:Input
     abstract val manifestUrlSet: Property<Boolean>
 
-    /** True when the build was made with `-Pdoppio.homeFps`. */
+    /** The `doppio.` properties that are not as `gradle.properties` has them ([overridden]). */
     @get:Input
-    abstract val homeFpsSet: Property<Boolean>
+    abstract val overriddenProperties: ListProperty<String>
 
     /** True where the release key is ([hasReleaseKey]). */
     @get:Input
@@ -261,7 +262,7 @@ abstract class ReleaseManifest : DefaultTask() {
     @get:Input
     abstract val wantedCertificate: Property<String>
 
-    /** The root of the checkout, for [uncommittedFiles], [headCommit] and [hasTag]. */
+    /** The root of the checkout, for what git says of it ([uncommittedFiles], [hasTag]). */
     @get:Internal
     abstract val checkout: DirectoryProperty
 
@@ -306,10 +307,11 @@ abstract class ReleaseManifest : DefaultTask() {
                 wantedCertificate = wantedCertificate.get(),
                 versionName = versionName.get(),
                 tagged = hasTag(root, releaseTag(versionName.get())) == true,
-                uncommitted = uncommittedFiles(root),
+                uncommitted = uncommittedFiles(root)
+                    ?.plus(ignoredSources(root).orEmpty().map { "!! $it" }),
                 commitAtStart = commitAtStart.orNull,
                 commit = headCommit(root),
-                homeFpsSet = homeFpsSet.get(),
+                overridden = overriddenProperties.get(),
                 apkVerified = apkVerified.get(),
             ) +
             pictureProblems(pictures.get().asFile)
@@ -400,7 +402,7 @@ abstract class ReleaseManifest : DefaultTask() {
          * The reasons to refuse the APK of this build: no [releaseKey], a [certificate] that is not
          * the [wantedCertificate], a [versionName] that is [tagged] already, files that are in no
          * commit ([uncommittedFiles], `null` where git cannot say), a [commit] that is not the
-         * [commitAtStart], a trial's frame rate, or no `verifyApk` in the run.
+         * [commitAtStart], [overridden] properties, or no `verifyApk` in the run.
          */
         fun apkRefusals(
             releaseKey: Boolean,
@@ -411,7 +413,7 @@ abstract class ReleaseManifest : DefaultTask() {
             uncommitted: List<String>?,
             commitAtStart: String?,
             commit: String?,
-            homeFpsSet: Boolean,
+            overridden: List<String>,
             apkVerified: Boolean,
         ): List<String> = buildList {
             if (!releaseKey) {
@@ -452,16 +454,26 @@ abstract class ReleaseManifest : DefaultTask() {
                         "Run releaseManifest again.",
                 )
             }
-            if (homeFpsSet) {
+            if (overridden.isNotEmpty()) {
                 add(
-                    "-Pdoppio.homeFps is set: that is a trial of the Home ride's frame rate. " +
-                        "Run releaseManifest without it.",
+                    "Not as the gradle.properties of this commit has it: " +
+                        "${overridden.joinToString()}. Run releaseManifest without -P for it, " +
+                        "and look into the gradle.properties of your home folder.",
                 )
             }
             if (!apkVerified) {
                 add("$VERIFY_APK_TASK is left out (-x): a release needs it.")
             }
         }
+
+        /**
+         * The names of the `doppio.` properties that this build has [inUse] and that are not
+         * [inFile], the `gradle.properties` of the checkout, or not the same there: set on the
+         * command line, in the environment or in the home folder. The APK and the manifest would
+         * not be what the commit says.
+         */
+        fun overridden(inUse: Map<String, String>, inFile: Map<String, String>): List<String> =
+            inUse.filter { (name, value) -> inFile[name] != value }.keys.sorted()
 
         /** The tag of the release [versionName]. */
         fun releaseTag(versionName: String): String = "v$versionName"
@@ -562,6 +574,13 @@ private fun jsonString(text: String): String = buildString {
     append('"')
 }
 
+/** The entries of the `gradle.properties` of [root]. */
+private fun propertiesOf(root: Project): Map<String, String> {
+    val entries = Properties()
+    root.file("gradle.properties").inputStream().use(entries::load)
+    return entries.stringPropertyNames().associateWith(entries::getProperty)
+}
+
 fun registerReleaseManifest(project: Project) {
     val providers = project.providers
     val hostStringsFile = project.layout.projectDirectory.file(ReleaseManifest.HOST_STRINGS)
@@ -591,7 +610,11 @@ fun registerReleaseManifest(project: Project) {
         publishedCode.set(providers.gradleProperty("publishedCode"))
         releaseNotes.set(providers.gradleProperty("releaseNotes").orElse(""))
         manifestUrlSet.set(providers.gradleProperty("manifestUrl").map { true }.orElse(false))
-        homeFpsSet.set(providers.gradleProperty("doppio.homeFps").map { true }.orElse(false))
+        overriddenProperties.set(
+            providers.gradlePropertiesPrefixedBy("doppio.").map {
+                ReleaseManifest.overridden(it, propertiesOf(project.rootProject))
+            },
+        )
         releaseKey.set(hasReleaseKey(project))
         certificate.set(providers.provider { releaseCertificate(project) })
         wantedCertificate.set(prop("doppio.releaseCertificate"))

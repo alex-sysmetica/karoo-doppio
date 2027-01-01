@@ -243,7 +243,7 @@ class StreamHubTest {
         assertNull(link.lapAt.value)
     }
 
-    /** Pages that are the same again are told all the same: their views start again (KE-230). */
+    /** Pages that are the same again are told all the same: a drawer may have changed (KE-230). */
     @Test
     fun eachTellingOfThePagesIsANewOne() = runTest {
         val link = link()

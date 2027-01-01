@@ -49,7 +49,7 @@ interface KarooLink {
 
 /**
  * All pages of the ride profile, as the Karoo told them once. Two tellings are never equal: it
- * tells the pages again when the rider has changed something else in the profile, such as a drawer,
- * and starts the views of the pages again then too.
+ * tells the pages again when the rider has changed something else in the profile, such as a drawer.
+ * After a change in the ride only the views of the changed field start again.
  */
 class ToldPages(val all: List<PageSnapshot>)

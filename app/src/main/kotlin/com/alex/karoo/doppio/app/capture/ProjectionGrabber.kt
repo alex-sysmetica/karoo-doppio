@@ -48,7 +48,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * capture.
  *
  * The screen is read only while a capture runs: the projection starts with the first one and ends
- * with the last. [CaptureService] starts with the first too, but stays until the ride ends
+ * with the last. [CaptureService] starts with the rider's yes and stays until the ride ends
  * ([ServiceStay]): Android lets nobody start it from a tap on the ride page, where Doppio itself is
  * in the background, so a capture may start at once only while it is up.
  *
@@ -99,6 +99,18 @@ class ProjectionGrabber(private val context: Context, private val log: RideLog) 
 
     private val lock = Mutex()
     private var live: Live? = null
+
+    override val asksEachTime: Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+
+    override suspend fun prepare() {
+        stay.began()
+        try {
+            lock.withLock { startService() }
+        } finally {
+            stay.ended()
+        }
+    }
 
     override suspend fun picture(settleMs: Long): Grab = capture(settleMs) { live ->
         val screen = screen()
@@ -193,16 +205,19 @@ class ProjectionGrabber(private val context: Context, private val log: RideLog) 
         }
     }
 
-    private suspend fun open(): Live? {
-        val data = consent ?: return null
+    /** Whether [CaptureService] is up, started now if it was not. */
+    private suspend fun startService(): Boolean {
         if (!serviceUp) {
             serviceUp = CaptureService.start(context)
             tellDirect()
         }
-        if (!serviceUp) {
-            log.w("capture.refused: no service")
-            return null
-        }
+        if (!serviceUp) log.w("capture.refused: no service")
+        return serviceUp
+    }
+
+    private suspend fun open(): Live? {
+        val data = consent ?: return null
+        if (!startService()) return null
         return try {
             val manager = context.getSystemService(MediaProjectionManager::class.java)
             val projection = checkNotNull(manager.getMediaProjection(Activity.RESULT_OK, data))
@@ -231,8 +246,7 @@ class ProjectionGrabber(private val context: Context, private val log: RideLog) 
         if (!left.lost.isCompleted) left.projection.stop()
         if (live !== left) return
         live = null
-        val once = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
-        if (once) forget()
+        if (asksEachTime) forget()
     }
 
     private fun forget() {

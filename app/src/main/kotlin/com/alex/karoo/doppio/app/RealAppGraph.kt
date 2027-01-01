@@ -77,7 +77,8 @@ import timber.log.Timber
  *
  * It builds the settings' store and the two logs first, then the fonts, and writes the fonts'
  * report to the log once.
- * Everything else follows. The stores read their files at their first read, not here.
+ * Everything else follows. The settings' store reads its file at its first read, not here. That
+ * of the runtime is read here: the captures start with the rider's last answer (KE-216).
  */
 class RealAppGraph(app: Application, port: KarooPort?) : AppGraph {
     constructor(app: Application) : this(app, null)

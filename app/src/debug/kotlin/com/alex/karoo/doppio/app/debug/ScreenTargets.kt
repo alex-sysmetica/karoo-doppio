@@ -88,7 +88,7 @@ internal object ScreenTargets {
      * recording passes the run language as the Karoo's own language and leaves both unset
      * (`RecordCtx`); the emulator's own language is
      * not the run's, so without the pin a Karoo in English would turn Field names in English on
-     * for `de`, `pl`, `uk` and `ja`. With both stored, the screens read the same languages as the
+     * for every other language. With both stored, the screens read the same languages as the
      * recording, whatever the device's language and time zone. The state `english` keeps its
      * stored `en`.
      */

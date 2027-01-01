@@ -318,7 +318,27 @@ class OnTapScreenTest {
         assertEquals("the same switch", false, beep()?.on)
         val texts = frame().elements.filterIsInstance<Text>().map { it.lines.joinToString(" ") }
         assertTrue(texts.any { "Movies/Doppio" in it })
-        assertTrue(texts.any { it.startsWith("The first tap of a ride asks for your OK") })
+    }
+
+    /**
+     * What the first tap of a ride does stands over Beep, for both captures and nothing else. Beep
+     * is the page's last stop: with the texts under it ▼ would scroll it off the screen.
+     */
+    @Test
+    fun aCaptureSaysWhatTheFirstTapOfARideDoes() {
+        val ids = listOf("l-firstTap", "firstTapAsks", "firstTapThen", "firstTapBefore")
+        for (tap in TapIds.OFFERED) {
+            val editor = FakeEditor(line.ui)
+            editor.field(Slot(1)) { it.copy(tap = tap) }
+            val frame = OnTapScreen.build(ctx(editor))
+            val shown = frame.elements.map { it.id.id }.filter { it in ids || it == "captureBeep" }
+            val wanted = if (tap in TapIds.CAPTURES) ids + "captureBeep" else emptyList()
+            assertEquals(tap.value, wanted, shown)
+            if (tap !in TapIds.CAPTURES) continue
+            val asks = frame.elements.single { it.id.id == "firstTapAsks" } as Text
+            assertTrue("names Android's button", "“Start now”" in asks.lines.joinToString(" "))
+            assertEquals("the last stop", "captureBeep", frame.stops.last().id.id)
+        }
     }
 
     /** Back to None, or to the default: a field that opened a page takes no tap again. */

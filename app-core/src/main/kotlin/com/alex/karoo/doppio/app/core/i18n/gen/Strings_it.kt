@@ -687,10 +687,14 @@ object StringsIt : Strings {
             "tap_camera_colour" to "Colore fotocamera",
             "tap_camera_icon" to "Mostra fotocamera",
             "tap_camera_icon_help" to "Una fotocamera nel campo indica dove toccare.",
-            "tap_capture_consent" to "Al primo tocco di ogni uscita il Karoo ti chiede l’OK per " +
-                "catturare lo schermo.",
             "tap_default" to "Azione predefinita",
             "tap_default_is" to "Predefinita: {0}",
+            "tap_first" to "Il primo tocco di ogni uscita",
+            "tap_first_asks" to "Android chiede se avviare la registrazione o la trasmissione " +
+                "dello schermo, anche per uno screenshot. Scegli “Avvia adesso”.",
+            "tap_first_before" to "Un tocco prima di partire e ti togli il pensiero.",
+            "tap_first_then" to "Il primo tocco serve solo per l’OK. Dal secondo in poi catturi " +
+                "subito lo schermo. Doppio lo fa solo quando tocchi, e senza audio.",
             "tap_needs_ok" to "Serve il tuo OK",
             "tap_needs_ok_help" to "Android l’ha chiesto, ma la risposta è stata Annulla. Tocca " +
                 "qui per dare l’OK.",

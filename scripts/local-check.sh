@@ -4,9 +4,8 @@
 #   scripts/local-check.sh [--base <branch>] [--only <steps>]
 #
 #   1. Unit tests: every module's JVM tests (jvmTests), the probe build's
-#      (:app:testProbeUnitTest; a build without that task is noted in the summary) and
-#      build-logic's own (./gradlew -p build-logic test). The guard tests always run again
-#      (--rerun): they read files that are not inputs of their test task.
+#      (:app:testProbeUnitTest) and build-logic's own (./gradlew -p build-logic test). The guard
+#      tests always run again (--rerun): they read files that are not inputs of their test task.
 #   2. lint, checkModuleGraph, assembleDebug, assembleRelease and verifyApk.
 #   3. The hooks' checks over every commit of the branch since <base> (default: main): the
 #      commit-msg hook on each message, and the pre-commit hook on each commit's two e-mails,
@@ -176,17 +175,10 @@ unit_tests() {
     heading "$1"
     touch "$scratch/started"
     status=passed
-    note=""
-    probe=:app:testProbeUnitTest
-    if ! ./gradlew --console=plain -q help --task "$probe" >/dev/null 2>&1; then
-        note="the build has no task $probe, so the probe build's tests did not run"
-        echo "Note: $note."
-        probe=""
-    fi
     # The guards (GeneratedFilesTest and both ArchitectureTests) read files that are not inputs
     # of their test task: other modules' gen folders and sources, the kit files. Gradle would
     # call the task up to date after a hand edit there, so these two tasks run every time.
-    gradle --continue jvmTests ${probe:+"$probe"} \
+    gradle --continue jvmTests :app:testProbeUnitTest \
         :app-core:test --rerun :app:testDebugUnitTest --rerun || status=FAILED
     ./gradlew --console=plain -p build-logic test 2>&1 | grep -v -E '^> Task |^$'
     [ "${PIPESTATUS[0]}" -eq 0 ] || status=FAILED
@@ -200,7 +192,7 @@ unit_tests() {
     counts "build-logic test" "build-logic/build/test-results/test" >>"$scratch/counts"
     cat "$scratch/counts"
     skipped_tests=$(total skipped)
-    note="$(total run) run, $skipped_tests skipped${note:+; $note}"
+    note="$(total run) run, $skipped_tests skipped"
     if [ "$status" = "FAILED" ]; then
         echo "Messages of the failed tests:"
         for task in $tasks; do

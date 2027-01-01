@@ -16,8 +16,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Does nothing itself: Android gives the picture of the screen only to an app that has a foreground
- * service of this type, with its notification. It starts with the first capture of a ride and
- * [ProjectionGrabber] ends it with the ride (KE-216). Main thread only.
+ * service of this type, with its notification. It starts with the rider's yes, or the first
+ * capture after it, and ends with the ride ([ServiceStay], KE-216). Main thread only.
  */
 class CaptureService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null

@@ -8,7 +8,6 @@ import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
-import com.alex.karoo.doppio.app.core.field.place
 import com.alex.karoo.doppio.app.core.format.Formatter
 import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds

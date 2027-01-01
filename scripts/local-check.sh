@@ -4,12 +4,11 @@
 #   scripts/local-check.sh [--base <branch>] [--only <steps>]
 #
 #   1. Unit tests: every module's JVM tests (jvmTests), the probe build's
-#      (:app:testProbeUnitTest; a build without that task is noted in the summary) and
-#      build-logic's own (./gradlew -p build-logic test). The guard tests always run again
-#      (--rerun): they read files that are not inputs of their test task.
+#      (:app:testProbeUnitTest) and build-logic's own (./gradlew -p build-logic test). The guard
+#      tests always run again (--rerun): they read files that are not inputs of their test task.
 #   2. lint, checkModuleGraph, assembleDebug, assembleRelease and verifyApk.
 #   3. The hooks' checks over every commit of the branch since <base> (default: main): the
-#      commit-msg hook on each message, and the pre-commit hook on each commit's author e-mail,
+#      commit-msg hook on each message, and the pre-commit hook on each commit's two e-mails,
 #      files and added lines. A commit made without the hooks, or with --no-verify, is caught
 #      here. The hooks' own scripts run, so their patterns have one home: .githooks/.
 #   4. parityCheck, when both fixture folders are present: the code still makes the fixtures
@@ -176,17 +175,10 @@ unit_tests() {
     heading "$1"
     touch "$scratch/started"
     status=passed
-    note=""
-    probe=:app:testProbeUnitTest
-    if ! ./gradlew --console=plain -q help --task "$probe" >/dev/null 2>&1; then
-        note="the build has no task $probe, so the probe build's tests did not run"
-        echo "Note: $note."
-        probe=""
-    fi
     # The guards (GeneratedFilesTest and both ArchitectureTests) read files that are not inputs
     # of their test task: other modules' gen folders and sources, the kit files. Gradle would
     # call the task up to date after a hand edit there, so these two tasks run every time.
-    gradle --continue jvmTests ${probe:+"$probe"} \
+    gradle --continue jvmTests :app:testProbeUnitTest \
         :app-core:test --rerun :app:testDebugUnitTest --rerun || status=FAILED
     ./gradlew --console=plain -p build-logic test 2>&1 | grep -v -E '^> Task |^$'
     [ "${PIPESTATUS[0]}" -eq 0 ] || status=FAILED
@@ -200,7 +192,7 @@ unit_tests() {
     counts "build-logic test" "build-logic/build/test-results/test" >>"$scratch/counts"
     cat "$scratch/counts"
     skipped_tests=$(total skipped)
-    note="$(total run) run, $skipped_tests skipped${note:+; $note}"
+    note="$(total run) run, $skipped_tests skipped"
     if [ "$status" = "FAILED" ]; then
         echo "Messages of the failed tests:"
         for task in $tasks; do
@@ -227,14 +219,15 @@ lint_and_apks() {
 check_commit() {
     problems=""
 
-    # The message, through the commit-msg hook as it is.
+    # The message, through the commit-msg hook as it is. It is as git keeps it, so all of its
+    # lines are read, as for a commit without an editor.
     git log -1 --format=%B "$1" >"$scratch/message"
-    if ! out=$(sh .githooks/commit-msg "$scratch/message" 2>&1); then
+    if ! out=$(GIT_EDITOR=: sh .githooks/commit-msg "$scratch/message" 2>&1); then
         problems="$problems$out
 "
     fi
 
-    # The author, the files and the added lines, through the pre-commit hook as it is: in a
+    # The two e-mails, the files and the added lines, through the pre-commit hook as it is: in a
     # scratch worktree whose HEAD is the parent and whose index is this commit's tree, so "the
     # staged changes" are exactly this commit's changes.
     if parent=$(git rev-parse -q --verify "$1^1"); then
@@ -242,7 +235,10 @@ check_commit() {
             git -C "$tree" read-tree "$1"; then
             name=$(git log -1 --format=%an "$1")
             email=$(git log -1 --format=%ae "$1")
+            by_name=$(git log -1 --format=%cn "$1")
+            by_email=$(git log -1 --format=%ce "$1")
             if ! out=$(cd "$tree" && GIT_AUTHOR_NAME=$name GIT_AUTHOR_EMAIL=$email \
+                GIT_COMMITTER_NAME=$by_name GIT_COMMITTER_EMAIL=$by_email \
                 sh "$root/.githooks/pre-commit" 2>&1); then
                 problems="$problems$out
 "

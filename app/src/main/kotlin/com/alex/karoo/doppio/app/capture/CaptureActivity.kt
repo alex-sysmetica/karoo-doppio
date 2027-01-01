@@ -9,13 +9,14 @@ import com.alex.karoo.doppio.app.DoppioApp
 
 /**
  * A tap that captures the screen opens it while Doppio may not capture at once
- * ([CaptureState.direct], KE-216): it draws nothing, opens Android's dialog that asks the rider,
- * hands the answer to [ProjectionGrabber] and starts the capture that the tap asked for. A no is
- * kept: the fields and the app warn until the rider allows it, and the next tap asks again. The app
- * opens it from its warning, with no capture to start.
+ * ([CaptureState.direct], KE-216). It draws nothing. Without the rider's yes it opens Android's
+ * dialog and hands the answer to [ProjectionGrabber]: that tap only asks, and the next one captures
+ * ([ScreenCapture.allowed], KE-232). A no is kept: the fields and the app warn until the rider
+ * allows it, and the next tap asks again. The app opens it from its warning, with no capture in
+ * mind. With a yes from before it starts the capture that the tap asked for.
  *
- * The capture starts while this page is still open, as Android lets only a visible app start the
- * service it needs, and reads the screen once the page is gone.
+ * Either starts while this page is still open, as Android lets only a visible app start the service
+ * they need. A capture reads the screen once the page is gone.
  */
 class CaptureActivity : Activity() {
     private val graph get() = (application as DoppioApp).graph
@@ -47,7 +48,8 @@ class CaptureActivity : Activity() {
         if (resultCode == RESULT_OK && data != null) {
             graph.runtime.setCaptureDeclined(false)
             graph.grabber.allow(data)
-            capture()
+            graph.capture.allowed(CaptureIntents.requestOf(intent), SETTLE_MS)
+            finish()
         } else {
             // Two quick taps open two dialogs: a no in one does not undo the yes in the other.
             graph.runtime.setCaptureDeclined(!graph.grabber.allowed)

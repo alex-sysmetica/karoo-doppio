@@ -11,9 +11,9 @@ import com.alex.karoo.doppio.app.ui.FieldPreviews
 
 /**
  * Steps a view through the frames of a [RideLoop] (KE-206): [onFrame] runs at each one. It runs
- * while the view can be seen, as the loop of a [FieldPairView] does (KE-163), and never with the
- * system's animations off. Each time the view comes into sight the ride starts from its first
- * frame. Another loop, for a new size or a new style, goes on where the last one is.
+ * while the view can be seen (KE-163), and never with the system's animations off. Each time the
+ * view comes into sight the ride starts from its first frame. Another loop, for a new size or a
+ * new style, goes on where the last one is.
  *
  * The frames after the one shown are planned ahead, [AHEAD] of them and never the whole ride at
  * once: the other examples of the page wait in the same queue.

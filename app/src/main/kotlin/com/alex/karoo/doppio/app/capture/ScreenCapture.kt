@@ -51,6 +51,12 @@ interface ScreenGrabber {
     /** [CaptureState.direct]. */
     val direct: StateFlow<Boolean>
 
+    /** The rider's yes is good for one capture only, as Android has it from 14 on. */
+    val asksEachTime: Boolean
+
+    /** Gets ready while Doppio can be seen, and captures nothing: the next tap does so at once. */
+    suspend fun prepare()
+
     /** [settleMs]: how long to wait until the page that asked the rider is off the screen. */
     suspend fun picture(settleMs: Long): Grab
 
@@ -97,6 +103,19 @@ class ScreenCapture(
     private var stop: CompletableDeferred<Unit>? = null
     private var shooting = false
     private val ticks = HashMap<CaptureKind, Job>()
+
+    /**
+     * The rider has just said yes to Android's question, which a tap for [request] opened, or the
+     * app did without one. That tap only asked: nothing is captured, and the next one captures
+     * (KE-232). Where each capture needs a yes of its own, this one is for the capture asked for.
+     */
+    fun allowed(request: CaptureRequest?, settleMs: Long) {
+        when {
+            request == null -> Unit
+            grabber.asksEachTime -> tap(request, settleMs)
+            else -> scope.launch { grabber.prepare() }
+        }
+    }
 
     /** [settleMs]: as [ScreenGrabber.picture]'s. */
     fun tap(request: CaptureRequest, settleMs: Long = 0) {

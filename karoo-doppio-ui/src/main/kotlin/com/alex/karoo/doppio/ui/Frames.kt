@@ -176,7 +176,7 @@ data class Spoken(
 enum class SpokenRole { BUTTON, SWITCH, OPTION, HEADING, IMAGE, TEXT }
 
 /**
- * The twelve things ● can do on a focused stop, each with its mark. ✓ only confirms a choice;
+ * The things ● can do on a focused stop, each with its mark. ✓ only confirms a choice;
  * a chip filters, a switch draws itself as it will be, Change goes inside a row of options.
  */
 enum class PillWord(val mark: MarkId) {

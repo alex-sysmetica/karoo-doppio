@@ -22,8 +22,8 @@ import java.util.concurrent.TimeUnit
  * internet, only the link, which the rider gives it as a QR code.
  *
  * The link is `http://<Karoo>:<port>/<token>/<site>/<path>`. [sites]: each site by its name in the
- * link. The token is what lets a phone in: 72 random bits, new with each process. Without it there
- * is nothing but the page [lost]. The connection itself is not encrypted, as a Karoo can have no
+ * link. The token is what lets a phone in: 72 random bits, new with each server and after [renew].
+ * Without it there is nothing but the page [lost]. The connection itself is not encrypted, as a Karoo can have no
  * certificate a browser trusts. So the server runs only while the rider wants it, on the Wi-Fi's
  * address alone. It takes `GET` and `HEAD`, and `POST` for a site that says so; what a phone sends
  * with one is not read yet.
@@ -40,10 +40,18 @@ class PhoneServer(
     private val sites: Map<String, PhoneSite>,
     private val log: (String) -> Unit,
     private val lost: () -> PhoneAnswer? = { null },
-    private val token: String = newToken(),
+    token: String = newToken(),
     private val stuckMs: Long = 30_000,
 ) {
     private var running: Running? = null
+
+    @Volatile
+    private var token = token
+
+    /** From the next [start] on the links given out before lead nowhere. */
+    fun renew() {
+        token = newToken()
+    }
 
     /** It listens. Android ends that by itself when the address goes away. */
     val alive: Boolean get() = running?.alive == true
@@ -336,7 +344,7 @@ internal class Reply(private val out: OutputStream, private val head: Head) {
         if (page == null) return plain("404 Not Found")
         val lines = listOf("Content-Type: ${page.type}", "Content-Length: ${page.length}")
         head("404 Not Found", lines)
-        if (head.method == "GET") page.open().use { copy(it, 0, page.length) }
+        if (head.method != "HEAD") page.open().use { copy(it, 0, page.length) }
     }
 
     fun refused() = plain("405 Method Not Allowed", listOf("Allow: GET, HEAD"))

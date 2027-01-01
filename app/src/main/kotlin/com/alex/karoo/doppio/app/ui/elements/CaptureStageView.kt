@@ -80,6 +80,8 @@ class CaptureStageView(
             }
             stop()
             offset = 0f
+            // The film stays where a swipe left it until it is told.
+            shift()
             if (!brought && e.animated && from != 0f) move(from, 0f) {}
             brought = false
         }

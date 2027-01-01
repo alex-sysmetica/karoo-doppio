@@ -20,6 +20,7 @@ import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ScreenParity
 import com.alex.karoo.doppio.app.shell.harness.ctx
 import com.alex.karoo.doppio.ui.Element
+import com.alex.karoo.doppio.ui.Link
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Pill
 import com.alex.karoo.doppio.ui.PillTone
@@ -257,6 +258,54 @@ class ShotsPagesTest {
         assertEquals(listOf("code1"), stops(up(PhoneStep.SCAN, WIFI)))
         assertNull("one code needs no number", number(up(PhoneStep.SCAN)))
         assertEquals(listOf("own"), stops(up(PhoneStep.SCAN)))
+    }
+
+    /** After a delete the focus is on the next card, not back at the top of a long list. */
+    @Test
+    fun theFocusStaysInTheListAfterADelete() {
+        val all = shots.map { it.id }
+        fun then(view: ViewState?, left: List<CaptureItem>): String? {
+            val frame = page(Route(ScreenId.SHOTS), left, checkNotNull(view)).second
+            return frame.start?.id
+        }
+        for ((i, id) in all.withIndex()) {
+            val (ctx, frame) = page(Route(ScreenId.SHOTS), shots, ViewState())
+            assertEquals("as it opens", "rQr", frame.start?.id ?: frame.stops.first().id.id)
+            val view = frame.stops.single { it.id.id == id }.press(ctx)?.view
+            val next = all.getOrNull(i + 1) ?: all[i - 1]
+            assertEquals(next, then(view, shots.filter { it.id != id }))
+        }
+        val (ctx, marked) = page(Route(ScreenId.SHOTS), shots, ViewState(picked = all.take(2).toSet()))
+        val view = marked.stops.single { it.isNext }.press(ctx)?.view
+        assertEquals(all[2], then(view, shots.drop(2)))
+    }
+
+    /** From the one code to the Karoo's own two: head and code stay where they are. */
+    @Test
+    fun theCodeKeepsItsPlaceOnTheKaroosOwnWifi() {
+        val one = phonePage(up(PhoneStep.SCAN))
+        val head = one.elements.single { it.id.id == "body" } as Text
+        assertTrue("in the rider's colour", head.accent)
+        for (step in listOf(PhoneStep.JOIN, PhoneStep.SCAN)) {
+            val own = phonePage(up(step, WIFI))
+            val numbered = own.elements.single { it.id.id == "head" } as Text
+            assertEquals(numbered.style, head.style)
+            assertEquals(numbered.rect.y, head.rect.y, 0.0)
+            val codes = listOf(one, own).map { it.elements.filterIsInstance<Qr>().single().rect.y }
+            assertEquals(codes[0], codes[1], 0.0)
+        }
+    }
+
+    /** Where Android has to be asked, the way on is the one button in the rider's colour. */
+    @Test
+    fun theWayOnIsInTheRidersColour() {
+        fun accents(phone: PhoneState) =
+            phonePage(phone).elements.filterIsInstance<Link>().filter { it.accent }.map { it.id.id }
+        assertEquals(listOf("ok"), accents(PhoneState.NeedsOk()))
+        assertEquals(listOf("ok"), accents(PhoneState.NeedsOk(PhoneRefusal.FOR_GOOD)))
+        assertEquals(listOf("location"), accents(PhoneState.LocationOff))
+        assertEquals(emptyList<String>(), accents(up(PhoneStep.SCAN)))
+        assertEquals(emptyList<String>(), accents(PhoneState.Failed))
     }
 
     /** ◀ asks before it cuts a phone off, and goes back from the question. */

@@ -16,7 +16,8 @@ import java.io.IOException
 /**
  * Plays a video of the page Screenshots in its place on the page, again and again, until it is told
  * another one or none. It is seen only once the first frame is there, so the picture under it never
- * gives way to a black one. A video that cannot be played leaves that picture. [uri]: where it is.
+ * gives way to a black one. A video that cannot be played leaves that picture. While the window is
+ * out of sight nothing plays; it begins anew after that. [uri]: where it is.
  */
 @SuppressLint("ViewConstructor")
 internal class FilmView(
@@ -45,6 +46,12 @@ internal class FilmView(
         alpha = 0f
         isVisible = id != null
         if (id != null && isAvailable) surfaceTexture?.let(::begin)
+    }
+
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        if (visibility != VISIBLE) end()
+        else if (player == null && isAvailable) surfaceTexture?.let(::begin)
     }
 
     private fun begin(on: SurfaceTexture) {

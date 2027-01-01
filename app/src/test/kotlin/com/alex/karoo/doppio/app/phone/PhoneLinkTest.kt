@@ -23,6 +23,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -157,6 +158,7 @@ class PhoneLinkTest {
         link.again()
         runCurrent()
         assertEquals(PhoneStep.SCAN, link.up.step)
+        assertThrows("the phone has stopped that one", IOException::class.java) { ask(file) }
         link.close()
         runCurrent()
     }
@@ -316,11 +318,29 @@ class PhoneLinkTest {
         runCurrent()
         ask(link.up.base + "shots/file")
         assertEquals(PhoneStep.LINKED, link.up.step)
+        val old = link.up.base
         link.close()
         link.open()
         runCurrent()
-        ask(link.up.base + "here")
+        assertNotEquals("who had the link has to scan the new one", old, link.up.base)
+        assertThrows(IOException::class.java) { ask(old + "shots") }
         assertEquals("a new visit begins with the code", PhoneStep.SCAN, link.up.step)
+        link.close()
+        runCurrent()
+    }
+
+    @Test
+    fun `an ended link stays shut when the next visit is cut short`() = runTest {
+        val link = link()
+        link.open()
+        runCurrent()
+        val old = link.up.base
+        link.close()
+        link.open()
+        link.pause()
+        link.open()
+        runCurrent()
+        assertNotEquals(old, link.up.base)
         link.close()
         runCurrent()
     }

@@ -682,7 +682,7 @@ data class Qr(
 /**
  * A text link that is a stop, drawn as [look]. [mark]: for [LinkLook.BUTTON], the mark before
  * the word, `null` for a word alone. [outline]: for [LinkLook.BUTTON], the pill's outline at all
- * times.
+ * times. [accent]: that pill filled in the rider's colour, for the one way on of a page.
  */
 data class Link(
     override val id: ElementId,
@@ -693,6 +693,7 @@ data class Link(
     val look: LinkLook = LinkLook.PLAIN,
     val mark: MarkId? = null,
     val outline: Boolean = true,
+    val accent: Boolean = false,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)
 }

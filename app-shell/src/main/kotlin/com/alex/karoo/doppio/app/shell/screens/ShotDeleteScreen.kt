@@ -100,7 +100,9 @@ object ShotDeleteScreen : Screen<BuildCtx> {
     }
 
     private const val SHOWN = 3
-    private const val CARD_W = 236.0
+
+    /** So the buttons end above where the page of the one capture has its own Delete. */
+    private const val CARD_W = 228.0
     private const val SMALL_W = 134.0
     private const val GAP = 14
 }

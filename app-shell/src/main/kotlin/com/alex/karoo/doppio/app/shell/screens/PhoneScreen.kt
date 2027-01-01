@@ -38,11 +38,12 @@ import com.alex.karoo.doppio.ui.kit.Speak
  * The screen `phone`, On your phone (KE-238): the QR code of `Route.link`, whatever it is for, on
  * the server that runs on the Karoo while this page is open.
  *
- * On a Wi-Fi it is one code, with a button under it that goes over to the Karoo's own Wi-Fi, for a
- * phone that is on another one. On the Karoo's own there are two, numbered in the rider's colour:
- * the first joins the Wi-Fi, and once a phone has, the second opens the link. A button turns to the
- * other one, so a second phone can join too. Where a code cannot come yet, the page says what is
- * missing, and the code comes as soon as it is there ([PhoneState]).
+ * On a Wi-Fi it is one code under a head in the rider's colour, with a button under it that goes
+ * over to the Karoo's own Wi-Fi, for a phone that is on another one. On the Karoo's own there are
+ * two, numbered in the rider's colour: the first joins the Wi-Fi, and once a phone has, the second
+ * opens the link. A button turns to the other one, so a second phone can join too. Where a code
+ * cannot come yet, the page says what is missing, and the code comes as soon as it is there
+ * ([PhoneState]).
  *
  * Once a phone has the page, the code makes way for a picture of the two at work. Leaving would now
  * cut the phone off, so ◀ is a plug in the rider's colour, and asks first ([PhoneStep.ASK]). When
@@ -82,11 +83,13 @@ object PhoneScreen : Screen<BuildCtx> {
                     val asks = phone.no != PhoneRefusal.FOR_GOOD
                     val word = if (asks) StringIds.PHONE_OK else StringIds.PHONE_SETTINGS
                     add(plain(ctx, body), 2 * GAP)
-                    button(ctx, "ok", word) { it.allow() }
+                    button(ctx, "ok", word, accent = true) { it.allow() }
                 }
                 PhoneState.LocationOff -> {
                     add(plain(ctx, StringIds.PHONE_LOCATION_BODY), 2 * GAP)
-                    button(ctx, "location", StringIds.PHONE_LOCATION) { it.openLocation() }
+                    button(ctx, "location", StringIds.PHONE_LOCATION, accent = true) {
+                        it.openLocation()
+                    }
                 }
                 PhoneState.WifiOff -> add(plain(ctx, StringIds.PHONE_WIFI_OFF))
                 PhoneState.Failed -> {
@@ -117,7 +120,9 @@ object PhoneScreen : Screen<BuildCtx> {
             val link = phone.base + (ctx.route.link ?: PhoneLinks.SHOTS)
             if (phone.join == null) {
                 val id = if (phone.ownFailed) StringIds.PHONE_OWN_FAILED else StringIds.PHONE_NOTE
-                add(text(ctx, "body", StringIds.PHONE_BODY, TextStyle.LEAD))
+                // Where the two numbered codes have theirs: the code stays when the rider goes over.
+                y = STEPS_Y + STEPS_H + STEPS_GAP
+                add(text(ctx, "body", StringIds.PHONE_BODY, TextStyle.H2).copy(accent = true))
                 code(ctx, link, text(ctx, "note", id, TextStyle.SMALL))
                 button(ctx, "own", StringIds.PHONE_OWN) { it.ownWifi() }
             } else {
@@ -222,11 +227,12 @@ object PhoneScreen : Screen<BuildCtx> {
         id: String,
         word: StringId,
         mark: MarkId? = null,
+        accent: Boolean = false,
         press: (PhoneAsks) -> Unit,
     ) = buttonLinks(
         this,
         listOf(
-            PageButton(id, ctx.t[word], PillWord.SELECT, mark) { c ->
+            PageButton(id, ctx.t[word], PillWord.SELECT, mark, accent = accent) { c ->
                 c.phoneAsks?.let(press)
                 null
             },

@@ -48,6 +48,8 @@ import com.alex.karoo.doppio.ui.kit.Speak
  * The title then counts, a card marks or unmarks itself, the row marks all or none, and the pill
  * beside ● is a bin that asks about the marked ones ([ShotDeleteScreen]). ◀ ends it. No row or
  * card changes its height, so the page stays where the finger is.
+ *
+ * `ViewState.example` is the card that takes the focus when the one that had it is deleted.
  */
 object ShotsScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
@@ -59,7 +61,8 @@ object ShotsScreen : Screen<BuildCtx> {
                 return@menuPage
             }
             row(ctx, shots, code(ctx))
-            cards(shots) { shot, at -> card(ctx, shot, at) }
+            cards(shots) { shot, at -> card(ctx, shot, shots.after(listOf(shot.id)), at) }
+            ctx.view.example?.takeIf { it in shots.ids() }?.let { start = StopId(it) }
         }.copy(onGrey = true)
 
         val count = ctx.t.format(StringIds.WEB_PICKED, picked.size.toString())
@@ -68,7 +71,7 @@ object ShotsScreen : Screen<BuildCtx> {
             ctx.texts.upper(count),
             Dims.BAR_H,
             onBack = { marks(null) },
-            next = delete(ctx, picked).takeIf { picked.isNotEmpty() },
+            next = delete(ctx, picked, shots.after(picked)).takeIf { picked.isNotEmpty() },
         ) {
             row(ctx, shots, all(ctx, shots, picked))
             cards(shots) { shot, at -> markCard(ctx, shot, at, picked) }
@@ -105,6 +108,12 @@ object ShotsScreen : Screen<BuildCtx> {
 
     private fun List<CaptureItem>.ids() = map { it.id }
 
+    /** The next one that is there when [gone] are not, else the one before them. */
+    private fun List<CaptureItem>.after(gone: List<String>): String? {
+        val last = indexOfLast { it.id in gone }
+        return drop(last + 1).firstOrNull()?.id ?: take(last).lastOrNull { it.id !in gone }?.id
+    }
+
     private fun code(ctx: BuildCtx): PickerItem<BuildCtx> {
         val title = ctx.t[StringIds.SHOTS_QR]
         val sub = ctx.t[StringIds.SHOTS_QR_SUB]
@@ -130,9 +139,13 @@ object ShotsScreen : Screen<BuildCtx> {
         }
     }
 
-    private fun delete(ctx: BuildCtx, picked: List<String>): NextPill<BuildCtx> =
+    /** [then]: the card for the focus when the [picked] ones are deleted. */
+    private fun delete(ctx: BuildCtx, picked: List<String>, then: String?): NextPill<BuildCtx> =
         NextPill(ctx.t[StringIds.SHOTS_DELETE], MarkIds.BIN) {
-            Outcome(go = Route(ScreenId.SHOT_DELETE, link = PhoneLinks.several(picked)))
+            Outcome(
+                view = ViewState(picked = picked.toSet(), example = then),
+                go = Route(ScreenId.SHOT_DELETE, link = PhoneLinks.several(picked)),
+            )
         }
 
     /** [e], but the back pill is a cross: it leaves the marks, not the page. */
@@ -205,7 +218,13 @@ object ShotsScreen : Screen<BuildCtx> {
         )
     }
 
-    private fun Column<BuildCtx>.card(ctx: BuildCtx, shot: CaptureItem, at: RectPx) {
+    /** A card that opens its capture. [then]: as in [delete]. */
+    private fun Column<BuildCtx>.card(
+        ctx: BuildCtx,
+        shot: CaptureItem,
+        then: String?,
+        at: RectPx,
+    ) {
         val card = cardOf(ctx, shot, at)
         put(card)
         hold(TouchTarget(card.id) { marks(setOf(shot.id)) })
@@ -215,7 +234,12 @@ object ShotsScreen : Screen<BuildCtx> {
                 element = card.id,
                 pill = PillWord.OPEN,
                 spoken = Speak.button(spoken(ctx, shot)),
-                press = { Outcome(go = Route(ScreenId.SHOT, link = PhoneLinks.shot(shot.id))) },
+                press = {
+                    Outcome(
+                        view = ViewState(example = then),
+                        go = Route(ScreenId.SHOT, link = PhoneLinks.shot(shot.id)),
+                    )
+                },
             ),
         )
     }

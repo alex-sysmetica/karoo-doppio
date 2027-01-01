@@ -31,7 +31,8 @@ internal fun buttonLink(
 
 /**
  * One pill of [buttonLinks], as [buttonLink] has it. [short]: its text where the row has no room for
- * [text]; what a screen reader says stays [text].
+ * [text]; what a screen reader says stays [text]. [accent]: filled in the rider's colour, where it is
+ * the one way on.
  */
 internal class PageButton(
     val id: String,
@@ -39,6 +40,7 @@ internal class PageButton(
     val pill: PillWord,
     val mark: MarkId?,
     val short: String = text,
+    val accent: Boolean = false,
     val press: (BuildCtx) -> Outcome?,
 )
 
@@ -65,7 +67,7 @@ internal fun buttonLinks(col: Column<BuildCtx>, buttons: List<PageButton>) {
             Link(
                 element, RectPx(x, 0.0, w, BUTTON_H),
                 text = if (fits) button.text else button.short,
-                look = LinkLook.BUTTON, mark = button.mark,
+                look = LinkLook.BUTTON, mark = button.mark, accent = button.accent,
             ),
         )
         x += w + BUTTON_GAP

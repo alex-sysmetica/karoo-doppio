@@ -10,6 +10,7 @@ import java.util.concurrent.ConcurrentLinkedQueue
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -134,6 +135,8 @@ class PhoneServerTest {
         assertEquals(404, ask("/secret/stop").status)
         assertEquals("bye", ask("/secret/stop", "POST", "Content-Length: 0").body.decodeToString())
         assertEquals(404, ask("/wrong/stop", "POST", "Content-Length: 0").status)
+        val button = ask("/wrong/stop", "POST", "Content-Length: 0", "Accept: text/html")
+        assertEquals("a button of a page that is old", "scan again", button.body.decodeToString())
         val head = ask("/secret/shots/film", "HEAD")
         assertEquals(200, head.status)
         assertEquals("100000", head.header("Content-Length"))
@@ -222,6 +225,16 @@ class PhoneServerTest {
         assertThrows(IOException::class.java) { ask("/secret/shots") }
         val again = server.start(InetAddress.getLoopbackAddress())
         assertEquals(URI(link).path, URI(again).path)
+    }
+
+    @Test
+    fun `a link that was given out is nobody's after a new token`() {
+        server.stop()
+        server.renew()
+        val again = server.start(InetAddress.getLoopbackAddress())
+        assertNotEquals(URI(link).path, URI(again).path)
+        assertEquals(404, ask("/secret/shots").status)
+        assertEquals(200, ask(URI(again).path + "shots").status)
     }
 
     @Test

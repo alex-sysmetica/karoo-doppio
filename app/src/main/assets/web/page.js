@@ -39,13 +39,22 @@ const reach = async (path, { wait = 5000, ...how } = {}) => {
 // A picture that did not come is only its place, without the browser's sign, until it is asked for
 // again. This listens before the first one can fail.
 let failed = () => {}
+let loaded = () => {}
 let mended = () => {}
 document.addEventListener('error', (e) => {
   if (!e.target.matches?.('img, video')) return
   e.target.classList.add('broken')
   failed(e.target)
 }, true)
-document.addEventListener('load', (e) => e.target.classList?.remove('broken'), true)
+// A video has no load event: its first data is what counts.
+for (const event of ['load', 'loadeddata']) {
+  document.addEventListener(event, (e) => {
+    if (!e.target.matches?.('img, video')) return
+    e.target.classList.remove('broken')
+    delete e.target.dataset.tries
+    loaded(e.target)
+  }, true)
+}
 
 addEventListener('DOMContentLoaded', () => {
   const root = document.documentElement
@@ -92,17 +101,30 @@ addEventListener('DOMContentLoaded', () => {
   }
   // It is back: what did not come is asked for once more, under a new address, as Safari does not
   // load a picture again that failed under the same one.
-  const mend = (img) => {
-    if (!img.src.startsWith('data:')) img.src = `${img.src.split('?')[0]}?${Date.now()}`
+  const mend = (media) => {
+    if (media.tagName === 'VIDEO') {
+      media.classList.remove('broken')
+      media.load()
+    } else if (!media.src.startsWith('data:')) {
+      media.src = `${media.src.split('?')[0]}?${Date.now()}`
+    }
+  }
+  // One that did not come though the Karoo is there, as after a gap too short to be noticed, is
+  // asked for twice more. True when that is over.
+  const isLost = async (media) => {
+    if (!await check() || !media.isConnected || !media.classList.contains('broken')) return false
+    const tries = Number(media.dataset.tries ?? 0)
+    if (tries > 1) return true
+    media.dataset.tries = tries + 1
+    await pause(600 * (tries + 1))
+    if (media.classList.contains('broken')) mend(media)
+    return false
   }
   const again = () => {
     for (const img of document.querySelectorAll('img')) {
       if (!img.complete || !img.naturalWidth) mend(img)
     }
-    for (const film of document.querySelectorAll('video.broken')) {
-      film.classList.remove('broken')
-      film.load()
-    }
+    document.querySelectorAll('video.broken').forEach(mend)
     mended()
   }
   // For a press that needs the Karoo: is it known to be gone? Then the note says so once more.
@@ -114,7 +136,8 @@ addEventListener('DOMContentLoaded', () => {
     return true
   }
   if (note) {
-    failed = () => check()
+    failed = isLost
+    document.querySelectorAll('.broken').forEach((media) => failed(media))
     document.addEventListener('visibilitychange', () => document.hidden ? plan() : check())
     addEventListener('pageshow', (e) => { if (e.persisted) check() })
     plan()
@@ -142,6 +165,8 @@ addEventListener('DOMContentLoaded', () => {
   const dialog = document.getElementById('ask')
   const keep = dialog?.querySelector('.no').textContent
   const ask = (text, yes, no = keep) => new Promise((answer) => {
+    // An iPhone before iOS 15.4 has no dialogs in a page, only its own.
+    if (!dialog.showModal) return answer(yes ? confirm(text) : alert(text))
     const [back, ok] = dialog.querySelectorAll('button')
     dialog.querySelector('p').textContent = text
     back.textContent = no
@@ -308,12 +333,23 @@ addEventListener('DOMContentLoaded', () => {
     from?.focus({ preventScroll: true })
   }
 
-  // One that did not come although the Karoo is there: it was deleted in between.
+  // A large one that does not come at all was deleted in between, if the Karoo says so.
+  const says = (media) => {
+    const i = slides.indexOf(media.closest('.slide'))
+    if (i < 0 || i !== now || !cards[i]) return
+    view.querySelector('.when').textContent = media.dataset.gone ?? cards[i].dataset.when
+  }
   failed = async (media) => {
-    const large = media.closest('.slide')
-    if (!await check() || !large || !media.classList.contains('broken')) return
+    if (!await isLost(media)) return
+    const { id } = cards[slides.indexOf(media.closest('.slide'))]?.dataset ?? {}
+    const answer = id && await reach(`shots/${id}/file`, { method: 'HEAD' })
+    if (!answer || answer.ok) return
     media.dataset.gone = view.dataset.gone
-    if (slides[now] === large) view.querySelector('.when').textContent = view.dataset.gone
+    says(media)
+  }
+  loaded = (media) => {
+    delete media.dataset.gone
+    says(media)
   }
 
   // The Karoo is back: the open picture goes into the page, or an iPhone would share its address.

@@ -35,7 +35,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  * Once a phone has a page the link is [PhoneStep.LINKED]. It ends with the page on the Karoo, or
  * by a button on the phone, which posts to the site [STOP] and gets [goodbye] as its last page. A
  * link that breaks in between is taken up again: the address and the token are the same, so the
- * page that is still open on the phone goes on. That page asks the site [HERE] now and then whether
+ * page that is still open on the phone goes on. One that was ended is not: the next has a new token,
+ * and who had the old link has to scan the new one. That page asks the site [HERE] now and then whether
  * the Karoo is there. [lost] is the page for a link that leads nowhere.
  *
  * [open] to [close] are called on the main thread. The rest runs on [lane], one thing at a time.
@@ -63,6 +64,10 @@ class PhoneLink(
 
     /** The run of [job], or the one before: the next begins when it has cleaned up. */
     private var last: Job? = null
+
+    /** The link was ended, so who has it must not come in again: until the token is a new one. */
+    @Volatile
+    private var spent = false
 
     /** The rider asked for the Karoo's own Wi-Fi. */
     private var ownWanted = false
@@ -104,6 +109,7 @@ class PhoneLink(
     fun again() {
         pause()
         known = false
+        if (ended) spent = true
         begin()
     }
 
@@ -135,6 +141,7 @@ class PhoneLink(
     /** The rider has left the page: the next time begins from the start. */
     fun close() {
         pause()
+        spent = true
         ownWanted = false
         refusal = null
         known = false
@@ -151,6 +158,8 @@ class PhoneLink(
         job = scope.launch(lane) {
             // Two at once would take each other's Wi-Fi down. Android's answer may never come.
             withTimeoutOrNull(CLEAN_UP_MS) { before?.join() }
+            if (spent) server.renew()
+            spent = false
             try {
                 follow(own)
             } finally {

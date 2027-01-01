@@ -38,6 +38,8 @@ import com.alex.karoo.doppio.ui.ViewState
  * a press writes through. [texts]: the kit's words in the app language. [voices]: both voices of
  * the app language, `null` where it has the café's alone: the app then never asks how to talk
  * (KE-189). [askCapture]: opens Android's question whether Doppio may capture the screen (KE-216).
+ * [phoneAsks]: what the page On your phone asks of Android, and [deleteShot]: deletes the capture
+ * of that id for good (KE-238).
  */
 class BuildCtx(
     val ui: UiState,
@@ -56,6 +58,8 @@ class BuildCtx(
     val debug: DebugHooks? = null,
     val voices: Voices? = null,
     val askCapture: () -> Unit = {},
+    val phoneAsks: PhoneAsks? = null,
+    val deleteShot: (String) -> Unit = {},
 ) : UiCtx {
     override val screen: String get() = route.screen.id
 
@@ -148,7 +152,8 @@ interface DebugHooks {
  * [clock24h]: clock samples in 24 h, else 12 h. The Karoo's Key Button Icons setting is not
  * here: the app reads none. [captureDeclined]: the rider's last answer to a capture of the screen
  * is no (KE-216). [dev]: what Doppio DEV shows in place of its version, `null` in the
- * Doppio of a rider (KE-213).
+ * Doppio of a rider (KE-213). [captures]: the screenshots and videos, the newest first, and
+ * [phone]: how far the link to a phone is (KE-238).
  */
 data class Env(
     val versionName: String,
@@ -161,6 +166,8 @@ data class Env(
     val karooEnglish: Boolean = false,
     val dev: DevBuild? = null,
     val captureDeclined: Boolean = false,
+    val captures: List<CaptureItem> = emptyList(),
+    val phone: PhoneState = PhoneState.Looking,
 )
 
 /**

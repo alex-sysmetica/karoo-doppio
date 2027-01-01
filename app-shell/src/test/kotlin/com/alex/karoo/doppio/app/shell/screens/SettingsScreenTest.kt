@@ -82,15 +82,15 @@ class SettingsScreenTest {
         val rows = frame.elements.filterIsInstance<Row>()
         assertEquals(
             listOf(
-                "rNight", "sUpd", "rLang", "rRider", "rAcc", "hCards", "sCards", "rCards",
+                "rNight", "sUpd", "rLang", "rRider", "rTap", "rAcc", "hCards", "sCards", "rCards",
                 "hAbout", "rHelp", "rDev", "rLic",
             ),
             rows.map { it.id.id },
         )
         assertEquals(
             listOf(
-                "rNight", "sUpd", "rLang", "rRider", "rAcc", "sCards", "rCards", "rHelp", "rDev",
-                "rLic",
+                "rNight", "sUpd", "rLang", "rRider", "rTap", "rAcc", "sCards", "rCards", "rHelp",
+                "rDev", "rLic",
             ),
             frame.stops.map { it.id.id },
         )
@@ -274,6 +274,7 @@ class SettingsScreenTest {
             "rNight" to RowSlots.NIGHT,
             "rLang" to RowSlots.LANGUAGE,
             "rRider" to RowSlots.RIDER,
+            "rTap" to RowSlots.ON_TAP,
             "rAcc" to RowSlots.ACCESSIBILITY,
             "rDev" to RowSlots.DEBUG,
             "rHelp" to RowSlots.HELP,

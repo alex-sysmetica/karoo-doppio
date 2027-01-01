@@ -6,12 +6,16 @@ import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.PictureId
+import com.alex.karoo.doppio.app.shell.CaptureCard
+import com.alex.karoo.doppio.app.shell.CaptureStage
+import com.alex.karoo.doppio.app.shell.CodeSteps
 import com.alex.karoo.doppio.app.shell.Field
 import com.alex.karoo.doppio.app.shell.FieldCard
 import com.alex.karoo.doppio.app.shell.FieldOptionCard
 import com.alex.karoo.doppio.app.shell.FieldPair
 import com.alex.karoo.doppio.app.shell.FieldStage
 import com.alex.karoo.doppio.app.shell.IconLeads
+import com.alex.karoo.doppio.app.shell.LinkMotion
 import com.alex.karoo.doppio.app.shell.NightCard
 import com.alex.karoo.doppio.app.shell.NoticePreview
 import com.alex.karoo.doppio.app.shell.PictureCard
@@ -81,6 +85,7 @@ internal fun ElementLine.facts(): Map<String, Any?> = buildMap {
     if (type == "opt") put("lead", "${id.id}.lead".takeIf { drawnIcons != null })
     if (type == "keytabs") put("tabs", tabs)
     if (type in TAGGED) put("tagAt", tagAt)
+    shot?.let { put("shot", it) }
     if (type == "notice") put("notice", notice?.let { Triple(it.colour, it.selected, it.cards) })
 }
 
@@ -184,6 +189,15 @@ internal fun Element.facts(): Map<String, Any?> = when (this) {
         "night", name + line + label,
         "selected" to selected, "picture" to picture.line(animated = false),
     )
+    is CaptureCard -> facts(
+        "shot", listOfNotNull(length, label), "shot" to ShotLine(capture, picked, null, null),
+    )
+    is CaptureStage -> facts(
+        "stage", listOfNotNull(length), "on" to animated,
+        "shot" to ShotLine(capture, playing, before, after),
+    )
+    is CodeSteps -> facts("steps", emptyList(), "count" to count, "current" to current)
+    is LinkMotion -> facts("motion", emptyList(), "on" to animated)
     is ZoneRows -> facts(
         "zones", rows.map { it.label },
         "rows" to rows.map { row ->

@@ -75,12 +75,14 @@ enum class CaptureSound { START, SAVED }
  * in place of their icon, until they allow it. Nothing else is told to the rider about a capture
  * that failed: no beep, no tick, a line in the log.
  *
- * [scope] is the main thread's, and [tap] is called there.
+ * [scope] is the main thread's, and [tap] is called there. [kept] runs after each capture that is
+ * saved: there is one more to show (KE-238).
  */
 class ScreenCapture(
     private val grabber: ScreenGrabber,
     private val scope: CoroutineScope,
     declined: StateFlow<Boolean>,
+    private val kept: () -> Unit = {},
     private val sound: (CaptureSound) -> Unit,
     private val log: RideLog,
 ) {
@@ -160,6 +162,7 @@ class ScreenCapture(
             return
         }
         log.i("capture.saved kind=$kind")
+        kept()
         if (request.beep) sound(CaptureSound.SAVED)
         ticks[kind]?.cancel()
         ticks[kind] = scope.launch {

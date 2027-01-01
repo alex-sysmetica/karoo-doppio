@@ -150,8 +150,8 @@ data class TitleBar(
  * draws the mark alone, centred, at the same size. It has no default, so every maker decides:
  * from [UiCtx.buttonText], or from `PillSpec.showWord` for the contextual pill. The spoken
  * text does not depend on it. [isStatic]: the static Next pill of a page; while the engine gives
- * a contextual pill, the host draws that one in its place. [tone]: the fill of an action pill;
- * the back pill ignores it.
+ * a contextual pill, the host draws that one in its place. [tone]: the fill of an action pill; the
+ * back pill takes [PillTone.ACCENT] alone, where going back ends something.
  */
 data class Pill(
     override val id: ElementId,
@@ -682,7 +682,7 @@ data class Qr(
 /**
  * A text link that is a stop, drawn as [look]. [mark]: for [LinkLook.BUTTON], the mark before
  * the word, `null` for a word alone. [outline]: for [LinkLook.BUTTON], the pill's outline at all
- * times.
+ * times. [accent]: that pill filled in the rider's colour, for the one way on of a page.
  */
 data class Link(
     override val id: ElementId,
@@ -693,6 +693,7 @@ data class Link(
     val look: LinkLook = LinkLook.PLAIN,
     val mark: MarkId? = null,
     val outline: Boolean = true,
+    val accent: Boolean = false,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)
 }

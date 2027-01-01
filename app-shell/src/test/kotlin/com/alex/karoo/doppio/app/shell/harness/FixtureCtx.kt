@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.shell.harness
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.record.RecordCtx
+import com.alex.karoo.doppio.app.shell.record.RecordPlan
 import com.alex.karoo.doppio.ui.ViewState
 
 /**
@@ -28,4 +29,5 @@ fun ScreenLine.ctx(
     measure = FixtureTextMeasure(lang),
     probe = { FixtureFieldProbe(lang) },
     notices = ScreenFixtures.notices(lang),
+    shown = RecordPlan.state(state).shown,
 )

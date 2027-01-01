@@ -3,12 +3,16 @@ package com.alex.karoo.doppio.app.shell.record
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.shell.Arg
 import com.alex.karoo.doppio.app.shell.BuildCtx
+import com.alex.karoo.doppio.app.shell.CaptureCard
+import com.alex.karoo.doppio.app.shell.CaptureStage
+import com.alex.karoo.doppio.app.shell.CodeSteps
 import com.alex.karoo.doppio.app.shell.Field
 import com.alex.karoo.doppio.app.shell.FieldCard
 import com.alex.karoo.doppio.app.shell.FieldOptionCard
 import com.alex.karoo.doppio.app.shell.FieldPair
 import com.alex.karoo.doppio.app.shell.FieldStage
 import com.alex.karoo.doppio.app.shell.IconLeads
+import com.alex.karoo.doppio.app.shell.LinkMotion
 import com.alex.karoo.doppio.app.shell.NightCard
 import com.alex.karoo.doppio.app.shell.NoticePreview
 import com.alex.karoo.doppio.app.shell.PictureCard
@@ -232,6 +236,10 @@ object LineWriter {
         is KeyTabs -> "keytabs"
         is NoticePreview -> "notice"
         is NightCard -> "night"
+        is CaptureCard -> "shot"
+        is CaptureStage -> "stage"
+        is CodeSteps -> "steps"
+        is LinkMotion -> "motion"
         is PictureCard -> when (e.pictureH) {
             VOICE_PICTURE_H -> "voice"
             RIDER_PICTURE_H -> "rider"
@@ -266,6 +274,8 @@ object LineWriter {
         is PictureCard -> e.name + e.examples.flatten()
         is NightCard -> e.name + e.line + e.label
         is FieldCard -> e.title + e.sub + e.tags.map { it.text }
+        is CaptureCard -> listOfNotNull(e.length, e.label)
+        is CaptureStage -> listOfNotNull(e.length)
         is ZoneRows -> e.rows.map { it.label }
         else -> emptyList()
     }
@@ -356,6 +366,30 @@ object LineWriter {
                 put("selected", e.selected)
                 put("picture", picture(e.picture, animated = false))
             }
+            is CaptureCard -> put(
+                "shot",
+                buildJsonObject {
+                    put("capture", e.capture)
+                    put("picked", e.picked)
+                },
+            )
+            is CaptureStage -> {
+                put("on", e.animated)
+                put(
+                    "shot",
+                    buildJsonObject {
+                        put("capture", e.capture)
+                        put("picked", e.playing)
+                        put("before", e.before)
+                        put("after", e.after)
+                    },
+                )
+            }
+            is CodeSteps -> {
+                put("count", e.count)
+                put("current", e.current)
+            }
+            is LinkMotion -> put("on", e.animated)
             is ZoneRows -> put(
                 "rows",
                 buildJsonArray {
@@ -480,6 +514,8 @@ object LineWriter {
         // Only on a page about a specialty field.
         r.special?.let { put("special", it.n) }
         r.card?.let { put("card", it) }
+        // Only on a page about the captures.
+        r.link?.let { put("link", it) }
     }
 
     private fun destination(d: Destination): JsonObject = route(d as Route)
@@ -490,6 +526,7 @@ object LineWriter {
         put("stripScroll", v.stripScroll)
         v.example?.let { put("example", it) }
         v.before?.let { put("before", it) }
+        v.picked?.let { put("picked", texts(it.sorted())) }
     }
 
     fun said(s: Said): JsonObject = buildJsonObject {
@@ -542,6 +579,10 @@ object LineWriter {
             }
             is ShellEvent.TapTarget -> {
                 put("type", "TapTarget")
+                put("element", e.element.id)
+            }
+            is ShellEvent.Hold -> {
+                put("type", "Hold")
                 put("element", e.element.id)
             }
             ShellEvent.TapPill -> put("type", "TapPill")

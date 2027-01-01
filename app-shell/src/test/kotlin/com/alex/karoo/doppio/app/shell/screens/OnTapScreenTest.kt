@@ -64,19 +64,35 @@ class OnTapScreenTest {
     }
 
     @Test
-    fun theChoicesInTheirOrderWithNoneTicked() {
+    fun theChoicesInTheirOrderWithTheDefaultTicked() {
         val frame = OnTapScreen.build(ctx())
         assertEquals("ON TAP", frame.elements.filterIsInstance<TitleBar>().single().text)
         val options = options(frame).filter { it.id.id != "more" }
         assertEquals(
             listOf(
-                "None", "Open this field", "Open all fields", "Open style settings",
-                "Ring the bell", "Take a screenshot", "Record a video",
+                "Default action", "None", "Open this field", "Open all fields",
+                "Open style settings", "Ring the bell", "Take a screenshot", "Record a video",
             ),
             options.map { it.title.joinToString(" ") },
         )
         assertEquals(listOf(0), options.indices.filter { options[it].selected })
         assertEquals("tap-none", frame.start?.id)
+    }
+
+    /** Default action says what it is now: what Settings have for all fields (KE-238). */
+    @Test
+    fun theDefaultSaysWhatSettingsHave() {
+        for ((tap, name) in listOf(
+            TapIds.NONE to "None",
+            TapIds.OPEN_BLEND to "Open this field",
+            TapIds.OPEN_STYLE to "Open style settings",
+        )) {
+            val editor = FakeEditor(line.ui)
+            editor.app { it.copy(tap = tap) }
+            val first = options(OnTapScreen.build(ctx(editor))).first()
+            assertEquals(listOf(name), first.sub)
+            assertTrue(first.selected)
+        }
     }
 
     /** On grey, 12 px from the sides and from each other, as a value picker's cards (KE-146). */
@@ -305,18 +321,21 @@ class OnTapScreenTest {
         assertTrue(texts.any { it.startsWith("The first tap of a ride asks for your OK") })
     }
 
-    /** Back to None: a field that opened a page takes no tap again. */
+    /** Back to None, or to the default: a field that opened a page takes no tap again. */
     @Test
-    fun noneCanBePickedAgain() {
-        val editor = FakeEditor(line.ui)
-        editor.field(Slot(1)) { it.copy(tap = TapIds.OPEN_STYLE) }
-        val none = OnTapScreen.build(ctx(editor)).stops.single { it.id.id == "tap-none" }
-        assertEquals(Outcome(pop = 1), none.press(ctx(editor)))
-        assertEquals(TapIds.NONE, editor.ui.fields[0].tap)
+    fun noneAndTheDefaultCanBePickedAgain() {
+        for (tap in listOf(TapIds.NONE, TapIds.DEFAULT)) {
+            val editor = FakeEditor(line.ui)
+            editor.field(Slot(1)) { it.copy(tap = TapIds.OPEN_STYLE) }
+            val stops = OnTapScreen.build(ctx(editor)).stops
+            val stop = stops.single { it.id.id == OnTapScreen.idOf(tap) }
+            assertEquals(Outcome(pop = 1), stop.press(ctx(editor)))
+            assertEquals(tap, editor.ui.fields[0].tap)
+        }
     }
 
     @Test
-    fun anUnknownTapIsShownAsNone() {
+    fun anUnknownTapIsShownAsTheDefault() {
         val editor = FakeEditor(line.ui)
         editor.field(Slot(1)) { it.copy(tap = TapId("swap")) }
         val options = options(OnTapScreen.build(ctx(editor)))
@@ -371,8 +390,8 @@ class OnTapScreenTest {
         val icons = options(OnTapScreen.build(ctx())).filter { it.id.id != "more" }.map { it.icon }
         assertEquals(
             listOf(
-                "tap_none", "tap_open_field", "row_fields", "row_style", "tap_ring_bell",
-                "tap_screenshot", "tap_record_video",
+                "row_settings", "tap_none", "tap_open_field", "row_fields", "row_style",
+                "tap_ring_bell", "tap_screenshot", "tap_record_video",
             ).map(::IconRef),
             icons,
         )

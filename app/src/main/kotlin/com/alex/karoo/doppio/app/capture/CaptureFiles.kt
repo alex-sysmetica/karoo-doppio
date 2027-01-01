@@ -12,6 +12,7 @@ import java.io.File
 import java.io.IOException
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
 
 /**
  * Where the captures are kept (KE-216): `Pictures/Doppio` and `Movies/Doppio` in the Karoo's own
@@ -55,7 +56,7 @@ class CaptureFiles(private val context: Context) {
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, name)
             put(MediaStore.MediaColumns.MIME_TYPE, kind.mime)
-            put(MediaStore.MediaColumns.RELATIVE_PATH, "${kind.folder}/$FOLDER")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, folderOf(kind))
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
         val uri = resolver.insert(collection(kind), values) ?: throw IOException("no row for $name")
@@ -73,14 +74,6 @@ class CaptureFiles(private val context: Context) {
         )
     }
 
-    @RequiresApi(Build.VERSION_CODES.Q)
-    private fun collection(kind: CaptureKind): Uri = when (kind) {
-        CaptureKind.SCREENSHOT ->
-            MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-        CaptureKind.VIDEO ->
-            MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-    }
-
     private fun own(kind: CaptureKind, name: String): Target {
         val folder = File(context.getExternalFilesDir(kind.folder), FOLDER)
         if (!folder.isDirectory && !folder.mkdirs()) throw IOException("no folder for $name")
@@ -93,10 +86,30 @@ class CaptureFiles(private val context: Context) {
     companion object {
         private const val FOLDER = "Doppio"
         private val STAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss")
+        private const val STAMP_LENGTH = 19
 
         /** `Doppio_2026-12-20_09-41-07.png`: two in one second get a number from Android. */
         fun nameOf(kind: CaptureKind, at: LocalDateTime): String =
             "Doppio_${STAMP.format(at)}.${kind.ending}"
+
+        /** The time in a name that [nameOf] made; `null` for a file with another name. */
+        fun timeOf(name: String): LocalDateTime? = try {
+            LocalDateTime.parse(name.removePrefix("Doppio_").take(STAMP_LENGTH), STAMP)
+        } catch (_: DateTimeParseException) {
+            null
+        }
+
+        /** Where the captures of [kind] are, seen from the top of the Karoo's storage. */
+        fun folderOf(kind: CaptureKind): String = "${kind.folder}/$FOLDER"
+
+        /** The part of Android's list of media that the captures of [kind] are in. */
+        @RequiresApi(Build.VERSION_CODES.Q)
+        fun collection(kind: CaptureKind): Uri = when (kind) {
+            CaptureKind.SCREENSHOT ->
+                MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+            CaptureKind.VIDEO ->
+                MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        }
 
         private val CaptureKind.ending: String
             get() = if (this == CaptureKind.SCREENSHOT) "png" else "mp4"

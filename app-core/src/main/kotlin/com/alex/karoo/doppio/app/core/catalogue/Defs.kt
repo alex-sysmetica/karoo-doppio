@@ -43,7 +43,6 @@ data class ValueDef(
     val source: SourceDef,
     val format: FormatId,
     val unit: UnitFamily,
-    val keepDecimals: Boolean,
     val gate: Gate,
     val sample: Sample,
     val offered: Boolean,

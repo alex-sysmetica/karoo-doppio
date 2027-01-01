@@ -276,7 +276,7 @@ You set it all up on the Karoo itself, in an app that looks and works like the r
 - **Buttons or touch.** Gloves on, rain on the screen? The buttons reach every setting.
 - **What you see is what you ride.** The previews are drawn by the same code that draws your fields on the ride.
 - **Light or dark.** The app goes dark with your ride pages, and after sunset when no ride is active. Or keep it always light, or always dark.
-- **A tap can do something.** You choose what, field by field: open its settings, ring a bell, take a screenshot or record a video of your ride page.
+- **A tap can do something.** Open its settings, ring a bell, take a screenshot or record a video of your ride page: you choose what, field by field, with a default for the rest.
 - **Barista or mechanic.** Doppio talks like a café. Too much coffee? The mechanic keeps it plain, and calls a house blend a *Ready-made pair*.
 - **Seven languages.** English, Deutsch (German), Français (French), Italiano (Italian), Polski (Polish), Українська (Ukrainian) and 日本語 (Japanese).
 

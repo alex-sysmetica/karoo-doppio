@@ -124,6 +124,7 @@ key doppio/app.nightIdle
 key doppio/app.nightMode
 key doppio/app.reduceAnimation
 key doppio/app.setupEachTime
+key doppio/app.tap
 key doppio/app.topButtonArrows
 key doppio/app.tourEachTime
 key doppio/app.updateNotices
@@ -480,6 +481,7 @@ picture welcome
 picture whats_new_1_0_0
 picture whats_new_1_1_0
 picture whats_new_1_1_1
+picture whats_new_1_1_2
 preset baseline
 preset baseline_second_colour
 preset baseline_second_first
@@ -492,6 +494,7 @@ special power
 special trio
 tap cycle_second # reserved: a tap action for later
 tap none
+tap off
 tap open_blend
 tap open_fields
 tap open_settings # reserved: a tap action for later

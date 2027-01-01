@@ -385,7 +385,7 @@ object StringsUkMechanic : Strings {
             "phone_ask" to "Завершити з’єднання?",
             "phone_ask_note" to "Телефон втратить зв’язок із Karoo. Усе збережене на телефоні " +
                 "лишиться.",
-            "phone_body" to "Відскануй код телефоном",
+            "phone_body" to "Відскануй телефоном",
             "phone_code_1" to "Показати код 1 знову",
             "phone_code_2" to "Показати код 2",
             "phone_code_again" to "Показати код знову",
@@ -395,7 +395,7 @@ object StringsUkMechanic : Strings {
             "phone_ended_note" to "Телефон завершив з’єднання.",
             "phone_failed" to "Karoo не вдалося створити власний Wi-Fi. Під’єднай його до Wi-Fi " +
                 "чи точки доступу телефона, і код з’явиться сам.",
-            "phone_join" to "Під’єднайся до Wi-Fi Karoo",
+            "phone_join" to "Увійди у Wi-Fi Karoo",
             "phone_join_note" to "Перший код із двох. Відскануй його й під’єднайся.",
             "phone_keep" to "Лишити",
             "phone_linked" to "Телефон під’єднано",
@@ -409,8 +409,7 @@ object StringsUkMechanic : Strings {
             "phone_making" to "Karoo створює власний Wi-Fi. Це займе кілька секунд.",
             "phone_no" to "Karoo не може створити власний Wi-Fi без доступу до геолокації. " +
                 "Під’єднай його до Wi-Fi чи точки доступу телефона, і код з’явиться сам.",
-            "phone_note" to "Телефону й Karoo потрібен спільний Wi-Fi. Не закривай цю сторінку. " +
-                "Не вантажиться? Перейди на Wi-Fi Karoo.",
+            "phone_note" to "Телефону й Karoo потрібен спільний Wi-Fi. Не закривай цю сторінку.",
             "phone_ok" to "Продовжити",
             "phone_ok_body" to "Karoo може створити для телефона власний Wi-Fi, інтернет не " +
                 "потрібен. Спершу Android попросить доступ до геолокації: Doppio потребує його " +
@@ -658,6 +657,12 @@ object StringsUkMechanic : Strings {
                 "важливо зараз.",
             "switch_new_heading" to "Поля, що змінюються",
             "switch_new_note" to "Деякі готові пари вже це роблять. У списках шукай таку позначку:",
+            "tap_all" to "Дія на дотик для всіх полів",
+            "tap_all_help" to "У заїзді дотик до будь-якого поля робить те, що обереш тут. Поле " +
+                "з власним вибором лишає його собі. Якщо відкриється сторінка, ◀ поверне тебе до " +
+                "заїзду.",
+            "tap_all_long_press" to "Дія на дотик замінює довге натискання, яким у заїзді " +
+                "міняють поле на інше. Поля, де обрано «Немає», його зберігають.",
             "tap_beep" to "Сигнал",
             "tap_beep_shot_help" to "Короткий сигнал скаже, що все збережено.",
             "tap_beep_video_help" to "Короткий сигнал на початку та після збереження.",
@@ -673,6 +678,8 @@ object StringsUkMechanic : Strings {
             "tap_camera_icon" to "Показати камеру",
             "tap_camera_icon_help" to "Маленька камера на полі показує, де торкнутися.",
             "tap_capture_consent" to "Перший дотик у заїзді попросить дозвіл знімати екран.",
+            "tap_default" to "Типова дія",
+            "tap_default_is" to "Типово: {0}",
             "tap_needs_ok" to "Потрібен дозвіл",
             "tap_needs_ok_help" to "Android запитав, і відповідь була «Скасувати». Торкнись, щоб " +
                 "дозволити.",
@@ -686,6 +693,7 @@ object StringsUkMechanic : Strings {
             "tap_open_blend" to "Відкрити це поле",
             "tap_open_fields" to "Відкрити всі поля",
             "tap_open_style" to "Відкрити налаштування стилю",
+            "tap_open_tapped" to "Відкрити поле під пальцем",
             "tap_record_video" to "Записати відео",
             "tap_record_video_help" to "Відео зберігаються на Karoo в папці Movies/Doppio. " +
                 "Другий дотик зупиняє запис раніше.",

@@ -362,7 +362,7 @@ object StringsJa : Strings {
             "phone_again" to "もう一度接続",
             "phone_ask" to "接続を切断しますか？",
             "phone_ask_note" to "スマホとKarooの接続が切れます。スマホに保存したものは残ります。",
-            "phone_body" to "スマホで読み取ってください",
+            "phone_body" to "スマホで読み取る",
             "phone_code_1" to "コード1をもう一度表示",
             "phone_code_2" to "コード2を表示",
             "phone_code_again" to "QRコードをもう一度表示",
@@ -384,7 +384,7 @@ object StringsJa : Strings {
             "phone_making" to "KarooのWi-Fiを準備しています。数秒かかります。",
             "phone_no" to "位置情報の許可がないと、KarooのWi-Fiを用意できません。KarooをWi-Fiかスマホのテザリングに接続すると、" +
                 "QRコードが自動で表示されます。",
-            "phone_note" to "スマホとKarooを同じWi-Fiに接続し、この画面は開いたままに。ページが開かないときは、KarooのWi-Fiを使いましょう。",
+            "phone_note" to "スマホとKarooを同じWi-Fiに接続し、この画面は開いたままに。",
             "phone_ok" to "続ける",
             "phone_ok_body" to "Karooがスマホ用のWi-Fiを用意します。インターネットは不要です。先にAndroidが位置情報の許可を確認しますが、" +
                 "DoppioはこのWi-Fiにしか使いません。「正確」、次に「アプリの使用時のみ」を選んでください。",
@@ -605,6 +605,11 @@ object StringsJa : Strings {
             "switch_new_body" to "登りか下りか、日没か日の出か。いま必要なほうをフィールドが表示します。",
             "switch_new_heading" to "ひとりでに切り替わる",
             "switch_new_note" to "一部のハウスブレンドは、もう対応済みです。一覧ではこのタグが目印です。",
+            "tap_all" to "全フィールドのタップ",
+            "tap_all_help" to "ライドページでフィールドをタップしたときの動作を選びます。個別に選んだフィールドは、その動作のままです。ページが開いた場合は、" +
+                "◀を押すとライドに戻ります。",
+            "tap_all_long_press" to "タップ時の動作を設定すると、ライド中に長押しでフィールドを入れ替えられなくなります。" +
+                "「なし」のフィールドなら長押しを使えます。",
             "tap_beep" to "ビープ音",
             "tap_beep_shot_help" to "保存すると、短い音でお知らせします。",
             "tap_beep_video_help" to "録画の開始時と保存時に、短い音でお知らせします。",
@@ -620,6 +625,8 @@ object StringsJa : Strings {
             "tap_camera_icon" to "カメラを表示",
             "tap_camera_icon_help" to "フィールドの小さなカメラが、タップする場所の目印です。",
             "tap_capture_consent" to "ライド中の最初のタップで、画面を取り込む許可を確認します。",
+            "tap_default" to "標準の動作",
+            "tap_default_is" to "標準：{0}",
             "tap_needs_ok" to "許可が必要です",
             "tap_needs_ok_help" to "Androidの確認で「キャンセル」が選ばれました。タップすると許可できます。",
             "tap_new_body" to "フィールドのタップで、ライドページを画像や動画に残せるようになりました。",
@@ -631,6 +638,7 @@ object StringsJa : Strings {
             "tap_open_blend" to "このフィールドを開く",
             "tap_open_fields" to "すべてのフィールドを開く",
             "tap_open_style" to "スタイル設定を開く",
+            "tap_open_tapped" to "タップしたフィールドを開く",
             "tap_record_video" to "動画を録画",
             "tap_record_video_help" to "動画はKarooのMovies/Doppioにあります。もう一度タップすると、録画を早めに終えます。",
             "tap_ring_bell" to "ベルを鳴らす",

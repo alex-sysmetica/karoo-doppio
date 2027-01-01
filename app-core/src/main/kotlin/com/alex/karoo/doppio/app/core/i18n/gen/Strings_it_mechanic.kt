@@ -415,8 +415,7 @@ object StringsItMechanic : Strings {
             "phone_no" to "Senza la tua posizione il Karoo non può creare il suo Wi-Fi. " +
                 "Collegalo a una rete Wi-Fi, o all’hotspot del telefono, e il codice arriva da " +
                 "solo.",
-            "phone_note" to "Telefono e Karoo: serve lo stesso Wi-Fi. Resta su questa schermata. " +
-                "La pagina non si apre? Usa il Wi-Fi del Karoo.",
+            "phone_note" to "Telefono e Karoo: serve lo stesso Wi-Fi. Resta su questa schermata.",
             "phone_ok" to "Continua",
             "phone_ok_body" to "Il Karoo può creare un suo Wi-Fi per il telefono, internet non " +
                 "serve. Prima Android ti chiede la posizione: a Doppio serve solo per il Wi-Fi. " +
@@ -675,6 +674,12 @@ object StringsItMechanic : Strings {
             "switch_new_heading" to "Campi che cambiano",
             "switch_new_note" to "Alcune coppie pronte lo fanno già. Negli elenchi cerca questa " +
                 "etichetta:",
+            "tap_all" to "Al tocco, per tutti i campi",
+            "tap_all_help" to "In una pagina dati, un tocco su un campo fa quello che scegli " +
+                "qui. I campi con una scelta propria la mantengono. Se si apre una schermata, " +
+                "con ◀ torni alla pagina dati.",
+            "tap_all_long_press" to "Con un’azione al tocco, durante l’uscita non puoi tenere " +
+                "premuto un campo per cambiarlo. Nei campi con Nessuna puoi ancora farlo.",
             "tap_beep" to "Bip",
             "tap_beep_shot_help" to "Un breve bip ti avvisa che lo screenshot è salvato.",
             "tap_beep_video_help" to "Un breve bip all’inizio e uno al salvataggio.",
@@ -691,6 +696,8 @@ object StringsItMechanic : Strings {
             "tap_camera_icon_help" to "Una fotocamera nel campo indica dove toccare.",
             "tap_capture_consent" to "Al primo tocco di ogni uscita il Karoo ti chiede l’OK per " +
                 "catturare lo schermo.",
+            "tap_default" to "Azione predefinita",
+            "tap_default_is" to "Predefinita: {0}",
             "tap_needs_ok" to "Serve il tuo OK",
             "tap_needs_ok_help" to "Android l’ha chiesto, ma la risposta è stata Annulla. Tocca " +
                 "qui per dare l’OK.",
@@ -705,6 +712,7 @@ object StringsItMechanic : Strings {
             "tap_open_blend" to "Apri questo campo",
             "tap_open_fields" to "Apri tutti i campi",
             "tap_open_style" to "Apri le impostazioni di stile",
+            "tap_open_tapped" to "Apri il campo toccato",
             "tap_record_video" to "Registra un video",
             "tap_record_video_help" to "I video vengono salvati sul Karoo in Movies/Doppio. Con " +
                 "un altro tocco la registrazione finisce prima.",

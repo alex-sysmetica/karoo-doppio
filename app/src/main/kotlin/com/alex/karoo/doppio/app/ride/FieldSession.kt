@@ -549,7 +549,7 @@ class FieldSession(
         // By what is drawn: the placeholder opens its own page (KE-119).
         fun tapOn(content: FieldContent): FieldTap? = TapTargets.of(
             first, slot, view.preview, unset = content is FieldContent.Unset,
-            cell = resolved.metrics.key, direct = inputs.capture.direct,
+            cell = resolved.metrics.key, direct = inputs.capture.direct, app = a.app,
         )
         return try {
             val readings = inputs.readings.map { beforeProfile(it, a.profile) }

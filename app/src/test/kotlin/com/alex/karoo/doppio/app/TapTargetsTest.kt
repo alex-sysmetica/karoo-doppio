@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.app
 
 import com.alex.karoo.doppio.app.capture.CaptureRequest
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
+import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.BellVolume
 import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.FieldConfig
@@ -66,12 +67,27 @@ class TapTargetsTest {
         }
     }
 
-    /** No choice of the picker is left without something to do, None aside. */
+    /** No choice of the picker is left without something to do, but None and the default. */
     @Test
     fun everyChoiceButNoneDoesSomething() {
-        for (tap in TapIds.OFFERED - TapIds.NONE) {
+        for (tap in TapIds.OFFERED - setOf(TapIds.NONE, TapIds.DEFAULT)) {
             assertNotNull(tap.value, TapTargets.of(blend(tap), slot, false, false, CELL))
         }
+    }
+
+    /** What Settings say is for the fields without a choice of their own (KE-238). */
+    @Test
+    fun theTapForAllFieldsIsThatOfAFieldWithoutItsOwn() {
+        fun of(tap: TapId, forAll: TapId, preview: Boolean = false) = TapTargets.of(
+            blend(tap), slot, preview, unset = false, CELL, app = AppSettings(tap = forAll),
+        )
+        val own = TapTarget(PageLink.BLEND, slot, CELL)
+        assertEquals(own, of(TapIds.DEFAULT, TapIds.OPEN_BLEND))
+        assertEquals(TapTarget(PageLink.STYLE, slot), of(TapIds.DEFAULT, TapIds.OPEN_STYLE))
+        assertNull("as it ships", of(TapIds.DEFAULT, AppSettings().tap))
+        assertNull("its own None", of(TapIds.NONE, TapIds.OPEN_BLEND))
+        assertEquals(TapTarget(PageLink.FIELDS, slot), of(TapIds.OPEN_FIELDS, TapIds.OPEN_BLEND))
+        assertNull("the profile editor", of(TapIds.DEFAULT, TapIds.OPEN_BLEND, preview = true))
     }
 
     @Test

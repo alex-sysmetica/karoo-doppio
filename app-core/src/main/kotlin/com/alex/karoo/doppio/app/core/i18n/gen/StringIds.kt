@@ -590,6 +590,9 @@ object StringIds {
     val SWITCH_NEW_BODY = StringId("switch_new_body")
     val SWITCH_NEW_HEADING = StringId("switch_new_heading")
     val SWITCH_NEW_NOTE = StringId("switch_new_note")
+    val TAP_ALL = StringId("tap_all")
+    val TAP_ALL_HELP = StringId("tap_all_help")
+    val TAP_ALL_LONG_PRESS = StringId("tap_all_long_press")
     val TAP_BEEP = StringId("tap_beep")
     val TAP_BEEP_SHOT_HELP = StringId("tap_beep_shot_help")
     val TAP_BEEP_VIDEO_HELP = StringId("tap_beep_video_help")
@@ -605,6 +608,8 @@ object StringIds {
     val TAP_CAMERA_ICON = StringId("tap_camera_icon")
     val TAP_CAMERA_ICON_HELP = StringId("tap_camera_icon_help")
     val TAP_CAPTURE_CONSENT = StringId("tap_capture_consent")
+    val TAP_DEFAULT = StringId("tap_default")
+    val TAP_DEFAULT_IS = StringId("tap_default_is")
     val TAP_NEEDS_OK = StringId("tap_needs_ok")
     val TAP_NEEDS_OK_HELP = StringId("tap_needs_ok_help")
     val TAP_NEW_BODY = StringId("tap_new_body")
@@ -616,6 +621,7 @@ object StringIds {
     val TAP_OPEN_BLEND = StringId("tap_open_blend")
     val TAP_OPEN_FIELDS = StringId("tap_open_fields")
     val TAP_OPEN_STYLE = StringId("tap_open_style")
+    val TAP_OPEN_TAPPED = StringId("tap_open_tapped")
     val TAP_RECORD_VIDEO = StringId("tap_record_video")
     val TAP_RECORD_VIDEO_HELP = StringId("tap_record_video_help")
     val TAP_RING_BELL = StringId("tap_ring_bell")
@@ -1268,6 +1274,9 @@ object StringIds {
         SWITCH_NEW_BODY,
         SWITCH_NEW_HEADING,
         SWITCH_NEW_NOTE,
+        TAP_ALL,
+        TAP_ALL_HELP,
+        TAP_ALL_LONG_PRESS,
         TAP_BEEP,
         TAP_BEEP_SHOT_HELP,
         TAP_BEEP_VIDEO_HELP,
@@ -1283,6 +1292,8 @@ object StringIds {
         TAP_CAMERA_ICON,
         TAP_CAMERA_ICON_HELP,
         TAP_CAPTURE_CONSENT,
+        TAP_DEFAULT,
+        TAP_DEFAULT_IS,
         TAP_NEEDS_OK,
         TAP_NEEDS_OK_HELP,
         TAP_NEW_BODY,
@@ -1294,6 +1305,7 @@ object StringIds {
         TAP_OPEN_BLEND,
         TAP_OPEN_FIELDS,
         TAP_OPEN_STYLE,
+        TAP_OPEN_TAPPED,
         TAP_RECORD_VIDEO,
         TAP_RECORD_VIDEO_HELP,
         TAP_RING_BELL,

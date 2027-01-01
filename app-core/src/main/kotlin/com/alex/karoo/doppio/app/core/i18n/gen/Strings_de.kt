@@ -409,8 +409,7 @@ object StringsDe : Strings {
             "phone_no" to "Ohne deinen Standort kann der Karoo kein eigenes WLAN starten. " +
                 "Verbinde ihn mit einem WLAN oder dem Handy-Hotspot, dann kommt der Code von " +
                 "selbst.",
-            "phone_note" to "Handy und Karoo müssen im selben WLAN sein. Lass diese Seite offen. " +
-                "Lädt nichts? Nimm das eigene WLAN des Karoo.",
+            "phone_note" to "Handy und Karoo müssen im selben WLAN sein. Lass diese Seite offen.",
             "phone_ok" to "Weiter",
             "phone_ok_body" to "Der Karoo kann für dein Handy ein eigenes WLAN starten, ganz " +
                 "ohne Internet. Android fragt zuerst nach deinem Standort: Doppio braucht ihn " +
@@ -662,6 +661,13 @@ object StringsDe : Strings {
             "switch_new_heading" to "Es wechselt von selbst",
             "switch_new_note" to "Einige Haus-Blends können das schon. Achte in den Listen auf " +
                 "dieses Zeichen:",
+            "tap_all" to "Beim Antippen, alle Felder",
+            "tap_all_help" to "Tippst du ein Feld auf der Datenseite an, passiert, was du hier " +
+                "wählst. Felder mit eigener Auswahl behalten sie. Öffnet sich eine Seite, führt " +
+                "dich ◀ zurück zur Fahrt.",
+            "tap_all_long_press" to "Eine Aktion beim Antippen ersetzt das lange Drücken, mit " +
+                "dem du ein Feld unterwegs tauschst. Bei Feldern mit „Keine“ bleibt es beim " +
+                "langen Drücken.",
             "tap_beep" to "Signalton",
             "tap_beep_shot_help" to "Ein kurzer Ton sagt dir, dass alles gespeichert ist.",
             "tap_beep_video_help" to "Ein kurzer Ton beim Start und beim Speichern.",
@@ -678,6 +684,8 @@ object StringsDe : Strings {
             "tap_camera_icon_help" to "Eine kleine Kamera im Feld zeigt, wo du tippst.",
             "tap_capture_consent" to "Beim ersten Tippen einer Fahrt fragt dich der Karoo, ob " +
                 "der Bildschirm aufgenommen werden darf.",
+            "tap_default" to "Standardaktion",
+            "tap_default_is" to "Standard: {0}",
             "tap_needs_ok" to "Braucht dein OK",
             "tap_needs_ok_help" to "Android hat gefragt, die Antwort war Abbrechen. Tippe hier, " +
                 "um es zu erlauben.",
@@ -692,6 +700,7 @@ object StringsDe : Strings {
             "tap_open_blend" to "Dieses Feld öffnen",
             "tap_open_fields" to "Alle Felder öffnen",
             "tap_open_style" to "Stileinstellungen öffnen",
+            "tap_open_tapped" to "Angetipptes Feld öffnen",
             "tap_record_video" to "Video aufnehmen",
             "tap_record_video_help" to "Deine Videos warten auf dem Karoo in Movies/Doppio. " +
                 "Tippst du noch einmal, endet die Aufnahme früher.",

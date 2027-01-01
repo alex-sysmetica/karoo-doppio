@@ -413,8 +413,7 @@ object StringsEnMechanic : Strings {
             "phone_making" to "Making the Karoo’s own Wi-Fi. This takes a few seconds.",
             "phone_no" to "Without your location the Karoo cannot make its own Wi-Fi. Join a " +
                 "Wi-Fi, or your phone’s hotspot, and the code comes by itself.",
-            "phone_note" to "Phone and Karoo need the same Wi-Fi. Keep this page open. It does " +
-                "not load? Use the Karoo’s own Wi-Fi.",
+            "phone_note" to "Phone and Karoo need the same Wi-Fi. Keep this page open.",
             "phone_ok" to "Continue",
             "phone_ok_body" to "The Karoo can make its own Wi-Fi for your phone, no internet " +
                 "needed. Android asks for your location first: Doppio needs that for the Wi-Fi " +
@@ -670,6 +669,11 @@ object StringsEnMechanic : Strings {
             "switch_new_heading" to "Fields that switch",
             "switch_new_note" to "Some ready-made pairs already do it. In the lists, look for " +
                 "this tag:",
+            "tap_all" to "On tap, for all fields",
+            "tap_all_help" to "On a ride page, a tap on any field does what you pick here. A " +
+                "field with its own pick keeps it. If a page opens, ◀ takes you back to the ride.",
+            "tap_all_long_press" to "A tap action replaces the long press that swaps a field " +
+                "during a ride. A field set to None keeps it.",
             "tap_beep" to "Beep",
             "tap_beep_shot_help" to "A short beep tells you it is saved.",
             "tap_beep_video_help" to "A short beep when it starts and when it is saved.",
@@ -686,6 +690,8 @@ object StringsEnMechanic : Strings {
             "tap_camera_icon_help" to "A little camera on the field marks where to tap.",
             "tap_capture_consent" to "The first tap of a ride asks for your OK to capture the " +
                 "screen.",
+            "tap_default" to "Default action",
+            "tap_default_is" to "Default: {0}",
             "tap_needs_ok" to "Needs your OK",
             "tap_needs_ok_help" to "Android asked, the answer was Cancel. Tap to allow it.",
             "tap_new_body" to "A tap on a field can now take a screenshot of your ride page, or " +
@@ -699,6 +705,7 @@ object StringsEnMechanic : Strings {
             "tap_open_blend" to "Open this field",
             "tap_open_fields" to "Open all fields",
             "tap_open_style" to "Open style settings",
+            "tap_open_tapped" to "Open the tapped field",
             "tap_record_video" to "Record a video",
             "tap_record_video_help" to "Videos are saved on the Karoo in Movies/Doppio. A second " +
                 "tap stops the recording sooner.",

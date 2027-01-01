@@ -420,7 +420,7 @@ object StringsPlMechanic : Strings {
             "phone_no" to "Karoo nie utworzy własnego Wi-Fi bez dostępu do lokalizacji. Połącz " +
                 "go z siecią Wi-Fi lub hotspotem telefonu, a kod pojawi się sam.",
             "phone_note" to "Telefon i Karoo muszą być w tej samej sieci Wi-Fi. Nie zamykaj tej " +
-                "strony. Nie ładuje się? Użyj własnego Wi-Fi Karoo.",
+                "strony.",
             "phone_ok" to "Dalej",
             "phone_ok_body" to "Karoo może utworzyć własne Wi-Fi dla telefonu, internet nie jest " +
                 "potrzebny. Android najpierw zapyta o lokalizację: Doppio potrzebuje jej tylko " +
@@ -670,6 +670,11 @@ object StringsPlMechanic : Strings {
             "switch_new_heading" to "Pola z autozmianą",
             "switch_new_note" to "Niektóre gotowe pary już to robią. Na listach szukaj tej " +
                 "etykiety:",
+            "tap_all" to "Po dotknięciu, wszystkie pola",
+            "tap_all_help" to "Wybierz, co robi dotknięcie pola na stronie jazdy. Pole z własnym " +
+                "wyborem go zachowa. Jeśli otworzy się strona, ◀ wraca do jazdy.",
+            "tap_all_long_press" to "Gdy wybierzesz działanie, podczas jazdy nie zmienisz pola " +
+                "przytrzymaniem. W polach z opcją Brak możesz.",
             "tap_beep" to "Sygnał",
             "tap_beep_shot_help" to "Krótki sygnał mówi, że wszystko jest zapisane.",
             "tap_beep_video_help" to "Krótki sygnał na początku i po zapisaniu.",
@@ -686,6 +691,8 @@ object StringsPlMechanic : Strings {
             "tap_camera_icon_help" to "Mała ikona na polu pokazuje, gdzie dotknąć.",
             "tap_capture_consent" to "Przy pierwszym dotknięciu podczas jazdy Karoo zapyta o " +
                 "zgodę na przechwytywanie ekranu.",
+            "tap_default" to "Działanie domyślne",
+            "tap_default_is" to "Domyślnie: {0}",
             "tap_needs_ok" to "Potrzebna zgoda",
             "tap_needs_ok_help" to "Android zapytał, a odpowiedź to Anuluj. Dotknij, aby zezwolić.",
             "tap_new_body" to "Dotknięciem pola zrobisz teraz zrzut ekranu lub nagrasz wideo " +
@@ -699,6 +706,7 @@ object StringsPlMechanic : Strings {
             "tap_open_blend" to "Otwórz to pole",
             "tap_open_fields" to "Otwórz wszystkie pola",
             "tap_open_style" to "Otwórz ustawienia stylu",
+            "tap_open_tapped" to "Otwórz dotknięte pole",
             "tap_record_video" to "Nagraj wideo",
             "tap_record_video_help" to "Nagrania zapisują się na Karoo w folderze Movies/Doppio. " +
                 "Drugie dotknięcie kończy nagranie wcześniej.",

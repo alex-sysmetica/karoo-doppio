@@ -579,6 +579,17 @@ object RecordPlan {
             ),
             only(ScreenId.FIELD, ScreenId.ON_TAP),
         ),
+        // On tap, for all fields: a field that follows it, and one that has None of its own (KE-238)
+        State(
+            TAP_ALL,
+            filled.copy(
+                fields = filled.fields.mapIndexed { i, f ->
+                    if (i == 1) f.copy(tap = TapIds.NONE) else f
+                },
+                app = filled.app.copy(tap = TapIds.OPEN_BLEND),
+            ),
+            only(ScreenId.FIELD, ScreenId.ON_TAP, ScreenId.SETTINGS, ScreenId.TAP_ALL),
+        ),
         State(
             "bell_set",
             filled.copy(
@@ -690,6 +701,7 @@ object RecordPlan {
         val slots = when (state) {
             "filled" -> (1..4).map(::Slot)
             OWN_STYLE -> (1..5).map(::Slot)
+            TAP_ALL -> (1..2).map(::Slot)
             else -> listOf(Slot(1))
         }
         return when (screen) {
@@ -715,6 +727,8 @@ object RecordPlan {
     private const val TRIO_EMPTY = "trio_empty"
 
     private const val ZONE_FIELDS = "zone_fields"
+
+    private const val TAP_ALL = "tap_all"
 
     private const val SHOTS = "shots"
 
@@ -801,13 +815,13 @@ object RecordPlan {
         // ends on Home, as the rider is set up
         Walk(
             "show_tour", true, "intro_again", Route(ScreenId.SETTINGS),
-            times(9, down) + listOf(select, down, down, select, select, up, up, select),
+            times(10, down) + listOf(select, down, down, select, select, up, up, select),
             ScreenId.HOME,
         ),
         // Settings › Developer › Welcome setup › Show now, then ◀: the page is under it
         Walk(
             "show_setup", true, "intro_again", Route(ScreenId.SETTINGS),
-            times(9, down) + listOf(select) + times(4, down) + listOf(select, back),
+            times(10, down) + listOf(select) + times(4, down) + listOf(select, back),
             ScreenId.DEVELOPER,
         ),
         Walk(
@@ -879,6 +893,13 @@ object RecordPlan {
         Walk(
             "night_set", true, "fresh", Route(ScreenId.NIGHT_SET),
             listOf(down, down, down, select, up, select, down, select, back, back), null,
+        ),
+        // Settings › On tap, for all fields: the page opens on None, one down is Open the tapped
+        // field, and a pick goes back (KE-238)
+        Walk(
+            "tap_all", true, "fresh", Route(ScreenId.SETTINGS),
+            times(5, down) + listOf(select, down, select),
+            ScreenId.SETTINGS,
         ),
         // Two riders picked one after the other, each pick staying on the page; ◀ goes back to the
         // row, which names the last
@@ -961,7 +982,7 @@ object RecordPlan {
         // Blend 1's On tap row opens its picker; a pick goes back to the Blend
         Walk(
             "on_tap", true, "filled", Route(ScreenId.FIELD, Slot(1)),
-            times(4, down) + listOf(select, down, down, select, back), null,
+            times(4, down) + listOf(select) + times(3, down) + listOf(select, back), null,
         ),
         // Blend 1's Style row (KE-199): a colour of its own, back on the Blend, in again, then the
         // button at the end of the page, a tap, gives the shared style back
@@ -1022,7 +1043,7 @@ object RecordPlan {
         ),
         Walk(
             "card_colour", true, "fresh", Route(ScreenId.SETTINGS),
-            times(7, down) + listOf(select, down, select, back), ScreenId.SETTINGS,
+            times(8, down) + listOf(select, down, select, back), ScreenId.SETTINGS,
         ),
     )
 }

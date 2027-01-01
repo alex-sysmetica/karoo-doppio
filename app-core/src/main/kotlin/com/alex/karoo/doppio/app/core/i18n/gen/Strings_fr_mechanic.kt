@@ -394,7 +394,7 @@ object StringsFrMechanic : Strings {
             "phone_ask" to "Arrêter la connexion\u00A0?",
             "phone_ask_note" to "Le lien avec ton téléphone sera coupé. Ce que tu as déjà " +
                 "enregistré y reste.",
-            "phone_body" to "Scanne-le avec ton téléphone",
+            "phone_body" to "Scanne ce code",
             "phone_code_1" to "Revoir le code 1",
             "phone_code_2" to "Voir le code 2",
             "phone_code_again" to "Revoir le code",
@@ -420,8 +420,7 @@ object StringsFrMechanic : Strings {
             "phone_no" to "Sans ta position, le Karoo ne peut pas créer son Wi-Fi. Connecte-le à " +
                 "un Wi-Fi ou au partage de connexion du téléphone\u00A0: le code suivra tout " +
                 "seul.",
-            "phone_note" to "Ton téléphone doit être sur le même Wi-Fi. Laisse cette page " +
-                "ouverte. Rien ne charge\u00A0? Utilise le Wi-Fi du Karoo.",
+            "phone_note" to "Ton téléphone doit être sur le même Wi-Fi. Laisse cette page ouverte.",
             "phone_ok" to "Continuer",
             "phone_ok_body" to "Le Karoo peut créer son propre Wi-Fi pour ton téléphone, même " +
                 "sans internet. Android demande d’abord ta position : Doppio s’en sert juste " +
@@ -678,6 +677,13 @@ object StringsFrMechanic : Strings {
             "switch_new_heading" to "Des champs qui basculent",
             "switch_new_note" to "Certains duos tout prêts le font déjà. Dans les listes, repère " +
                 "cette pastille\u00A0:",
+            "tap_all" to "Au toucher, pour tous les champs",
+            "tap_all_help" to "Choisis ce qui se passe quand tu touches un champ pendant la " +
+                "sortie. Un champ qui a son propre choix le garde. Si une page s’ouvre, ◀ te " +
+                "ramène à ta sortie.",
+            "tap_all_long_press" to "Avec une action au toucher, l’appui long ne permet plus de " +
+                "changer un champ pendant la sortie. Un champ réglé sur «\u00A0Rien\u00A0» garde " +
+                "l’appui long.",
             "tap_beep" to "Bip",
             "tap_beep_shot_help" to "Un petit bip te dit que c’est enregistré.",
             "tap_beep_video_help" to "Un petit bip au début et à la sauvegarde.",
@@ -694,6 +700,8 @@ object StringsFrMechanic : Strings {
             "tap_camera_icon_help" to "Une icône dans le champ montre où toucher.",
             "tap_capture_consent" to "Au premier toucher de chaque sortie, le Karoo demande ton " +
                 "OK pour capturer l’écran.",
+            "tap_default" to "Action par défaut",
+            "tap_default_is" to "Par défaut\u00A0: {0}",
             "tap_needs_ok" to "Il faut ton OK",
             "tap_needs_ok_help" to "Android a demandé ton OK, la réponse était " +
                 "«\u00A0Annuler\u00A0». Touche pour autoriser.",
@@ -708,6 +716,7 @@ object StringsFrMechanic : Strings {
             "tap_open_blend" to "Ouvrir ce champ",
             "tap_open_fields" to "Ouvrir tous les champs",
             "tap_open_style" to "Ouvrir la page Style",
+            "tap_open_tapped" to "Ouvrir le champ touché",
             "tap_record_video" to "Filmer l’écran",
             "tap_record_video_help" to "Les vidéos sont enregistrées sur le Karoo, dans " +
                 "Movies/Doppio. Un second toucher arrête la vidéo plus tôt.",

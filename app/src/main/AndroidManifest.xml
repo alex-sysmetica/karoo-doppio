@@ -8,6 +8,21 @@
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
 
+  <!-- The page On your phone (KE-238): Doppio answers a phone on the same Wi-Fi while the page with
+       the QR code is open, and Android lets no app listen without this one. The rider is not asked
+       for it. Doppio itself calls nobody: its update check goes through the Karoo. -->
+  <uses-permission android:name="android.permission.INTERNET" />
+
+  <!-- The Karoo's own Wi-Fi for a phone, where there is no other (KE-238). For it Android before 13
+       asks the rider for the location, both kinds, though Doppio reads none: only once they open
+       that page away from a Wi-Fi. -->
+  <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+  <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+  <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+  <uses-feature android:name="android.hardware.wifi.direct" android:required="false" />
+  <uses-feature android:name="android.hardware.location" android:required="false" />
+
   <application
     android:name=".DoppioApp"
     android:allowBackup="false"

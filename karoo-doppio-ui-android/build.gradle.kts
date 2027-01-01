@@ -23,9 +23,6 @@ android {
 
 dependencies {
     api(project(":karoo-doppio-ui"))
-    // No public type uses it since the kit reads no Karoo setting; dropping it is a change of
-    // its own.
-    api(libs.kotlinx.coroutines.core)
     implementation(libs.androidx.core.ktx)
     testImplementation(libs.junit)
 }

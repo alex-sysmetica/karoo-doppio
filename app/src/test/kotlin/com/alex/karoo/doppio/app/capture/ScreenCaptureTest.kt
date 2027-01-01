@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -269,6 +270,19 @@ class ScreenCaptureTest {
             "Doppio_2026-12-20_09-04-07.png", CaptureFiles.nameOf(CaptureKind.SCREENSHOT, at),
         )
         assertEquals("Doppio_2026-12-20_09-04-07.mp4", CaptureFiles.nameOf(CaptureKind.VIDEO, at))
+    }
+
+    /** The list of captures (KE-238) reads the moment back from the name. */
+    @Test
+    fun aNameTellsItsMoment() {
+        val at = LocalDateTime.of(2026, 12, 20, 9, 4, 7)
+        for (kind in CaptureKind.entries) {
+            assertEquals(at, CaptureFiles.timeOf(CaptureFiles.nameOf(kind, at)))
+        }
+        assertEquals("a second one", at, CaptureFiles.timeOf("Doppio_2026-12-20_09-04-07 (1).png"))
+        for (other in listOf("", "Doppio_", "holiday.png", "Doppio_2026-13-40_09-04-07.png")) {
+            assertNull(other, CaptureFiles.timeOf(other))
+        }
     }
 
     private companion object {

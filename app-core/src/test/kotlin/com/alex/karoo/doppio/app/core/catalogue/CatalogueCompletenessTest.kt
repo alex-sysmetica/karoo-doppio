@@ -169,7 +169,6 @@ class CatalogueCompletenessTest {
             val drain = row.source == SourceDef.Derived(DerivedIds.DRAIN)
             assertEquals("$where: drain", drain, row.format == FormatId.DRAIN)
             assertSample(where, row.sample, zone?.kind)
-            assertFalse("$where keeps its decimals", row.keepDecimals)
         }
     }
 

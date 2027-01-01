@@ -79,6 +79,10 @@ object MarkIds {
      */
     val EXIT = MarkId("exit")
 
+    /** A plug out of its socket: the back pill where it ends a connection (KE-238). */
+    val UNPLUG = MarkId("unplug")
+    val SHARE = MarkId("share")
+
     /** ⇄ Something that switches by itself: the mark of a [Tag]. */
     val AUTO_SWITCH = MarkId("auto_switch")
 

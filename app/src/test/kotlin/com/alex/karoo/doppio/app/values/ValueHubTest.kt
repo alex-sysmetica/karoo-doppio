@@ -2090,6 +2090,35 @@ class ValueHubTest {
         }
     }
 
+    /**
+     * The old way ended on its descent, and the next one starts with a climb. Its first number is
+     * that of the descent again: it waits for the climb's, as at the start of a field.
+     */
+    @Test
+    fun theNextWayDoesNotStartOnTheSideOfTheOldOne() = runTest {
+        link.nav.value = ROUTE
+        link.ride.value = RidePhase.RECORDING
+        val seen = watchShown(hub(), ValueIds.DOPPIO_AUTO_CLIMB_LEFT)
+        send(UP, 5.0)
+        send(DOWN, 200.0)
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertEquals(DOWN to Reading.Live(200.0), seen.pairs().last())
+
+        link.nav.value = DESTINATION_NAV
+        for (id in listOf(UP, DOWN)) sendState(id, point())
+        advanceTimeBy(1_000)
+        runCurrent()
+        val before = seen.size
+        send(DOWN, 900.0)
+        advanceTimeBy(16)
+        runCurrent()
+        send(UP, 600.0)
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertEquals(listOf(UP to Reading.Live(600.0)), seen.pairs().drop(before))
+    }
+
     /** The numbers a gap counts on by itself are not the way's: a real one after it may be more. */
     @Test
     fun aGapDoesNotTurnTheSideOfTheWayToAPoi() = runTest {

@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.debug
 
 import android.os.Looper
+import com.alex.karoo.doppio.app.DoppioApp
 import com.alex.karoo.doppio.app.core.field.FieldEngine
 import com.alex.karoo.doppio.app.core.field.gen.BaselineIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
@@ -17,6 +18,7 @@ import com.alex.karoo.doppio.app.field.FontBook
 import com.alex.karoo.doppio.app.ui.AndroidFieldProbe
 import com.alex.karoo.doppio.app.ui.AppFonts
 import com.alex.karoo.doppio.app.ui.AppPalette
+import com.alex.karoo.doppio.app.ui.CaptureThumbs
 import com.alex.karoo.doppio.app.ui.FieldPreviews
 import com.alex.karoo.doppio.app.ui.elements.FieldDeps
 import com.alex.karoo.doppio.app.ui.elements.FieldViews
@@ -28,6 +30,7 @@ import com.alex.karoo.doppio.ui.android.elements.UiDeps
 import com.alex.karoo.doppio.ui.android.lab.HostFrames
 import com.alex.karoo.doppio.ui.android.lab.LabScaffold
 import com.alex.karoo.doppio.ui.android.lab.U2Frames
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 
 /**
@@ -50,7 +53,9 @@ class LabActivity : LabScaffold() {
         val lane = Dispatchers.Default.limitedParallelism(1)
         val previews = FieldPreviews(engine { check(!onMainThread()) }, lane)
         return ElementViewFactory.withKitViews().also {
-            FieldViews.register(it, FieldDeps(previews, book, FieldIconPaths))
+            val shelf = (application as DoppioApp).graph.shelf
+            val thumbs = CaptureThumbs(shelf, CoroutineScope(Dispatchers.Main))
+            FieldViews.register(it, FieldDeps(previews, book, FieldIconPaths, thumbs))
         }
     }
 

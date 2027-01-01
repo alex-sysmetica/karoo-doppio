@@ -1367,7 +1367,6 @@ class HomeWorld(
             w2,
             tp,
             u.keys.size > 1,
-            u.solo,
             flags == "open",
         )
         slots.add(unit)
@@ -2184,8 +2183,6 @@ class HomeWorld(
         return out
     }
 
-    internal fun variantOf(key: String, i: Int): Variant = variantsOf(key)[i]
-
     private val variantBags = HashMap<String, Bag<Int>>()
     private fun variantBag(k: String) =
         variantBags.getOrPut(k) { Bag(rs("near"), variantsOf(k).indices.toList()) }
@@ -2516,9 +2513,6 @@ class HomeWorld(
     var frontier: Int = 0
         private set
 
-    /** The stretch being planned. */
-    val planning: Int get() = curK
-
     private suspend fun SequenceScope<Unit>.run() {
         commitNext()
         yield(Unit)
@@ -2670,7 +2664,6 @@ class HomeWorld(
         val w2: Int,
         val tp: Int,
         val group: Boolean = false,
-        val solo: Boolean = false,
         val opening: Boolean = false,
     )
 

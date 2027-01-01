@@ -429,7 +429,6 @@ class HomeSpec private constructor(root: JsonObject) {
         )
     }
     val strip: Int = op.int("STRIP")
-    val stripLo: Int = op.int("LO")
     val treesFrom: Int = op.int("TREES_FROM")
     val nearFrom: Int = op.int("NEAR_FROM")
     val postFromM: Int = op.int("POST_FROM_M")

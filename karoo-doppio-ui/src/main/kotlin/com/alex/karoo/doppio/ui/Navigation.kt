@@ -18,7 +18,9 @@ interface Announcement
  * A fresh entry starts with no filter, every section open and the strip at 0. [example]: what
  * the page's example shows, on a page where the rider changes it, in the app's own words; `null`
  * as the page opens it. [before]: what the rider had before the first pick on a page that offers
- * it back after a pick (KE-205), in the app's own words; `null` until then.
+ * it back after a pick (KE-205), in the app's own words; `null` until then. [picked]: the ids of
+ * what the rider has marked on a page where several things can be marked and then handled together
+ * (KE-238); `null`: the page is as it opens, and a tap opens a thing instead of marking it.
  */
 data class ViewState(
     val filter: String? = null,
@@ -26,6 +28,7 @@ data class ViewState(
     val stripScroll: Int = 0,
     val example: String? = null,
     val before: String? = null,
+    val picked: Set<String>? = null,
 )
 
 /**
@@ -82,6 +85,12 @@ sealed interface ShellEvent {
 
     /** A tap on a touch-only target: hide the ring, keep the focus, run the target's press. */
     data class TapTarget(val element: ElementId) : ShellEvent
+
+    /** A finger was held on an element of [ScreenFrame.holds]: as [TapTarget], its own press. */
+    data class Hold(val element: ElementId) : ShellEvent
+
+    /** A finger has moved the content of [ScreenFrame.swipe] away: to the [next], or back. */
+    data class Swipe(val next: Boolean) : ShellEvent
 }
 
 /** The four hardware keys: ▲ ▼ ● ◀. There is no left or right key. */

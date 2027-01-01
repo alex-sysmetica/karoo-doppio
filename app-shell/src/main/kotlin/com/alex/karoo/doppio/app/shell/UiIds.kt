@@ -42,6 +42,15 @@ object RowSlots {
     val INTRO = IconSlot("row_intro")
     val HELP = IconSlot("row_help")
     val LICENCES = IconSlot("row_licences")
+
+    /** Screenshots, Show QR code on its page, and Share on a card there (KE-238). */
+    val SHOTS = IconSlot("row_shots")
+    val QR = IconSlot("row_qr")
+    val SHARE = IconSlot("row_share")
+
+    /** Select and Select all there: a circle with a tick; Select none: the circle alone. */
+    val PICK = IconSlot("row_pick")
+    val PICK_NONE = IconSlot("row_pick_none")
 }
 
 /**

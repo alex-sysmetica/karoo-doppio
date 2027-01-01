@@ -3,6 +3,8 @@ package com.alex.karoo.doppio.app.ui
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
+import com.alex.karoo.doppio.app.shell.web.WebLook
+import com.alex.karoo.doppio.app.shell.web.WebTones
 import com.alex.karoo.doppio.ui.ColourRef
 import com.alex.karoo.doppio.ui.android.UiPalette
 import kotlin.math.pow
@@ -144,6 +146,35 @@ class AppPalette private constructor(
             toneOf(colour, night) ?: checkNotNull(toneOf(ColourIds.KAROO, night)),
             night,
         )
+
+        /**
+         * The colours of the app's pages on a phone (KE-238), which has a day and a night too. The
+         * jersey in its gallery is Home's: the light tone also at night, and no plain black, on
+         * which its folds would not show.
+         */
+        fun webLook(colour: ColourId): WebLook {
+            val day = of(colour)
+            return WebLook(
+                day = tones(day),
+                night = tones(of(colour, night = true)),
+                jersey = if (day.accent == BLACK) NOIR_JERSEY else web(day.accent),
+            )
+        }
+
+        private fun tones(of: AppPalette) = WebTones(
+            page = web(of.page),
+            ground = web(of.greyGround),
+            text = web(of.text),
+            muted = web(of.muted),
+            line = web(of.line),
+            accent = web(of.accent),
+            onAccent = web(of.onAccent),
+        )
+
+        private const val BLACK = 0xFF000000.toInt()
+        private const val NOIR_JERSEY = "#2C2E31"
+
+        private fun web(colour: Int): String = "#%06X".format(colour and 0xFFFFFF)
 
         private fun toneOf(colour: ColourId, night: Boolean): Int? =
             ColourTableGen.byId(colour)

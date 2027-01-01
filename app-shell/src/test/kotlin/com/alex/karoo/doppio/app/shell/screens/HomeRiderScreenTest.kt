@@ -18,7 +18,6 @@ import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.PictureRef
 import com.alex.karoo.doppio.ui.PillWord
 import com.alex.karoo.doppio.ui.Row
-import com.alex.karoo.doppio.ui.RowKind
 import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.Text

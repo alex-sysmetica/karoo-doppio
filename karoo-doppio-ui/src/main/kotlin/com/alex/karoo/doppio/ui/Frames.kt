@@ -57,7 +57,9 @@ interface UiCtx {
  * [blursEdges]: the page scrolls under a blur at the top of the screen, down to `Dims.HEAD_H`, and
  * at its foot, from `Dims.FOOT_Y`; what stays in place there lies over it (KE-205). There the
  * focus on the first stop that scrolls shows the page from its top, and from [endStop] on, by
- * default the last stop that scrolls, down to its end.
+ * default the last stop that scrolls, down to its end. [touch]: what a tap presses beside the
+ * stops, also around the stops of one element. [holds]: what a finger does that is held; elsewhere
+ * a held finger is a tap when it leaves. [swipe]: what a finger does that goes sideways.
  */
 data class ScreenFrame<C>(
     val id: String,
@@ -74,6 +76,8 @@ data class ScreenFrame<C>(
     val onGrey: Boolean = false,
     val blursEdges: Boolean = false,
     val endStop: StopId? = null,
+    val holds: List<TouchTarget<C>> = emptyList(),
+    val swipe: Swipe<C>? = null,
 )
 
 /**
@@ -114,8 +118,19 @@ fun partsOf(stops: List<Stop<*>>, wholes: Set<StopId>): List<Int> {
 }
 
 /**
+ * A page that shows one of several things, in [element]: a finger that goes left brings the [next],
+ * one that goes right the [previous]; `null` where there is none.
+ */
+data class Swipe<C>(
+    val element: ElementId,
+    val next: ((C) -> Outcome?)?,
+    val previous: ((C) -> Outcome?)?,
+)
+
+/**
  * A touch-only target: an element a tap presses that is no key stop. Never in the focus order,
- * never the start, no pill. Its element keeps its own [Element.spoken].
+ * never the start, no pill. Its element keeps its own [Element.spoken]. An element with stops on
+ * its parts may be one too: a tap beside the parts then means the target.
  */
 data class TouchTarget<C>(val element: ElementId, val press: (C) -> Outcome?)
 
@@ -161,7 +176,7 @@ data class Spoken(
 enum class SpokenRole { BUTTON, SWITCH, OPTION, HEADING, IMAGE, TEXT }
 
 /**
- * The twelve things ● can do on a focused stop, each with its mark. ✓ only confirms a choice;
+ * The things ● can do on a focused stop, each with its mark. ✓ only confirms a choice;
  * a chip filters, a switch draws itself as it will be, Change goes inside a row of options.
  */
 enum class PillWord(val mark: MarkId) {

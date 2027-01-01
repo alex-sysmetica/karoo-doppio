@@ -124,6 +124,17 @@ class SavedStackTest {
         assertEquals(state, roundTrip(state))
     }
 
+    /** What a QR code or a question is for (KE-238): one picture stays one, not all of them. */
+    @Test
+    fun thePagesOfACaptureComeBackWithItsLink() {
+        for (page in listOf(ScreenId.PHONE, ScreenId.SHOT_DELETE)) {
+            for (link in listOf(null, "shots", "shots/s12")) {
+                val state = ShellState(listOf(Entry(Route(page, link = link))))
+                assertEquals("$page $link", state, roundTrip(state))
+            }
+        }
+    }
+
     /** The first run's Icons page went with KE-145: a setup left there opens on Zones under it. */
     @Test
     fun aSetupSavedOnTheIconsPageOpensOnZones() {
@@ -174,6 +185,7 @@ class SavedStackTest {
             """{"stack": [{"route": {"screen": "specialCard", "special": 1}}]}""",
             """{"stack": [{"route": {"screen": "specialCard", "special": 1, "card": 3}}]}""",
             """{"stack": [{"route": {"screen": "pickValue", "slot": 1, "role": "third"}}]}""",
+            """{"stack": [{"route": {"screen": "phone", "link": "trips/1"}}]}""",
             """{"stack": [{"route": {"screen": "home"}, "scroll": "top"}]}""",
             """{"stack": [{"route": {"screen": "home"}, "focus": 3}]}""",
             """{"stack": [{"route": {"screen": "home"}, "moved": "yes"}]}""",

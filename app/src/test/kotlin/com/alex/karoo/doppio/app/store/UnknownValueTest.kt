@@ -80,7 +80,6 @@ class UnknownValueTest {
             source = SourceDef.Stream("type", "field"),
             format = FormatId.DEC_1,
             unit = UnitFamily.SPEED,
-            keepDecimals = false,
             gate = Gate.NONE,
             sample = Sample.Text("30.1"),
             offered = true,

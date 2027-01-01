@@ -42,10 +42,10 @@ import com.alex.karoo.doppio.ui.kit.back
  * back pill and ◀ leave Doppio (KE-95: the page feels odd without the pill).
  *
  * Under the picture of the rider picked on Who rides on Home (KE-204), in the rider's colour, the
- * app's name and its version; the rows Fields, Specialty fields, Style and Settings; the hint card
- * while Doppio has not been on a ride page yet; then the news card of the newest release, with its
- * NEW badge while that release is unread. The page lies on grey, its rows and the news card are
- * white by day (KE-146).
+ * app's name and its version; the rows Fields, Specialty fields, Style, Screenshots (KE-238) and
+ * Settings; the hint card while Doppio has not been on a ride page yet; then the news card of the
+ * newest release, with its NEW badge while that release is unread. The page lies on grey, its rows
+ * and the news card are white by day (KE-146).
  */
 object HomeScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
@@ -95,6 +95,10 @@ object HomeScreen : Screen<BuildCtx> {
                 row(
                     ctx, "rStyle", RowSlots.STYLE, StringIds.STYLE,
                     ctx.inShort(ctx.ui.style), ScreenId.STYLE,
+                ),
+                row(
+                    ctx, "rShots", RowSlots.SHOTS, StringIds.SHOTS,
+                    ctx.t[StringIds.SHOTS_SUB], ScreenId.SHOTS,
                 ),
                 row(
                     ctx, "rSettings", RowSlots.SETTINGS, StringIds.SETTINGS,
@@ -255,10 +259,10 @@ private const val VER_W = 126.0
 private const val VER_H = 30.0
 private const val VER_SIZE = 18.0
 
-/** The four rows from y 340, one under the other. */
+/** The five rows from y 340, one under the other. */
 private const val ROWS_Y = 340
 
-/** The cards 11 px under the rows: from y 763 while the four rows are 103 high. */
+/** The cards 11 px under the rows: from y 866 while the five rows are 103 high. */
 private const val CARDS_GAP = 11
 
 /**

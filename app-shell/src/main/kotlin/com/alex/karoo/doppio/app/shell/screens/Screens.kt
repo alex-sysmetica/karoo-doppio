@@ -66,5 +66,9 @@ object Screens : ScreenRegistry<BuildCtx> {
         ScreenId.CONTRIB -> ContribScreen
         ScreenId.LICENCES -> LicencesScreen
         ScreenId.HOWTO -> HowToScreen
+        ScreenId.SHOTS -> ShotsScreen
+        ScreenId.SHOT -> ShotScreen
+        ScreenId.SHOT_DELETE -> ShotDeleteScreen
+        ScreenId.PHONE -> PhoneScreen
     }
 }

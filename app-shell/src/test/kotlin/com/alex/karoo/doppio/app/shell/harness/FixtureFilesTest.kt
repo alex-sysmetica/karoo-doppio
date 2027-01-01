@@ -141,7 +141,8 @@ class FixtureFilesTest {
                 env.clock24h,
             ),
         )
-        assertEquals(line.where, RecordCtx.env(line.lang, line.ui, env.notices), env)
+        val shown = RecordPlan.state(line.state).shown
+        assertEquals(line.where, RecordCtx.env(line.lang, line.ui, env.notices, shown), env)
         // The line's Karoo is in the line's language (KE-112).
         assertEquals(line.where, line.lang == en, env.karooEnglish)
         assertEquals(line.where, RecordCtx.VERSION_NAME, env.versionName)

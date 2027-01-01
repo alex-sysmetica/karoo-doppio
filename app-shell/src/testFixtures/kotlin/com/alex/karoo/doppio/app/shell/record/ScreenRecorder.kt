@@ -62,8 +62,14 @@ class ScreenRecorder(
         val widths = RecordingTextMeasure(measure(lang))
         val answers = ProbeAnswers()
         val fieldProbe = { names: FieldNames -> answers.probe(probe(names)) }
-        fun ctx(editor: FakeEditor, route: Route, view: ViewState, root: Boolean): BuildCtx =
-            RecordCtx.build(lang, editor, route, view, root, widths, fieldProbe, notices)
+        fun ctx(
+            editor: FakeEditor,
+            route: Route,
+            view: ViewState,
+            root: Boolean,
+            shown: RecordPlan.Shown = RecordPlan.Shown(),
+        ): BuildCtx =
+            RecordCtx.build(lang, editor, route, view, root, widths, fieldProbe, notices, shown)
 
         val lines = mutableListOf<LineKey>()
         val withFields = mutableSetOf<ScreenId>()
@@ -75,16 +81,17 @@ class ScreenRecorder(
             }
             screens.flatMap { RecordPlan.routes(state.id, it) }.forEach { route ->
                 val id = RecordPlan.lineId(state.id, route)
-                val frame = Screens.screen(route)
-                    .build(ctx(FakeEditor(state.ui), route, state.view, root = true))
+                val press = { editor: FakeEditor ->
+                    ctx(editor, route, state.view, root = true, state.shown)
+                }
+                val frame = Screens.screen(route).build(press(FakeEditor(state.ui)))
                 if (state.id == "fresh" && frame.elements.any(::drawsAField)) {
                     withFields += route.screen
                 }
-                val press = { editor: FakeEditor -> ctx(editor, route, state.view, root = true) }
                 lines += LineKey(id, state, route, line(lang, id, state, route, frame, press))
             }
         }
-        val walks = RecordPlan.WALKS.map { walk(lang, it, lines, ::ctx) }
+        val walks = RecordPlan.WALKS.map { walk(lang, it, lines) { e, r, v, root -> ctx(e, r, v, root) } }
         return Run(lang, lines.map { it.json }, walks, text(lang, widths, answers))
     }
 

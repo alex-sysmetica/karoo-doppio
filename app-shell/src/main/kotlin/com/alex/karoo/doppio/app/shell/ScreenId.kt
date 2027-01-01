@@ -58,4 +58,8 @@ enum class ScreenId(val id: String) {
     ON_TAP("onTap"),
     LICENCES("licences"),
     HOWTO("howto"),
+    SHOTS("shots"),
+    SHOT("shot"),
+    SHOT_DELETE("shotDelete"),
+    PHONE("phone"),
 }

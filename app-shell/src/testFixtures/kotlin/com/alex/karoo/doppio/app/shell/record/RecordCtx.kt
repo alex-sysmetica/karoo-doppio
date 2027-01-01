@@ -40,7 +40,7 @@ object RecordCtx {
 
     /**
      * The context of [route] in [lang], with the records [editor] holds now. [probe] answers for
-     * the field-names table of the context. [notices]: the notices text. The page `debug` alone
+     * the field-names table of the context. [notices]: the notices text. [shown]: a state's own. The page `debug` alone
      * gets the debug build's hooks ([Debug]): every other page is recorded as a release shows it.
      */
     fun build(
@@ -52,6 +52,7 @@ object RecordCtx {
         measure: TextMeasure,
         probe: (FieldNames) -> FieldProbe,
         notices: String,
+        shown: RecordPlan.Shown = RecordPlan.Shown(),
     ): BuildCtx {
         val stored = editor.ui
         val appLang = LangRule.app(stored.app, lang.value, ZONE)
@@ -68,7 +69,7 @@ object RecordCtx {
             measure = measure,
             fieldProbe = probe(names),
             catalogue = catalogue,
-            env = env(lang, stored, notices),
+            env = env(lang, stored, notices, shown),
             root = root,
             editor = editor,
             texts = ShellTexts(strings),
@@ -78,7 +79,12 @@ object RecordCtx {
     }
 
     /** The values from the Android side that a recording pins. */
-    fun env(lang: Lang, ui: UiState, notices: String): Env = Env(
+    fun env(
+        lang: Lang,
+        ui: UiState,
+        notices: String,
+        shown: RecordPlan.Shown = RecordPlan.Shown(),
+    ): Env = Env(
         versionName = VERSION_NAME,
         systemLang = lang,
         karooEnglish = LangRule.karooEnglish(lang.value),
@@ -87,6 +93,8 @@ object RecordCtx {
         clock24h = true,
         night = NightNow(),
         animateHome = ui.app.animateExamples,
+        captures = shown.captures,
+        phone = shown.phone,
     )
 
     /**

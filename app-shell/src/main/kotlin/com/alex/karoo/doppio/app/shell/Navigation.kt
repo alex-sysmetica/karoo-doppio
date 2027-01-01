@@ -15,8 +15,10 @@ import com.alex.karoo.doppio.ui.Destination
  * [special] are that specialty field's (KE-209), and so is `presets` for one of one value
  * (KE-206). [role]: which value `pickValue` fills.
  * [special]: the specialty field a page is about in place of a Blend, and [card] the one of its
- * cards, from 0, that `specialCard`, `blends` and `pickValue` are for (KE-201). The app pushes only
- * routes, so `Screens` and the controller cast an entry's route back to [Route].
+ * cards, from 0, that `specialCard`, `blends` and `pickValue` are for (KE-201). [link]: one of
+ * [PhoneLinks], what `phone` shows a QR code for, `shot` begins with and `shotDelete` asks about
+ * (KE-238). The app pushes only routes, so `Screens` and the controller cast an entry's route back
+ * to [Route].
  */
 data class Route(
     val screen: ScreenId,
@@ -24,6 +26,7 @@ data class Route(
     val role: PickRole? = null,
     val special: SpecialSlot? = null,
     val card: Int? = null,
+    val link: String? = null,
 ) : Destination
 
 /** An announcement as data: a string id and its arguments. No text is built in the engine. */

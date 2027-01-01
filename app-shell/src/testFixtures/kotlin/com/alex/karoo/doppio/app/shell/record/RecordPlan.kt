@@ -35,6 +35,11 @@ import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.gen.LangIds
 import com.alex.karoo.doppio.app.core.model.gen.LanguageTableGen
 import com.alex.karoo.doppio.app.core.model.withCard
+import com.alex.karoo.doppio.app.shell.CaptureItem
+import com.alex.karoo.doppio.app.shell.PhoneLinks
+import com.alex.karoo.doppio.app.shell.PhoneRefusal
+import com.alex.karoo.doppio.app.shell.PhoneState
+import com.alex.karoo.doppio.app.shell.PhoneStep
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.UiState
@@ -45,6 +50,7 @@ import com.alex.karoo.doppio.ui.Key
 import com.alex.karoo.doppio.ui.ShellEvent
 import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.ViewState
+import java.time.LocalDateTime
 
 /**
  * What a recording holds: the stored states, the screens each one is recorded on and with which
@@ -72,8 +78,17 @@ object RecordPlan {
     }
 
     /**
+     * What a page shows that is no record of the rider's (KE-238): the [captures] on the Karoo, and
+     * how far the link to a [phone] is.
+     */
+    data class Shown(
+        val captures: List<CaptureItem> = emptyList(),
+        val phone: PhoneState = PhoneState.Looking,
+    )
+
+    /**
      * One stored state. [view]: the picker view its pages open with. [langs]: the languages it
-     * is recorded in, `null` for all.
+     * is recorded in, `null` for all. [shown]: what there is beside the records.
      */
     data class State(
         val id: String,
@@ -81,6 +96,7 @@ object RecordPlan {
         val screens: Screens,
         val view: ViewState = ViewState(),
         val langs: Set<Lang>? = null,
+        val shown: Shown = Shown(),
     )
 
     /** The state `news`: lower than every release, never `null`. */
@@ -238,6 +254,42 @@ object RecordPlan {
     private fun style(f: (com.alex.karoo.doppio.app.core.model.StyleSettings) ->
     com.alex.karoo.doppio.app.core.model.StyleSettings): UiState =
         fresh.copy(style = f(fresh.style))
+
+    /** A video, and two screenshots of two days: the newest first. */
+    private val captures = LocalDateTime.of(2026, 12, 31, 14, 5).let { at ->
+        listOf(
+            CaptureItem("v7", video = true, at = at, seconds = 15, bytes = 7_500_000),
+            CaptureItem("s12", video = false, at = at.minusMinutes(1), bytes = 120_000),
+            CaptureItem("s3", video = false, at = at.minusDays(1), bytes = 90_000),
+        )
+    }
+
+    /** The states of the link to a phone, by the end of their id: `phone_join`. */
+    private val phones: Map<String, PhoneState> = run {
+        val base = "http://192.168.1.20:8080/AbCdEfGh1234/"
+        val join = "WIFI:T:WPA;S:DIRECT-K3-Doppio-abc;P:abcdefgh2345;;"
+        fun own(step: PhoneStep) = PhoneState.Up(base, step, join, joined = true)
+        val linked = PhoneState.Up(base, PhoneStep.LINKED, met = true)
+        mapOf(
+            "scan" to PhoneState.Up(base, PhoneStep.SCAN),
+            "own_failed" to PhoneState.Up(base, PhoneStep.SCAN, ownFailed = true),
+            "join" to own(PhoneStep.JOIN).copy(joined = false),
+            "joined" to own(PhoneStep.JOIN),
+            "open" to own(PhoneStep.SCAN),
+            "linked" to linked,
+            "quiet" to linked.copy(quiet = true),
+            "ask" to linked.copy(step = PhoneStep.ASK),
+            "making" to PhoneState.Making,
+            "dropped" to PhoneState.Dropped,
+            "ok" to PhoneState.NeedsOk(),
+            "no" to PhoneState.NeedsOk(PhoneRefusal.ONCE),
+            "never" to PhoneState.NeedsOk(PhoneRefusal.FOR_GOOD),
+            "location" to PhoneState.LocationOff,
+            "off" to PhoneState.WifiOff,
+            "failed" to PhoneState.Failed,
+            "ended" to PhoneState.Ended,
+        )
+    }
 
     private val FIELD_SCREENS = listOf(ScreenId.FIELD, ScreenId.FIELDS)
 
@@ -536,7 +588,31 @@ object RecordPlan {
             ),
             only(ScreenId.FIELD, ScreenId.ON_TAP),
         ),
-    ) + HomeRider.entries.drop(1).map { rider ->
+        // Screenshots and videos (KE-238): the list, one of them and the question; then the list
+        // and the question while two are marked, and the video while it plays
+        State(
+            SHOTS,
+            filled,
+            only(ScreenId.SHOTS, ScreenId.SHOT, ScreenId.SHOT_DELETE),
+            shown = Shown(captures),
+        ),
+        State(
+            SHOTS_MARKED,
+            filled,
+            only(ScreenId.SHOTS, ScreenId.SHOT_DELETE),
+            view = ViewState(picked = setOf("v7", "s3")),
+            shown = Shown(captures),
+        ),
+        State(
+            "shot_playing",
+            filled,
+            only(ScreenId.SHOT),
+            view = ViewState(example = "v7", picked = setOf("v7")),
+            shown = Shown(captures),
+        ),
+    ) + phones.map { (id, phone) ->
+        State("phone_$id", filled, only(ScreenId.PHONE), shown = Shown(captures, phone))
+    } + HomeRider.entries.drop(1).map { rider ->
         // Each other rider on Home (KE-204), where the pick is made and named, and where it shows
         State(
             "rider_${rider.id}",
@@ -553,7 +629,8 @@ object RecordPlan {
      * Header, whose icons are its own, and beside an auto-switch value, whose sides are taken. In
      * `own_style` the style pages are those of its five Blends, not of all fields. In `trio` the
      * same pages are those of the middle card of a specialty field, and in `trio_style` the style
-     * pages those of its two fields. In `zone_fields` they are those of its three.
+     * pages those of its two fields. In `zone_fields` they are those of its three. In `shots` the
+     * page of one capture and the question are about a screenshot, in `shots_marked` about two.
      */
     fun routes(state: String, screen: ScreenId): List<Route> {
         val first = SpecialSlot(1)
@@ -602,6 +679,14 @@ object RecordPlan {
                 else -> Unit
             }
         }
+        if (state == SHOTS && screen == ScreenId.SHOT) {
+            return listOf(Route(screen, link = PhoneLinks.shot("s12")))
+        }
+        if (screen == ScreenId.SHOT_DELETE) when (state) {
+            SHOTS -> return listOf(Route(screen, link = PhoneLinks.shot("s12")))
+            SHOTS_MARKED ->
+                return listOf(Route(screen, link = PhoneLinks.several(listOf("v7", "s3"))))
+        }
         val slots = when (state) {
             "filled" -> (1..4).map(::Slot)
             OWN_STYLE -> (1..5).map(::Slot)
@@ -630,6 +715,10 @@ object RecordPlan {
     private const val TRIO_EMPTY = "trio_empty"
 
     private const val ZONE_FIELDS = "zone_fields"
+
+    private const val SHOTS = "shots"
+
+    private const val SHOTS_MARKED = "shots_marked"
 
     private val BOTH_ROLES = setOf(
         "filled", "fields_en", "header_bar_off", "auto", "auto_filter",

@@ -199,12 +199,18 @@ class FixtureWalkTest {
         }
     }
 
-    /** Else `welcome` opened from Settings would leave the app where the engine pops. */
+    /**
+     * Else `welcome` opened from Settings would leave the app where the engine pops. Two pages have
+     * a ◀ that does something else: it ends the marking, or turns to another step of the link.
+     */
     @Test
-    fun aPageWhoseBackOnlyLeavesTheAppHasNoOnBackOfItsOwn() =
-        ScreenFixtures.lines().forEach { line ->
-            assertNull(line.where, FixtureScreen(line).build(line.ctx()).onBack)
-        }
+    fun aPageWhoseBackOnlyLeavesTheAppHasNoOnBackOfItsOwn() {
+        val own = ScreenFixtures.lines()
+            .filter { FixtureScreen(it).build(it.ctx()).onBack != null }
+            .map { it.route.screen }
+            .toSet()
+        assertEquals(setOf(ScreenId.SHOTS, ScreenId.PHONE), own)
+    }
 
     @Test
     fun theResultOfTheEngineReadsAsAStepOfAWalk() {

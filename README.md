@@ -389,7 +389,9 @@ The plain Kotlin parts hold most of Doppio's own code. They have never heard of 
 
 ## 🔒 Privacy
 
-No account, no ads, no tracking. Your screenshots and videos stay on the Karoo. The only thing Doppio sends is an update check to GitHub, and you can switch it off in Settings.
+No account, no ads, no tracking. The only thing Doppio sends over the internet is an update check to GitHub, and you can switch it off in Settings.
+
+Your screenshots and videos stay on the Karoo, until you show their QR code to your phone. Then they go straight to it over your Wi-Fi, with no server in between, and only while that page is open. Where there is no Wi-Fi, the Karoo can make its own. Android asks for your location before that: Doppio needs the permission for the Wi-Fi only.
 
 <br>
 

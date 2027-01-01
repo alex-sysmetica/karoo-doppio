@@ -6,12 +6,16 @@ import com.alex.karoo.doppio.app.core.field.PaletteSpec
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.shell.BuildCtx
+import com.alex.karoo.doppio.app.shell.CaptureCard
+import com.alex.karoo.doppio.app.shell.CaptureStage
+import com.alex.karoo.doppio.app.shell.CodeSteps
 import com.alex.karoo.doppio.app.shell.Field
 import com.alex.karoo.doppio.app.shell.FieldCard
 import com.alex.karoo.doppio.app.shell.FieldOptionCard
 import com.alex.karoo.doppio.app.shell.FieldPair
 import com.alex.karoo.doppio.app.shell.IconLead
 import com.alex.karoo.doppio.app.shell.IconLeads
+import com.alex.karoo.doppio.app.shell.LinkMotion
 import com.alex.karoo.doppio.app.shell.NightCard
 import com.alex.karoo.doppio.app.shell.PictureCard
 import com.alex.karoo.doppio.app.shell.Samples
@@ -239,6 +243,21 @@ private fun ScreenLine.toElement(e: ElementLine, ctx: BuildCtx): Element {
             selected = flag(e.selected, "selected"),
             spoken = spoken,
         )
+        "shot" -> {
+            val shot = e.shot ?: error("$where.${id.id} has no capture")
+            val length = e.text.firstOrNull { ':' in it && ',' !in it }
+            val label = e.text.lastOrNull { it != length }
+            CaptureCard(id, rect, e.fixed, shot.capture, length, label, shot.picked, spoken)
+        }
+        "stage" -> {
+            val shot = e.shot ?: error("$where.${id.id} has no capture")
+            CaptureStage(
+                id, rect, e.fixed, shot.capture, e.text.singleOrNull(), shot.before, shot.after,
+                playing = shot.picked == true, animated = e.on == true, spoken = spoken,
+            )
+        }
+        "steps" -> CodeSteps(id, rect, e.fixed, e.current ?: 0, e.count ?: 0, spoken)
+        "motion" -> LinkMotion(id, rect, e.fixed, flag(e.on, "on"), spoken)
         "zones" -> ZoneRows(
             id, rect, e.fixed,
             rows = e.rows.mapIndexed { i, row ->

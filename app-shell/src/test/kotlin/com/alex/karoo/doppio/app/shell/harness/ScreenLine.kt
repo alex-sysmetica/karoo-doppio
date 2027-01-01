@@ -33,6 +33,8 @@ import com.alex.karoo.doppio.ui.TextAlign
 import com.alex.karoo.doppio.ui.ViewState
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * One line of `screens-<lang>.jsonl.gz`: one screen in one state, just opened, as the code drew it
@@ -111,7 +113,8 @@ data class LineEnv(
  *
  * The rest is there for the types that have it, else `null` or the default: [scale] and [f] on a
  * field, [drawnIcons] (the value icons as drawn, so already placed) on a picker's option, [rows]
- * on the zone examples, [tabs] on the key tabs, [notice] on a card preview. [f]
+ * on the zone examples, [tabs] on the key tabs, [notice] on a card preview, [shot] on a capture's
+ * card and on its page. [f]
  * holds the shots as the code made them; a shot without content is the empty cup.
  */
 class ElementLine(
@@ -140,6 +143,18 @@ class ElementLine(
     val notice: NoticePreview?,
     val parts: Parts?,
     val tagAt: TagAt?,
+    val shot: ShotLine?,
+)
+
+/**
+ * A capture (KE-238): its id, whether it is marked on a card, `null` where none is being marked, or
+ * plays on its page, and the two beside it there.
+ */
+data class ShotLine(
+    val capture: String,
+    val picked: Boolean?,
+    val before: String?,
+    val after: String?,
 )
 
 /**
@@ -362,6 +377,13 @@ private fun readElement(json: JsonElement, line: String): ElementLine = json.fie
             )
         },
         tagAt = optional("tagAt")?.asEnum<TagAt>("$at.tagAt"),
+        shot = optional("shot")?.fields("$at.shot") {
+            fun word(key: String) = optional(key)?.takeUnless { it is JsonNull }
+                ?.asText("$at.shot.$key")
+            val picked = optional("picked")?.takeUnless { it is JsonNull }
+                ?.jsonPrimitive?.boolean
+            ShotLine(text("capture"), picked, word("before"), word("after"))
+        },
     )
 }
 
@@ -467,6 +489,7 @@ internal fun readRoute(json: JsonElement, at: String): Route = json.fields(at) {
         // Written only on a page about a specialty field.
         special = if (has("special")) SpecialSlot(int("special")) else null,
         card = if (has("card")) int("card") else null,
+        link = if (has("link")) text("link") else null,
     )
 }
 
@@ -478,6 +501,7 @@ private fun readView(json: JsonElement, at: String): ViewState = json.fields(at)
         // Written only where the rider changed the example, or picked something.
         example = if (has("example")) text("example") else null,
         before = if (has("before")) text("before") else null,
+        picked = if (has("picked")) texts("picked").toSet() else null,
     )
 }
 

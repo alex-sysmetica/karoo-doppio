@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app
 
+import com.alex.karoo.doppio.app.capture.CaptureShelf
 import com.alex.karoo.doppio.app.capture.ProjectionGrabber
 import com.alex.karoo.doppio.app.capture.ScreenCapture
 import com.alex.karoo.doppio.app.core.catalogue.Catalogue
@@ -12,6 +13,7 @@ import com.alex.karoo.doppio.app.field.FontBook
 import com.alex.karoo.doppio.app.field.IconPaths
 import com.alex.karoo.doppio.app.karoo.KarooLink
 import com.alex.karoo.doppio.app.karoo.KarooPort
+import com.alex.karoo.doppio.app.phone.PhoneLink
 import com.alex.karoo.doppio.app.ride.LocaleSource
 import com.alex.karoo.doppio.app.ride.NightSource
 import com.alex.karoo.doppio.app.ride.PageSource
@@ -51,6 +53,12 @@ interface AppGraph {
 
     /** What [capture] reads the screen with: it holds the rider's consent. Main thread only. */
     val grabber: ProjectionGrabber
+
+    /** The screenshots and videos that are kept (KE-238). */
+    val shelf: CaptureShelf
+
+    /** The link of the page On your phone (KE-238). Main thread only. */
+    val phone: PhoneLink
 
     /** Readings by value id. */
     val values: ValueHub

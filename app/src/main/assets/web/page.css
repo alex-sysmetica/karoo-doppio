@@ -1,0 +1,388 @@
+/* The look of every page that Doppio shows on a phone (KE-238). The colours come with the page,
+   from the app's palette (WebPage.kt): by day and at night, and the rider's own. Which of the two
+   is the phone's to say, until data-theme does. The buttons are those of doppiocycling.com. */
+@font-face { font-family: Plex; src: url(sans); font-weight: 100 700; }
+@font-face { font-family: PlexC; src: url(bold); font-weight: 700; }
+
+* { box-sizing: border-box; margin: 0; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body {
+  background: var(--page); color: var(--text);
+  font: 500 16px/1.4 Plex, system-ui, sans-serif;
+  padding-bottom: calc(40px + env(safe-area-inset-bottom)); overflow-x: clip;
+}
+a, button, label {
+  color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent;
+}
+button { font: inherit; border: 0; background: none; cursor: pointer; }
+svg { display: block; fill: none; stroke: currentColor; stroke-width: 2; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.top {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; align-items: center; gap: 10px;
+  padding: calc(9px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 9px
+    max(16px, env(safe-area-inset-left));
+}
+/* Its glass is on a layer of its own, or the menu that opens from it could not be glass as well. */
+.top::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--page) 78%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(180%); backdrop-filter: blur(14px) saturate(180%);
+}
+.top img { width: 32px; height: 32px; border-radius: 8px; }
+.top b {
+  font: 700 23px/1 PlexC, system-ui, sans-serif; letter-spacing: -.01em; margin-right: auto;
+}
+
+/* The buttons are of the site's clear glass (_mixins.scss there): white, what lies under them shows
+   through, and only the rim and the shadow at the bottom catch a little of the rider's colour. The
+   one of coloured glass is the play sign. Black and white here are light and shade, no colours of
+   the palette's. */
+:root {
+  color-scheme: light dark;
+  --base: url(phone-day-base); --shade: url(phone-day-shade); --tint: url(phone-tint);
+  --base-done: url(phone-done-day-base); --shade-done: url(phone-done-day-shade);
+  --tint-done: url(phone-done-tint);
+  --glass: 255 255 255;
+  --clear: linear-gradient(#ffffffcc, #ffffff00 60%), linear-gradient(#0000000a 0 0);
+  --rim: linear-gradient(125deg, #ffffff 26%, #00000017 46%, #0000000f 58%, #ffffff 78%);
+  --light: inset 0 0 7px #00000012, 0 0 0 .5px #00000029, 0 10px 24px -12px #00000040,
+    0 1px 3px #00000012;
+  --drop: linear-gradient(#ffffff, #ffffffcc);
+  --drop-light: 0 0 0 .5px #00000021, 0 3px 9px -3px #00000040, 0 1px 2px #00000014;
+  --hint: color-mix(in srgb, var(--accent) 9%, transparent);
+  --edge: color-mix(in srgb, var(--accent) 70%, transparent);
+  --cast: color-mix(in srgb, var(--accent) 42%, transparent);
+}
+[data-theme=light] { color-scheme: light; }
+[data-theme=dark] { color-scheme: dark; }
+/* At night: once for a phone that is dark, once for a page that is to be. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) {
+    --glass: 46 46 46; --clear: linear-gradient(#ffffff1f, #ffffff08 60%);
+    --rim: linear-gradient(125deg, #ffffff80, #ffffff24 32%, #ffffff17 60%, #ffffff66);
+    --light: inset 0 0 10px #ffffff0f, inset 0 1px 1px #ffffff1f, 0 0 0 .5px #00000080,
+      0 10px 22px -12px #000000cc;
+    --drop: linear-gradient(#ffffff38, #ffffff1f);
+    --drop-light: inset 1px 1px 1px -.5px #ffffff8c, 0 0 0 1px #ffffff14, 0 3px 8px -2px #000000cc;
+    --base: url(phone-night-base); --shade: url(phone-night-shade);
+    --base-done: url(phone-done-night-base); --shade-done: url(phone-done-night-shade);
+  }
+}
+:root[data-theme=dark] {
+  --glass: 46 46 46; --clear: linear-gradient(#ffffff1f, #ffffff08 60%);
+  --rim: linear-gradient(125deg, #ffffff80, #ffffff24 32%, #ffffff17 60%, #ffffff66);
+  --light: inset 0 0 10px #ffffff0f, inset 0 1px 1px #ffffff1f, 0 0 0 .5px #00000080,
+    0 10px 22px -12px #000000cc;
+  --drop: linear-gradient(#ffffff38, #ffffff1f);
+  --drop-light: inset 1px 1px 1px -.5px #ffffff8c, 0 0 0 1px #ffffff14, 0 3px 8px -2px #000000cc;
+  --base: url(phone-night-base); --shade: url(phone-night-shade);
+  --base-done: url(phone-done-night-base); --shade-done: url(phone-done-night-shade);
+}
+@media (min-width: 700px) {
+  :root {
+    --base: url(desktop-day-base); --shade: url(desktop-day-shade); --tint: url(desktop-tint);
+    --base-done: url(desktop-done-day-base); --shade-done: url(desktop-done-day-shade);
+    --tint-done: url(desktop-done-tint);
+  }
+  :root[data-theme=dark] {
+    --base: url(desktop-night-base); --shade: url(desktop-night-shade);
+    --base-done: url(desktop-done-night-base); --shade-done: url(desktop-done-night-shade);
+  }
+}
+@media (min-width: 700px) and (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) {
+    --base: url(desktop-night-base); --shade: url(desktop-night-shade);
+    --base-done: url(desktop-done-night-base); --shade-done: url(desktop-done-night-shade);
+  }
+}
+.glass {
+  position: relative; color: var(--text);
+  box-shadow: var(--light), 0 10px 16px -13px var(--cast);
+  background: radial-gradient(70% 60% at 50% 112%, var(--hint), transparent), var(--clear),
+    rgb(var(--glass) / .5);
+  -webkit-backdrop-filter: blur(16px) saturate(180%); backdrop-filter: blur(16px) saturate(180%);
+  transition: scale .3s cubic-bezier(.3, 1.3, .5, 1);
+}
+.glass::after, .sizes label::after {
+  content: ""; position: absolute; inset: 0; padding: 1.5px; border-radius: inherit;
+  background: radial-gradient(56% 74% at 50% 100%, var(--edge), transparent), var(--rim);
+  pointer-events: none;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+.glass:active { scale: .95; }
+.glass:disabled { opacity: .4; }
+.pill {
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  min-height: 48px; padding: 12px 28px; border-radius: 999px; font-weight: 600; line-height: 1.2;
+}
+.pill svg { width: 20px; height: 20px; }
+.pill.low { min-height: 40px; padding: 8px 17px 8px 14px; font-size: 15px; gap: 8px; }
+.pill.low svg { width: 24px; height: 24px; }
+.round {
+  display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%;
+}
+.round svg { width: 18px; height: 18px; }
+
+/* The settings, a pane of the same glass under its button: the site's chainring, which takes a
+   pedal stroke as it opens. */
+.settings { position: relative; }
+.settings summary { list-style: none; cursor: pointer; width: 40px; height: 40px; }
+.settings summary::-webkit-details-marker { display: none; }
+.ring { fill: currentColor; stroke: none; transition: transform .4s ease; }
+.settings .ring { width: 24px; height: 24px; }
+.settings[open] .ring { transform: rotate(45deg); }
+.menu {
+  position: absolute; right: 0; top: calc(100% + 10px);
+  display: grid; gap: 6px; min-width: 214px; padding: 8px 6px 6px;
+  border-radius: 22px; box-shadow: var(--light), 0 18px 48px -16px #0000005c;
+  background: var(--clear), rgb(var(--glass) / .84);
+  -webkit-backdrop-filter: blur(20px) saturate(190%); backdrop-filter: blur(20px) saturate(190%);
+  transform-origin: calc(100% - 20px) 0; animation: unfolds .24s cubic-bezier(.3, 1.3, .5, 1);
+}
+.menu .pick + div, .menu div + div { border-top: 1px solid var(--line); padding-top: 8px; }
+.menu p { padding: 2px 12px 4px; font-size: 14px; color: var(--muted); }
+.menu button {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 12px;
+  border-radius: 14px; font-weight: 500; text-align: start; color: var(--text);
+}
+.menu button:active { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.menu span { margin-right: auto; }
+.menu svg { width: 20px; height: 20px; flex: none; }
+.menu svg:last-child { visibility: hidden; color: var(--accent); stroke-width: 3; }
+.menu [aria-checked=true] svg:last-child { visibility: visible; }
+.storage p { padding-bottom: 7px; }
+.storage small { display: block; padding: 0 12px 3px; font-size: 14px; }
+.storage small:last-child { color: var(--muted); padding-bottom: 7px; }
+.menu .bar { width: calc(100% - 24px); height: 6px; margin: 0 12px 8px; border-radius: 3px; }
+.menu .bar path { fill: var(--accent); stroke: none; }
+.menu .bar path:first-child { fill: color-mix(in srgb, var(--text) 14%, transparent); }
+.menu .bar:last-child { visibility: visible; }
+
+/* A question over all else, before something ends or goes for good. */
+#ask {
+  margin: auto; width: min(330px, 100% - 40px); padding: 24px 20px 18px; border: 0;
+  border-radius: 26px; color: var(--text); box-shadow: var(--light), 0 24px 60px -18px #0009;
+  background: var(--clear), rgb(var(--glass) / .9);
+  -webkit-backdrop-filter: blur(20px) saturate(190%); backdrop-filter: blur(20px) saturate(190%);
+}
+#ask[open] { animation: unfolds .24s cubic-bezier(.3, 1.3, .5, 1); }
+#ask::backdrop { background: #0005; }
+#ask p { font-size: 18px; font-weight: 600; line-height: 1.35; text-align: center; }
+#ask div { display: flex; gap: 10px; margin-top: 20px; }
+#ask .pill { flex: 1; padding: 12px 10px; }
+#ask .no { font-weight: 500; }
+@media (scripting: none) { .settings, .view .delete { display: none; } }
+
+/* The Karoo does not answer: a note over the lower edge that stays until it does, and what needs
+   the Karoo steps back. */
+#lost {
+  position: fixed; z-index: 30; left: 16px; right: 16px; margin: 0 auto; max-width: 430px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 14px; padding: 13px 18px; border-radius: 22px;
+  background: var(--clear), rgb(var(--glass) / .88); animation: rises .3s ease-out;
+}
+#lost svg { width: 30px; height: 30px; flex: none; color: var(--accent); }
+#lost.gone svg { animation: waits 1.6s ease-in-out infinite; }
+#lost p { display: none; font-size: 15px; line-height: 1.3; }
+#lost.gone .gone, #lost.old .old, #lost.back .back { display: block; }
+#lost b { display: block; }
+#lost.nudge { animation: nudges .35s ease; }
+.lost .top form button, .lost a.save, .lost .card a.round, .lost nav a, .lost .delete,
+.busy .delete, .busy .top form button {
+  opacity: .4;
+}
+.busy .card, .busy .view .acts, .busy .top form { pointer-events: none; }
+.busy [aria-selected=true] { animation: waits 1.2s ease-in-out infinite; }
+.broken { opacity: 0; }
+
+/* The gallery: the picture, the rider's colour through the mask of one jersey, and its folds. On a
+   phone a slim band; on a wide screen a hall as low as the road on doppiocycling.com, over the
+   whole window, which sees as much of it as it is wide. On the last page nobody takes pictures. */
+.hero {
+  --size: 100% 100%;
+  position: relative; overflow: hidden; background: var(--ground); aspect-ratio: 1500 / 625;
+}
+.hero.done { --base: var(--base-done); --shade: var(--shade-done); --tint: var(--tint-done); }
+.hero i { position: absolute; inset: 0; background: var(--base) center / var(--size); }
+.hero i:nth-child(2) {
+  background: var(--jersey);
+  -webkit-mask: var(--tint) center / var(--size); mask: var(--tint) center / var(--size);
+}
+.hero i:nth-child(3) { background-image: var(--shade); }
+
+main { max-width: 1000px; margin: 0 auto; padding: 0 12px; }
+/* The title and what can be done with the cards: one bar that stays in sight under the top one, the
+   same while cards are picked. */
+.head {
+  position: sticky; top: calc(58px + env(safe-area-inset-top)); z-index: 4;
+  display: flex; align-items: center; gap: 12px; min-height: 59px;
+  margin: 0 -12px 14px; padding: 8px 16px;
+}
+/* Its glass goes over the whole window. */
+.head::before {
+  content: ""; position: absolute; inset: 0 calc(50% - 50vw); z-index: -1;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--page) 82%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(180%); backdrop-filter: blur(14px) saturate(180%);
+}
+h1 {
+  font: 700 26px/1.2 PlexC, system-ui, sans-serif; letter-spacing: -.01em; margin-right: auto;
+}
+.text { color: var(--muted); padding: 0 4px; }
+
+/* How large the cards are: three switches that need no script. */
+.size { position: absolute; opacity: 0; pointer-events: none; }
+.sizes {
+  display: flex; flex: none; padding: 3px; border-radius: 999px; background: var(--clear);
+  box-shadow: inset 0 0 7px #00000012, 0 0 0 .5px #00000029;
+}
+.sizes label {
+  position: relative; display: grid; place-items: center; width: 44px; height: 36px;
+  border-radius: 999px; color: var(--muted); cursor: pointer;
+}
+.sizes label::after { content: none; }
+.sizes svg { width: 18px; height: 18px; fill: currentColor; stroke: none; }
+#small:checked ~ .head [for=small], #medium:checked ~ .head [for=medium],
+#large:checked ~ .head [for=large] {
+  color: var(--text); background: var(--drop);
+  box-shadow: var(--drop-light), 0 8px 12px -10px var(--cast);
+}
+#small:checked ~ .head [for=small]::after, #medium:checked ~ .head [for=medium]::after,
+#large:checked ~ .head [for=large]::after { content: ""; }
+
+/* Picking: the title says how many, and what can be done with them stands where the sizes were. */
+.picked { display: none; flex: none; align-items: center; gap: 8px; }
+.selecting .picked { display: flex; }
+.selecting .sizes { display: none; }
+.mark {
+  position: absolute; right: 8px; top: 8px; display: none; place-items: center;
+  width: 28px; height: 28px; border-radius: 50%; color: transparent;
+  background: rgb(var(--glass) / .7); box-shadow: inset 0 0 0 2px var(--muted), 0 2px 6px #0003;
+}
+.mark svg { width: 16px; height: 16px; stroke-width: 3.4; }
+.selecting .mark { display: grid; }
+.card { transition: scale .2s ease, box-shadow .2s ease; }
+.grid .card {
+  -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+}
+.selecting .card { cursor: pointer; }
+.selecting .card .round, .selecting .play { visibility: hidden; }
+.selecting [aria-selected=true] { scale: .95; box-shadow: 0 0 0 3px var(--accent); }
+.selecting [aria-selected=true] .mark {
+  color: var(--on); background: var(--accent); box-shadow: 0 0 0 2px var(--page);
+}
+
+.grid { display: grid; gap: 12px; align-items: start;
+  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); }
+#small:checked ~ .grid { gap: 8px; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+#large:checked ~ .grid { gap: 16px; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
+.card {
+  overflow: hidden; border-radius: 14px; background: var(--page);
+  box-shadow: 0 0 0 1px var(--line), 0 10px 22px -18px #0008;
+}
+.shot { position: relative; display: block; background: var(--ground); }
+.shot img {
+  display: block; width: 100%; height: auto; aspect-ratio: 3 / 5; background: var(--ground);
+}
+.shot + div {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  min-height: 52px; padding: 8px 8px 8px 12px; border-top: 1px solid var(--line);
+}
+.shot + div span { font-size: 14px; line-height: 1.25; color: var(--muted); }
+#small:checked ~ .grid .round { display: none; }
+#small:checked ~ .grid .shot + div { min-height: 0; padding: 6px; justify-content: center; }
+#small:checked ~ .grid .shot + div span { font-size: 12px; text-align: center; }
+.play {
+  position: absolute; inset: 0; margin: auto; display: grid; place-items: center;
+  width: 56px; height: 56px; border-radius: 50%; color: var(--on);
+  background: linear-gradient(#ffffff73, #ffffff00 55%),
+    color-mix(in srgb, var(--accent) 80%, transparent);
+  box-shadow: inset 0 0 0 1.5px #ffffff66, inset 0 -6px 10px -6px #ffffff80, 0 8px 18px -8px #0009;
+  -webkit-backdrop-filter: blur(6px) saturate(170%); backdrop-filter: blur(6px) saturate(170%);
+}
+.play svg { width: 22px; height: 22px; fill: currentColor; stroke: none; translate: 2px; }
+#small:checked ~ .grid .play { width: 38px; height: 38px; }
+.long {
+  position: absolute; right: 7px; bottom: 7px; padding: 2px 7px; border-radius: 6px;
+  background: #000c; color: #fff; font-size: 12px; font-weight: 600;
+}
+nav { display: flex; gap: 12px; margin-top: 20px; }
+nav .pill { flex: 1; }
+
+/* One of them, over the others: those are blurred, and a tap beside it goes back to them. All of
+   the page lie side by side in the track, so a finger goes from one to the next. */
+[hidden] { display: none !important; }
+.view { display: none; }
+.showing { overflow: hidden; }
+.showing .view {
+  --tall: min(62vh, 660px); --tall: min(62dvh, 660px);
+  position: fixed; inset: 0; z-index: 20; display: grid; align-content: center;
+  justify-items: center; gap: 14px;
+  padding: calc(66px + env(safe-area-inset-top)) 0 calc(20px + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--page) 42%, transparent);
+  -webkit-backdrop-filter: blur(13px) saturate(150%); backdrop-filter: blur(13px) saturate(150%);
+  animation: comes .22s ease-out;
+}
+.view .close {
+  position: absolute; right: max(14px, env(safe-area-inset-right));
+  top: calc(12px + env(safe-area-inset-top)); width: 48px; height: 48px;
+}
+[data-close=left] .view .close { right: auto; left: max(14px, env(safe-area-inset-left)); }
+.view .close svg { width: 20px; height: 20px; }
+.view:focus { outline: none; }
+.view .place {
+  position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 0; right: 0;
+  line-height: 48px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.track {
+  display: flex; width: 100%; padding: 6px 0 30px; margin-bottom: -30px;
+  overflow: auto hidden; overscroll-behavior: contain; scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.track::-webkit-scrollbar { display: none; }
+.slide {
+  flex: 0 0 100%; display: grid; place-items: center;
+  scroll-snap-align: center; scroll-snap-stop: always;
+}
+.view img, .view video {
+  display: block; width: min(100% - 92px, var(--tall) * .6); height: auto; aspect-ratio: 3 / 5;
+  border-radius: 14px; background: var(--ground);
+  box-shadow: 0 0 0 1px var(--line), 0 18px 34px -18px #000a; -webkit-touch-callout: default;
+}
+.view .when { font-weight: 600; }
+.acts { display: flex; align-items: center; gap: 12px; }
+.acts .round { width: 48px; height: 48px; }
+.acts .round svg { width: 20px; height: 20px; }
+/* A hint at each side that there is more, and a way there for a mouse. */
+.side {
+  position: absolute; top: calc(66px + env(safe-area-inset-top)); bottom: 150px; width: 46px;
+  display: grid; place-items: center; color: var(--text); opacity: .55;
+}
+.side.left { left: 0; }
+.side.right { right: 0; }
+.side svg { width: 26px; height: 26px; }
+
+@keyframes comes { from { opacity: 0; } }
+@keyframes rises { from { opacity: 0; translate: 0 24px; } }
+@keyframes waits { 50% { opacity: .35; } }
+@keyframes nudges { 25% { translate: -7px 0; } 75% { translate: 7px 0; } }
+@keyframes unfolds { from { opacity: 0; scale: .92; } }
+@media (hover: hover) { .side:hover { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  *, .ring, .menu, .card, #ask[open], .showing .view, #lost, #lost.gone svg, #lost.nudge,
+  .busy [aria-selected=true] { animation: none; transition: none; }
+}
+
+@media (min-width: 700px) {
+  main { max-width: 1048px; padding: 0 24px; }
+  .head { padding: 8px 12px; margin-bottom: 18px; }
+  .hero { --size: auto 100%; aspect-ratio: auto; height: max(200px, 100vw * 400 / 5120); }
+  .showing .view { --tall: min(68vh, 800px); }
+  .side { width: 110px; }
+  .side svg { width: 40px; height: 40px; }
+}

@@ -231,6 +231,15 @@ Five of the twenty fields do more than show a pair. Each can be Heart rate, Powe
 
 </details>
 
+### ⚡ A power bar in the colour of your zone
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-power-bar-dark.webp">
+  <img src="docs/images/readme-power-bar-light.webp" width="880" alt="The Power field on a ride. The watts go up and down, and a bar with seven parts fills up with them, from light green in zone 1 over yellow and orange to purple in zone 7. The average, 198, stands beside the watts.">
+</picture>
+
+On the field's page, under Zone colours, pick **Karoo**. All that's filled then takes the colour of the zone you're in, the one you know from the Karoo's own fields. The bar for heart rate does it, too. Or stay with the colour of your jersey.
+
 <br>
 
 ## 🧗 Room in the drawer

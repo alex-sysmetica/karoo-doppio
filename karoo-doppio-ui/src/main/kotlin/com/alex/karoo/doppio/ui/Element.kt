@@ -150,8 +150,8 @@ data class TitleBar(
  * draws the mark alone, centred, at the same size. It has no default, so every maker decides:
  * from [UiCtx.buttonText], or from `PillSpec.showWord` for the contextual pill. The spoken
  * text does not depend on it. [isStatic]: the static Next pill of a page; while the engine gives
- * a contextual pill, the host draws that one in its place. [tone]: the fill of an action pill;
- * the back pill ignores it.
+ * a contextual pill, the host draws that one in its place. [tone]: the fill of an action pill; the
+ * back pill takes [PillTone.ACCENT] alone, where going back ends something.
  */
 data class Pill(
     override val id: ElementId,

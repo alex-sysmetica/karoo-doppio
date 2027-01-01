@@ -27,9 +27,10 @@ import com.alex.karoo.doppio.ui.kit.bar
 
 /**
  * The title-bar page: a title bar, a body from [top] down, and the back pill unless [back] is
- * `false`. [onBack]: the page's own ◀ action. [exit]: the back pill closes the app (the page is
- * the bottom of the stack, opened alone from outside), so it draws the exit mark. The body may
- * set [Column.start]; else the first stop has the focus on a fresh entry.
+ * `false`. [onBack]: the page's own ◀ action. [next]: a static pill beside ●, for a page that has
+ * one thing to do with what is marked on it; its stop is the last. [exit]: the back pill closes the
+ * app (the page is the bottom of the stack, opened alone from outside), so it draws the exit mark.
+ * The body may set [Column.start]; else the first stop has the focus on a fresh entry.
  */
 fun <C> menuPage(
     ui: UiCtx,
@@ -38,13 +39,43 @@ fun <C> menuPage(
     back: Boolean = true,
     onBack: ((C) -> Outcome)? = null,
     exit: Boolean = false,
+    next: NextPill<C>? = null,
     body: Column<C>.() -> Unit,
 ): ScreenFrame<C> {
     val col = Column<C>(ui, top)
     col.put(bar(title, ui.texts.titleSpoken(title)))
     col.body()
     if (back) col.put(backPill(ui).let { if (exit) it.copy(icon = MarkIds.EXIT) else it })
+    if (next != null) col.next(ui, next)
     return col.frame(onBack = onBack)
+}
+
+/** The static pill beside ● and its stop. */
+private fun <C> Column<C>.next(ui: UiCtx, next: NextPill<C>) {
+    val id = ElementId("next")
+    put(
+        Pill(
+            id = id,
+            rect = rect(Dims.NEXT_X, Dims.PILL_Y, Dims.PILL, Dims.PILL),
+            fixed = true,
+            side = PillSide.ACTION,
+            word = next.word,
+            showWord = ui.buttonText,
+            icon = next.mark,
+            isStatic = true,
+            tone = next.tone,
+        ),
+    )
+    stop(
+        Stop(
+            id = StopId(id.id),
+            element = id,
+            isNext = true,
+            pill = null,
+            spoken = Speak.button(next.spoken ?: next.word),
+            press = next.press,
+        ),
+    )
 }
 
 /** A page with a title bar and text, without stops: it only scrolls. */
@@ -127,30 +158,7 @@ fun <C> introPage(
         )
     }
     if (back) col.put(backPill(ui).let { if (exit) it.copy(icon = MarkIds.EXIT) else it })
-    val nextId = ElementId("next")
-    col.put(
-        Pill(
-            id = nextId,
-            rect = rect(Dims.NEXT_X, Dims.PILL_Y, Dims.PILL, Dims.PILL),
-            fixed = true,
-            side = PillSide.ACTION,
-            word = next.word,
-            showWord = ui.buttonText,
-            icon = next.mark,
-            isStatic = true,
-            tone = next.tone,
-        ),
-    )
-    col.stop(
-        Stop(
-            id = StopId(nextId.id),
-            element = nextId,
-            isNext = true,
-            pill = null,
-            spoken = Speak.button(next.spoken ?: next.word),
-            press = next.press,
-        ),
-    )
+    col.next(ui, next)
     return col.frame(
         start = start ?: col.start,
         showsRing = showsRing,

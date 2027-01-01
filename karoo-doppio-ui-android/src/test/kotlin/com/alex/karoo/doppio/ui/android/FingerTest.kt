@@ -31,6 +31,27 @@ class FingerTest {
             return goal != before
         }
 
+        /** Whether the page has something under a finger that rests, and a hold was asked for. */
+        var holds = false
+        var waits = false
+
+        override fun hold(x: Int, y: Int): Boolean {
+            if (holds) event("hold $x,$y")
+            return holds
+        }
+
+        override fun askHold() {
+            waits = true
+        }
+
+        override fun dropHold() {
+            waits = false
+        }
+
+        override var swipes = false
+        override fun swipe(dx: Int) = event("swipe $dx")
+        override fun swiped(dx: Int, velocity: Int) = event("swiped $dx at $velocity")
+
         override fun askFrame() {
             asked = true
         }
@@ -71,6 +92,56 @@ class FingerTest {
         frames.forEach(page.fling::addLast)
         page.asked = true
         page.log.clear()
+    }
+
+    @Test
+    fun aFingerThatRestsHoldsWhereThatMeansSomething() {
+        page.holds = true
+        down()
+        assertTrue(page.waits)
+        finger.onHold()
+        up(400f)
+        assertEquals("no tap after it", listOf("hold 200,400"), page.log)
+    }
+
+    @Test
+    fun aRestingFingerIsATapWhereAHoldMeansNothing() {
+        down()
+        finger.onHold()
+        up(400f)
+        assertEquals(listOf("press 200,400"), page.log)
+        down()
+        finger.move(200f, 340f)
+        assertFalse("a drag is no hold", page.waits)
+    }
+
+    @Test
+    fun aFingerThatGoesSidewaysMovesThePagesThing() {
+        page.swipes = true
+        down()
+        finger.move(200f - SLOP - 30, 405f)
+        finger.move(200f - SLOP - 80, 460f)
+        finger.up(200f - SLOP - 80, 460f, { -900 }) { 0 }
+        assertEquals(listOf("swipe -30", "swipe -80", "swipe -80", "swiped -80 at -900"), page.log)
+        assertFalse("the page stays", page.asked)
+    }
+
+    @Test
+    fun aSecondFingerPutsItBack() {
+        page.swipes = true
+        down()
+        finger.move(200f + SLOP + 50, 400f)
+        finger.letGo()
+        assertEquals(listOf("swipe 50", "swiped 0 at 0"), page.log)
+    }
+
+    @Test
+    fun aPageDragStaysOneOnAPageWithAThingToSwipe() {
+        page.swipes = true
+        down()
+        finger.move(200f, 360f)
+        finger.move(300f, 350f)
+        assertTrue(page.asked && page.log.none { "swipe" in it })
     }
 
     @Test

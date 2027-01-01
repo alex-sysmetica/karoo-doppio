@@ -4,6 +4,11 @@ import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.TapIcon
 import com.alex.karoo.doppio.app.core.field.TapIconColour
 import com.alex.karoo.doppio.app.core.field.TapMark
+import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsPl
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsPlMechanic
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsUk
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsUkMechanic
 import com.alex.karoo.doppio.app.core.model.BellVolume
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
@@ -338,6 +343,18 @@ class OnTapScreenTest {
             val asks = frame.elements.single { it.id.id == "firstTapAsks" } as Text
             assertTrue("names Android's button", "“Start now”" in asks.lines.joinToString(" "))
             assertEquals("the last stop", "captureBeep", frame.stops.last().id.id)
+        }
+    }
+
+    /**
+     * The Karoo has no Polish and no Ukrainian: a rider of either has it in English, and so is
+     * Android's question. The texts name the buttons that are there.
+     */
+    @Test
+    fun polishAndUkrainianNameTheEnglishButtons() {
+        for (table in listOf(StringsPl, StringsPlMechanic, StringsUk, StringsUkMechanic)) {
+            assertTrue("Start now" in table[StringIds.TAP_FIRST_ASKS])
+            assertTrue("Cancel" in table[StringIds.TAP_NEEDS_OK_HELP])
         }
     }
 

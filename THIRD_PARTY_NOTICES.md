@@ -46,9 +46,9 @@ as the text of its Licences screen.
 
 ## AndroidX Core
 
-- `androidx.core:core-ktx` 1.17.0.
+- `androidx.core:core-ktx` 1.17.0, and the AndroidX libraries it brings along, such as lifecycle, startup, tracing and profileinstaller.
 - Licence: Apache License 2.0.
-- Source: https://developer.android.com/jetpack/androidx/releases/core
+- Source: https://developer.android.com/jetpack/androidx
 
 ## Kotlin standard library
 

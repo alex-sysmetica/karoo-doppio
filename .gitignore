@@ -34,6 +34,9 @@ keystore.properties
 secrets.properties
 google-services.json
 
+# The cache of Cloudflare's wrangler: it names the account
+.wrangler/
+
 # Notes and assistant settings that stay on the developer's machine
 CLAUDE.local.md
 *.local.md

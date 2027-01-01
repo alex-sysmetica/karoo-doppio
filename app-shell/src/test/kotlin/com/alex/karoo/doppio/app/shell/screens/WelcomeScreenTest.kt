@@ -3,7 +3,6 @@ package com.alex.karoo.doppio.app.shell.screens
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.shell.BuildCtx
-import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
 import com.alex.karoo.doppio.app.shell.harness.FixtureWalk
@@ -17,7 +16,6 @@ import com.alex.karoo.doppio.ui.Pill
 import com.alex.karoo.doppio.ui.PillSide
 import com.alex.karoo.doppio.ui.PillTone
 import com.alex.karoo.doppio.ui.ScreenFrame
-import com.alex.karoo.doppio.ui.ScreenRegistry
 import com.alex.karoo.doppio.ui.Spoken
 import com.alex.karoo.doppio.ui.SpokenRole
 import com.alex.karoo.doppio.ui.engine.ShellEngine

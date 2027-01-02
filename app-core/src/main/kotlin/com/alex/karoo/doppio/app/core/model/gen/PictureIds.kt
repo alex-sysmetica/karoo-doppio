@@ -14,6 +14,7 @@ object PictureIds {
     val WHATS_NEW_1_0_0 = PictureId("whats_new_1_0_0")
     val WHATS_NEW_1_1_0 = PictureId("whats_new_1_1_0")
     val WHATS_NEW_1_1_1 = PictureId("whats_new_1_1_1")
+    val WHATS_NEW_1_1_2 = PictureId("whats_new_1_1_2")
     val HOME_CARD = PictureId("home_card")
     val LOOK_AUTO = PictureId("look_auto")
     val LOOK_LIGHT = PictureId("look_light")

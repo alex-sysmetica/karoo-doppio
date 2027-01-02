@@ -3,7 +3,6 @@ package com.alex.karoo.doppio.app.core.field
 import com.alex.karoo.doppio.app.core.field.FieldFixtures.spec
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
-import com.alex.karoo.doppio.app.core.field.layout.Cells
 import com.alex.karoo.doppio.app.core.field.layout.ChipGeometry
 import com.alex.karoo.doppio.app.core.field.layout.EmptyLayout
 import com.alex.karoo.doppio.app.core.field.layout.HeaderIcon

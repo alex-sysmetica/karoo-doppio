@@ -28,7 +28,8 @@ EOF
 }
 
 find_private_data() {
-    input=$(cat)
+    # core/home/ is a folder of this repository and nobody's home.
+    input=$(sed 's|core/home/|core/|g')
     [ -z "$input" ] && return 0
 
     private_patterns | while IFS= read -r pattern; do

@@ -36,7 +36,6 @@ class PillView(context: Context) : ElementView<Pill>(context) {
         setWillNotDraw(false)
     }
 
-    /** The pill's own shape: an action pill is flat at the right. Only that one is a stop. */
     /** Round on its left end, as the pill's, square on the right. */
     override val focus: FocusLook
         get() = FocusLook.Ring(
@@ -50,7 +49,7 @@ class PillView(context: Context) : ElementView<Pill>(context) {
         pill = e
         this.deps = deps
         val palette = deps.palette
-        val tone = e.tone.takeIf { e.side == PillSide.ACTION }
+        val tone = e.tone.takeIf { e.side == PillSide.ACTION || it == PillTone.ACCENT }
         ground.color = when (tone) {
             null -> palette.pill
             PillTone.ACTION -> palette.action

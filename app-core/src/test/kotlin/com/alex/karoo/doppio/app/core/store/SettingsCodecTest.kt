@@ -42,6 +42,7 @@ import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.VideoLength
 import com.alex.karoo.doppio.app.core.model.hasOwnStyle
+import com.alex.karoo.doppio.app.core.model.tapOf
 import com.alex.karoo.doppio.app.core.sun.LastPlace
 import com.alex.karoo.doppio.app.core.sun.Place
 import com.alex.karoo.doppio.app.core.values.derived.ClimbStart
@@ -611,7 +612,31 @@ class SettingsCodecTest {
             val kv = MapKeyValue()
             edit(kv) { copy(fields = fields.replace(Slot(3), FieldConfig(tap = tap))) }
             assertEquals(tap, codec.read(kv).snapshot.fields[2].tap)
-            if (tap != TapIds.NONE) assertEquals("""{"tap":"${tap.value}"}""", kv.map["field.3"])
+            if (tap != TapIds.DEFAULT) assertEquals("""{"tap":"${tap.value}"}""", kv.map["field.3"])
+        }
+    }
+
+    /**
+     * The tap for all fields (KE-238) is nothing until it is set, and only one of its own choices.
+     * A record of 1.1.1 with its None follows it, as one that never had a tap does.
+     */
+    @Test
+    fun theTapForAllFieldsIsReadAndWrittenAsItsId() {
+        val kv = MapKeyValue("field.1" to """{"tap":"none"}""", "field.2" to "{}")
+        val old = codec.read(kv).snapshot
+        assertEquals(TapIds.NONE, old.app.tap)
+        for (field in old.fields.take(2)) {
+            assertEquals(TapIds.NONE, field.tapOf(old.app))
+            assertEquals(TapIds.OPEN_BLEND, field.tapOf(old.app.copy(tap = TapIds.OPEN_BLEND)))
+        }
+        for (tap in TapIds.FOR_ALL.reversed()) {
+            edit(kv) { copy(app = app.copy(tap = tap)) }
+            assertEquals("""{"tap":"${tap.value}"}""", kv.map["app"])
+            assertEquals(tap, codec.read(kv).snapshot.app.tap)
+        }
+        for (tap in listOf("none", "ring_bell", "swap")) {
+            val odd = MapKeyValue("app" to """{"tap":"$tap"}""")
+            assertEquals(tap, TapIds.NONE, codec.read(odd).snapshot.app.tap)
         }
     }
 

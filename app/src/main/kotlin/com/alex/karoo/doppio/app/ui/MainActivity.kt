@@ -20,6 +20,7 @@ import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.ride.RideLog
 import com.alex.karoo.doppio.app.shell.Arg
 import com.alex.karoo.doppio.app.shell.FieldSizes
+import com.alex.karoo.doppio.app.shell.PhoneLinks
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.ScreenId
@@ -169,6 +170,15 @@ class MainActivity : Activity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         controller?.let { outState.putString(SAVED, SavedStack.encode(it.state).toString()) }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        controller?.answered(requestCode)
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -366,11 +376,11 @@ class MainActivity : Activity() {
  *
  * `screen` is a `ScreenId`'s id, `slot` a Blend's number or `null`, `role` `main`, `second` or
  * `null`, `special` a specialty field's number and `card` one of its cards from 0, both only on a
- * page about one (KE-201), `focus` a stop id or `null` (the frame's start stop). The stack's first
- * entry is its bottom. A page an older build saved and this one no longer has ([RETIRED]) is left
- * out of the stack, so the page under it opens. Reading a route or a view, a key that is missing
- * takes its default: `null`, an empty list, 0, `false`. A form it cannot read throws
- * `IllegalArgumentException` or `IllegalStateException`.
+ * page about one (KE-201), `link` what a QR code is for, only on its page (KE-238), `focus` a stop
+ * id or `null` (the frame's start stop). The stack's first entry is its bottom. A page an older
+ * build saved and this one no longer has ([RETIRED]) is left out of the stack, so the page under it
+ * opens. Reading a route or a view, a key that is missing takes its default: `null`, an empty list,
+ * 0, `false`. A form it cannot read throws `IllegalArgumentException` or `IllegalStateException`.
  */
 object SavedStack {
     fun encode(state: ShellState): JsonObject = buildJsonObject {
@@ -434,6 +444,7 @@ object SavedStack {
         // Only on a page about a specialty field.
         route.special?.let { put("special", it.n) }
         route.card?.let { put("card", it) }
+        route.link?.let { put("link", it) }
     }
 
     fun json(view: ViewState): JsonObject = buildJsonObject {
@@ -442,6 +453,7 @@ object SavedStack {
         put("stripScroll", view.stripScroll)
         view.example?.let { put("example", it) }
         view.before?.let { put("before", it) }
+        view.picked?.let { ids -> putJsonArray("picked") { ids.sorted().forEach { add(it) } } }
     }
 
     /**
@@ -476,7 +488,11 @@ object SavedStack {
         require(special != null || screen !in WITH_SPECIAL) { "The screen $id needs a place" }
         require(card != null || screen != ScreenId.SPECIAL_CARD) { "The screen $id needs a card" }
         require(role != null || screen != ScreenId.PICK_VALUE) { "The screen $id needs a role" }
-        return Route(screen, slot, role, special, card)
+        val link = o.text("link")?.also {
+            val asks = screen == ScreenId.SHOT_DELETE && PhoneLinks.isSeveral(it)
+            require(asks || PhoneLinks.known(it)) { "No link $it" }
+        }
+        return Route(screen, slot, role, special, card, link)
     }
 
     fun viewOf(json: JsonElement): ViewState {
@@ -489,6 +505,8 @@ object SavedStack {
             stripScroll = o.number("stripScroll") ?: 0,
             example = o.text("example"),
             before = o.text("before"),
+            picked = o["picked"]?.takeUnless { it is JsonNull }?.jsonArray
+                ?.mapTo(LinkedHashSet()) { it.jsonPrimitive.content },
         )
     }
 

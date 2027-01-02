@@ -4,6 +4,11 @@ import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.TapIcon
 import com.alex.karoo.doppio.app.core.field.TapIconColour
 import com.alex.karoo.doppio.app.core.field.TapMark
+import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsPl
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsPlMechanic
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsUk
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsUkMechanic
 import com.alex.karoo.doppio.app.core.model.BellVolume
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
@@ -64,19 +69,35 @@ class OnTapScreenTest {
     }
 
     @Test
-    fun theChoicesInTheirOrderWithNoneTicked() {
+    fun theChoicesInTheirOrderWithTheDefaultTicked() {
         val frame = OnTapScreen.build(ctx())
         assertEquals("ON TAP", frame.elements.filterIsInstance<TitleBar>().single().text)
         val options = options(frame).filter { it.id.id != "more" }
         assertEquals(
             listOf(
-                "None", "Open this field", "Open all fields", "Open style settings",
-                "Ring the bell", "Take a screenshot", "Record a video",
+                "Default action", "None", "Open this field", "Open all fields",
+                "Open style settings", "Ring the bell", "Take a screenshot", "Record a video",
             ),
             options.map { it.title.joinToString(" ") },
         )
         assertEquals(listOf(0), options.indices.filter { options[it].selected })
         assertEquals("tap-none", frame.start?.id)
+    }
+
+    /** Default action says what it is now: what Settings have for all fields (KE-238). */
+    @Test
+    fun theDefaultSaysWhatSettingsHave() {
+        for ((tap, name) in listOf(
+            TapIds.NONE to "None",
+            TapIds.OPEN_BLEND to "Open this field",
+            TapIds.OPEN_STYLE to "Open style settings",
+        )) {
+            val editor = FakeEditor(line.ui)
+            editor.app { it.copy(tap = tap) }
+            val first = options(OnTapScreen.build(ctx(editor))).first()
+            assertEquals(listOf(name), first.sub)
+            assertTrue(first.selected)
+        }
     }
 
     /** On grey, 12 px from the sides and from each other, as a value picker's cards (KE-146). */
@@ -302,21 +323,56 @@ class OnTapScreenTest {
         assertEquals("the same switch", false, beep()?.on)
         val texts = frame().elements.filterIsInstance<Text>().map { it.lines.joinToString(" ") }
         assertTrue(texts.any { "Movies/Doppio" in it })
-        assertTrue(texts.any { it.startsWith("The first tap of a ride asks for your OK") })
     }
 
-    /** Back to None: a field that opened a page takes no tap again. */
+    /**
+     * What the first tap of a ride does stands over Beep, for both captures and nothing else. Beep
+     * is the page's last stop: with the texts under it ▼ would scroll it off the screen.
+     */
     @Test
-    fun noneCanBePickedAgain() {
-        val editor = FakeEditor(line.ui)
-        editor.field(Slot(1)) { it.copy(tap = TapIds.OPEN_STYLE) }
-        val none = OnTapScreen.build(ctx(editor)).stops.single { it.id.id == "tap-none" }
-        assertEquals(Outcome(pop = 1), none.press(ctx(editor)))
-        assertEquals(TapIds.NONE, editor.ui.fields[0].tap)
+    fun aCaptureSaysWhatTheFirstTapOfARideDoes() {
+        val ids = listOf("l-firstTap", "firstTapAsks", "firstTapThen", "firstTapBefore")
+        for (tap in TapIds.OFFERED) {
+            val editor = FakeEditor(line.ui)
+            editor.field(Slot(1)) { it.copy(tap = tap) }
+            val frame = OnTapScreen.build(ctx(editor))
+            val shown = frame.elements.map { it.id.id }.filter { it in ids || it == "captureBeep" }
+            val wanted = if (tap in TapIds.CAPTURES) ids + "captureBeep" else emptyList()
+            assertEquals(tap.value, wanted, shown)
+            if (tap !in TapIds.CAPTURES) continue
+            val asks = frame.elements.single { it.id.id == "firstTapAsks" } as Text
+            assertTrue("names Android's button", "“Start now”" in asks.lines.joinToString(" "))
+            assertEquals("the last stop", "captureBeep", frame.stops.last().id.id)
+        }
+    }
+
+    /**
+     * The Karoo has no Polish and no Ukrainian: a rider of either has it in English, and so is
+     * Android's question. The texts name the buttons that are there.
+     */
+    @Test
+    fun polishAndUkrainianNameTheEnglishButtons() {
+        for (table in listOf(StringsPl, StringsPlMechanic, StringsUk, StringsUkMechanic)) {
+            assertTrue("Start now" in table[StringIds.TAP_FIRST_ASKS])
+            assertTrue("Cancel" in table[StringIds.TAP_NEEDS_OK_HELP])
+        }
+    }
+
+    /** Back to None, or to the default: a field that opened a page takes no tap again. */
+    @Test
+    fun noneAndTheDefaultCanBePickedAgain() {
+        for (tap in listOf(TapIds.NONE, TapIds.DEFAULT)) {
+            val editor = FakeEditor(line.ui)
+            editor.field(Slot(1)) { it.copy(tap = TapIds.OPEN_STYLE) }
+            val stops = OnTapScreen.build(ctx(editor)).stops
+            val stop = stops.single { it.id.id == OnTapScreen.idOf(tap) }
+            assertEquals(Outcome(pop = 1), stop.press(ctx(editor)))
+            assertEquals(tap, editor.ui.fields[0].tap)
+        }
     }
 
     @Test
-    fun anUnknownTapIsShownAsNone() {
+    fun anUnknownTapIsShownAsTheDefault() {
         val editor = FakeEditor(line.ui)
         editor.field(Slot(1)) { it.copy(tap = TapId("swap")) }
         val options = options(OnTapScreen.build(ctx(editor)))
@@ -371,8 +427,8 @@ class OnTapScreenTest {
         val icons = options(OnTapScreen.build(ctx())).filter { it.id.id != "more" }.map { it.icon }
         assertEquals(
             listOf(
-                "tap_none", "tap_open_field", "row_fields", "row_style", "tap_ring_bell",
-                "tap_screenshot", "tap_record_video",
+                "row_settings", "tap_none", "tap_open_field", "row_fields", "row_style",
+                "tap_ring_bell", "tap_screenshot", "tap_record_video",
             ).map(::IconRef),
             icons,
         )

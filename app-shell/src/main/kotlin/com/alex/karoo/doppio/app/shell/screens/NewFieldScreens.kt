@@ -27,7 +27,6 @@ import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.Specialty
 import com.alex.karoo.doppio.app.shell.TapIcons
 import com.alex.karoo.doppio.app.shell.Trio
-import com.alex.karoo.doppio.app.shell.UpdatePages
 import com.alex.karoo.doppio.app.shell.blocks.EXAMPLE
 import com.alex.karoo.doppio.app.shell.blocks.exampleLabel
 import com.alex.karoo.doppio.app.shell.blocks.largeZoneBar

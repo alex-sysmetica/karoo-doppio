@@ -15,6 +15,7 @@ import com.alex.karoo.doppio.app.core.model.gen.ColourIds
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Env
 import com.alex.karoo.doppio.app.shell.FieldProbe
+import com.alex.karoo.doppio.app.shell.PhoneAsks
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.RowSlots
 import com.alex.karoo.doppio.app.shell.ScreenId
@@ -86,18 +87,18 @@ class HomeScreenTest {
     }
 
     /**
-     * The content is 1267 high with the hint card and 1143 without while every row is 103 and
+     * The content is 1370 high with the hint card and 1246 without while every row is 103 and
      * the card 104 high, as in the design; a row or the card that grows with its lines makes it
      * as much longer, and the cards follow the rows.
      */
     @Test
-    fun theContentIs1267HighWithTheHintCardAnd1143Without() {
+    fun theContentIs1370HighWithTheHintCardAnd1246Without() {
         val fresh = build("home__fresh")
         val filled = build("home__filled")
         assertTrue(fresh.has("hint"))
         assertFalse(filled.has("hint"))
-        assertEquals(1267 + fresh.grown(), fresh.contentHeight.toDouble(), 0.0)
-        assertEquals(1143 + filled.grown(), filled.contentHeight.toDouble(), 0.0)
+        assertEquals(1370 + fresh.grown(), fresh.contentHeight.toDouble(), 0.0)
+        assertEquals(1246 + filled.grown(), filled.contentHeight.toDouble(), 0.0)
         assertTheCardsFollowTheRows(fresh)
         assertTheCardsFollowTheRows(filled)
     }
@@ -116,11 +117,11 @@ class HomeScreenTest {
         assertEquals(2, settings.sub.size)
         assertEquals(133.0, settings.rect.h, 0.0)
         assertEquals(133.0, fresh.at("rFields").rect.h, 0.0)
-        assertEquals(823.0, fresh.at("hint").rect.y, 0.0)
-        assertEquals(1327, fresh.contentHeight)
+        assertEquals(926.0, fresh.at("hint").rect.y, 0.0)
+        assertEquals(1430, fresh.contentHeight)
         assertTheCardsFollowTheRows(fresh)
         val filled = HomeScreen.build(byLength("home__filled", WIDE))
-        assertEquals(1173, filled.contentHeight)
+        assertEquals(1276, filled.contentHeight)
         assertTheCardsFollowTheRows(filled)
     }
 
@@ -143,6 +144,7 @@ class HomeScreenTest {
         val frame = build("home__fresh")
         assertEquals(RowSlots.FIELDS.ref(), (frame.at("rFields") as Row).icon)
         assertEquals(RowSlots.STYLE.ref(), (frame.at("rStyle") as Row).icon)
+        assertEquals(RowSlots.SHOTS.ref(), (frame.at("rShots") as Row).icon)
         assertEquals(RowSlots.SETTINGS.ref(), (frame.at("rSettings") as Row).icon)
     }
 
@@ -304,7 +306,7 @@ class HomeScreenTest {
         const val WIDE = 13.5
 
         /** Fields, Specialty fields, Style and Settings. */
-        val ROWS = listOf("rFields", "rSpecials", "rStyle", "rSettings")
+        val ROWS = listOf("rFields", "rSpecials", "rStyle", "rShots", "rSettings")
 
         /** The cards 11 px under the rows; the news heading 20 px under the hint card. */
         const val ROWS_TO_CARDS = 11.0
@@ -415,6 +417,8 @@ internal object HomeFieldChecks {
         px: Double = PX_PER_CHARACTER,
         env: Env = ctx.env,
         askCapture: () -> Unit = ctx.askCapture,
+        phoneAsks: PhoneAsks? = ctx.phoneAsks,
+        deleteShot: (String) -> Unit = ctx.deleteShot,
     ): BuildCtx = BuildCtx(
         ui = ctx.ui,
         route = ctx.route,
@@ -437,6 +441,8 @@ internal object HomeFieldChecks {
         debug = ctx.debug,
         voices = ctx.voices,
         askCapture = askCapture,
+        phoneAsks = phoneAsks,
+        deleteShot = deleteShot,
     )
 
     /** A copy of the records with Blend [n] (from 1) changed to [f]. */

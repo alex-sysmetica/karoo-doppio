@@ -1,4 +1,3 @@
-// Owned by R2
 package com.alex.karoo.doppio.app.ride
 
 // The ride side's device unknowns as data. Each default is what is built until the device
@@ -24,7 +23,10 @@ package com.alex.karoo.doppio.app.ride
  * the lap, unless that one is open already (KE-230).
  */
 data class RidePolicies(
-    val pacing: Pacing = Pacing(minGapMs = 920, idleMs = 5_000, secondLagMs = 800),
+    val pacing: Pacing = Pacing(
+        minGapMs = 920, idleMs = 5_300, secondLagMs = 800,
+        pairMs = 70, pairMisses = 3, beatMs = 900, idleStepMs = 4_000,
+    ),
     val standInAfterMs: Long = 100,
     val firstWaitMs: Long = 250,
     val shortRow: ShortRow = ShortRow.SPLIT_FIT_END,
@@ -40,17 +42,32 @@ data class RidePolicies(
 )
 
 /**
- * The send rhythm's three numbers, in ms. [minGapMs]: never two sends closer than this.
- * [idleMs]: resend while visible, to repair a dropped frame. [secondLagMs]: a change of the
- * second value alone waits for the next main frame, at most this long. It stays well under a
- * second: at a whole one the next second of a running time overtakes the one that waits.
+ * The send rhythm's numbers, in ms. [minGapMs]: never two sends closer than this.
+ * [idleMs]: resend while visible, to repair a dropped frame. It holds back what comes within
+ * [minGapMs] after it. So where numbers come, it goes right after one of them, once [idleStepMs]
+ * have passed. [secondLagMs]: a change of the second value alone
+ * waits for the next main frame, at most this long. It stays well under a second: at a whole one
+ * the next second of a running time overtakes the one that waits.
+ *
+ * The next three bring a number and its average or its zone into one frame. [pairMs]: how long
+ * one waits for the other. An average comes 10 to 50 ms after its number, a zone up to 65 ms.
+ * [pairMisses]: that many main numbers in a row may come without the second one before
+ * they stop waiting for it. [beatMs]: the numbers of one sensor are never closer than this.
  */
-data class Pacing(val minGapMs: Long, val idleMs: Long, val secondLagMs: Long)
+data class Pacing(
+    val minGapMs: Long,
+    val idleMs: Long,
+    val secondLagMs: Long,
+    val pairMs: Long,
+    val pairMisses: Int,
+    val beatMs: Long,
+    val idleStepMs: Long,
+)
 
 /**
  * What a frame does in a row that got lower than the frame. [SPLIT_FIT_END]: the header stays as
  * it is, and what is under it gets smaller. [DRAW_SHORT]: while navigating, every frame is drawn
- * for 0.87 × the height in the first place.
+ * for 0.87 × the height in the first place. That one is not built: nothing reads this policy yet.
  */
 enum class ShortRow { SPLIT_FIT_END, DRAW_SHORT }
 

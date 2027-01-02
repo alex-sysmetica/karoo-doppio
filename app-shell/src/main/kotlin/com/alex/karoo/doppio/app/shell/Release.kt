@@ -38,7 +38,7 @@ interface QrMatrix {
 
 /**
  * The demo fields: one per example field a screen draws. Key: `<screen>_<element>`, with `_a` or
- * `_b` for the two fields of a pair, and `_z<n>` for the frame of zone `n` of a loop.
+ * `_b` for the two fields of a pair.
  */
 interface DemoFields {
     val all: Map<String, DemoField>

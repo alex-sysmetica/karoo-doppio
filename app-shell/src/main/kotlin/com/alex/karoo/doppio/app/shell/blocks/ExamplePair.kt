@@ -6,7 +6,6 @@ import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.FieldPair
-import com.alex.karoo.doppio.app.shell.ZoneLoop
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.RectPx
 import com.alex.karoo.doppio.ui.kit.Column
@@ -16,9 +15,8 @@ import com.alex.karoo.doppio.ui.kit.Speak
 /**
  * Adds an example pair: two fields side by side across the screen, [EXAMPLE_PAIR_H] high, laid
  * out at the preview cell and drawn at [Dims.EXAMPLE_SCALE], 12 px from each edge, with one
- * [spoken] text. [loop]: the looping zone examples, `null` for the still frame alone. By default
- * it is a setup page's `pv` under the heading's line ([Dims.SETUP_CONTENT_Y]); [id] and [y] place
- * another. The column's y stays.
+ * [spoken] text. By default it is a setup page's `pv` under the heading's line
+ * ([Dims.SETUP_CONTENT_Y]); [id] and [y] place another. The column's y stays.
  *
  * Like [fixedText], it puts one element, so it extends the column as `Column.put` does; a block
  * that lays out several takes the column first.
@@ -27,7 +25,6 @@ fun Column<BuildCtx>.examplePair(
     a: FieldShot,
     b: FieldShot,
     spoken: String,
-    loop: ZoneLoop? = null,
     id: String = "pv",
     y: Double = Dims.SETUP_CONTENT_Y.toDouble(),
 ) {
@@ -39,7 +36,6 @@ fun Column<BuildCtx>.examplePair(
             b = b,
             scale = Dims.EXAMPLE_SCALE,
             pad = PAIR_PAD,
-            loop = loop,
             spoken = Speak.image(spoken),
         ),
     )

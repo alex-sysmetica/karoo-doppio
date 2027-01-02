@@ -88,3 +88,19 @@ fun uncommittedFiles(
         environment,
         "--no-optional-locks", "status", "--porcelain", "--untracked-files=normal",
     )
+
+/**
+ * The files git ignores among the sources of a release in the checkout at [root]: they are built
+ * into the APK and [uncommittedFiles] does not name them. Not the Finder's `.DS_Store`, which it
+ * puts into any folder it shows and no APK holds. Nor another checkout inside this one, which git
+ * names as a folder whatever it is asked for. `null` where git cannot say.
+ */
+fun ignoredSources(
+    root: File,
+    environment: Map<String, String> = System.getenv(),
+): List<String>? = askGit(
+    root,
+    environment,
+    "ls-files", "--others", "--ignored", "--exclude-standard",
+    "--", ":(glob)*/src/main/**", ":(glob)*/src/release/**",
+)?.filterNot { it.endsWith('/') || it.substringAfterLast('/') == ".DS_Store" }

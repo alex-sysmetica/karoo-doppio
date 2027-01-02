@@ -11,7 +11,6 @@ import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Option
 import com.alex.karoo.doppio.ui.OptionVariant
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -59,7 +58,6 @@ class LongNamesScreenTest {
     fun theExampleIsAStillPairWithItsPadding() = eachLine(ScreenId.SETUP2) { _, frame ->
         val pair = frame.element("pv") as FieldPair
         assertEquals(12, pair.pad)
-        assertNull(pair.loop)
         frame.assertNext(MarkIds.NEXT)
     }
 }

@@ -13,8 +13,18 @@ message=$(sed -e '/^# -* >8 -*$/,$d' -e '/^#/d' "$1")
 subject=$(printf '%s\n' "$message" | sed -n '1p')
 second_line=$(printf '%s\n' "$message" | sed -n '2p')
 
-# The private-data scan reads every message, body included: the history is public.
-hits=$(printf '%s\n' "$message" | find_private_data)
+# The private-data scan reads all that git keeps of a message: the history is public. Without an
+# editor, as with "-m", git keeps the comment lines too and sets GIT_EDITOR to ":" for its hooks.
+# With one it drops them, unless its settings say otherwise.
+cleanup=$(git config commit.cleanup)
+comment=$(git config core.commentChar)
+if [ "${GIT_EDITOR:-}" = ":" ]; then
+    hits=$(find_private_data <"$1")
+elif [ "${cleanup:-default}" = default ] || [ "$cleanup" = strip ] && [ "${comment:-#}" = "#" ]; then
+    hits=$(printf '%s\n' "$message" | find_private_data)
+else
+    hits=$(sed '/^. -* >8 -*$/,$d' "$1" | find_private_data)
+fi
 report_hits() {
     echo "commit-msg: the message looks like it contains private data:" >&2
     printf '%s\n' "$hits" | sed 's/^/  /' >&2

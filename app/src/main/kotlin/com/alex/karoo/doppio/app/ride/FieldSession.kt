@@ -5,6 +5,7 @@ import com.alex.karoo.doppio.app.DevMark
 import com.alex.karoo.doppio.app.FieldTap
 import com.alex.karoo.doppio.app.TapTargets
 import com.alex.karoo.doppio.app.capture.CaptureState
+import com.alex.karoo.doppio.app.core.catalogue.FormatId
 import com.alex.karoo.doppio.app.core.catalogue.SourceDef
 import com.alex.karoo.doppio.app.core.catalogue.UnitFamily
 import com.alex.karoo.doppio.app.core.field.Align
@@ -67,6 +68,7 @@ import com.alex.karoo.doppio.app.core.values.ZoneCounts
 import com.alex.karoo.doppio.app.values.ShownReading
 import com.alex.karoo.doppio.kit.Change
 import com.alex.karoo.doppio.kit.NextSend
+import com.alex.karoo.doppio.kit.PairRhythm
 import com.alex.karoo.doppio.kit.SendRhythm
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.cancellation.CancellationException
@@ -127,7 +129,9 @@ class FieldSession(
     /** The stand-in's: apart from [job], so it does not queue behind what makes that one late. */
     @Volatile private var standIn: Job? = null
 
-    private val rhythm = with(deps.policies.pacing) { SendRhythm(minGapMs, idleMs, secondLagMs) }
+    private val rhythm = with(deps.policies.pacing) {
+        SendRhythm(minGapMs, idleMs, secondLagMs, idleStepMs)
+    }
     private val env = FieldEnv(cardsOff = !view.boundaries, align = view.align)
     private val resolved = CellResolver.resolve(view, CellTableGen)
     private val trace = SessionTrace(
@@ -261,18 +265,29 @@ class FieldSession(
                 val updates = Channel<Unit>(Channel.CONFLATED)
                 launch {
                     var on: Inputs? = null
+                    var heard: Inputs? = null
+                    var pair = pairRhythm()
                     inputs().collectLatest { inputs ->
                         if (!inputs.visible) hidden++
+                        // Before the first wait: a newer input ends this block there.
+                        if (heard?.record != inputs.record || inputs.secondIsSilent()) {
+                            pair = pairRhythm()
+                        }
+                        heard?.let { pair.hears(it, inputs) }
+                        heard = inputs
                         // Two values that turn together come one after the other, and a frame
                         // between them would stand for a second (KE-210).
                         if (on?.turnsTo(inputs) == true) delay(TURN_MS)
+                        // So do a number and its average, each second (KE-239).
+                        pair.wait(now()).let { if (it > 0) delay(it) }
+                        val inStep = pair.taken()
                         on = inputs
                         // The field's own values: the side of an auto-switch one is not said.
                         trace.inputs(
                             inputs.record.cards, inputs.readings.map { it?.reading },
                             inputs.visible,
                         )
-                        latest = assemble(inputs, sample = false)
+                        latest = assemble(inputs, sample = false).also { it.inStep = inStep }
                         updates.trySend(Unit)
                     }
                 }
@@ -286,6 +301,30 @@ class FieldSession(
             close(End.INPUT)
         }
     }
+
+    private fun pairRhythm() = with(deps.policies.pacing) { PairRhythm(pairMs, pairMisses, beatMs) }
+
+    /**
+     * Tells which numbers of the field changed from [last] to [next]. Numbers alone: a value that
+     * gets its first one or loses its sensor is drawn at once. Beside a second value without a
+     * number the main one's still count: the resend goes in step with them.
+     */
+    private fun PairRhythm.hears(last: Inputs, next: Inputs) {
+        val main = 2 * (next.pair ?: return)
+        if (next.live(main) == null) return
+        fun moved(i: Int) = last.live(i).let { it != null && it != next.live(i) }
+        changed(
+            now(), main = moved(main), second = next.live(main + 1) != null && moved(main + 1),
+        )
+    }
+
+    /** Whether the pair has a second value, and that one has no number: nothing waits for it. */
+    private fun Inputs.secondIsSilent(): Boolean {
+        val second = 2 * (pair ?: return false) + 1
+        return readings.getOrNull(second) != null && live(second) == null
+    }
+
+    private fun Inputs.live(i: Int) = readings.getOrNull(i)?.reading as? Reading.Live
 
     /** Step 1: the lines of a cell that is not exact, and of an alignment that is not designed. */
     private fun writeCellLines() {
@@ -334,13 +373,17 @@ class FieldSession(
         }
     }
 
-    /** [readings]: a main and a second per card of [record], in order. */
+    /**
+     * [readings]: a main and a second per card of [record], in order. [pair]: the card whose two
+     * values may go out in one frame ([pairOf]).
+     */
     private class Inputs(
         val record: Record,
         val ambient: Ambient,
         val readings: List<ShownReading?>,
         val spot: Spot,
         val capture: CaptureState = CaptureState(),
+        val pair: Int? = null,
     ) {
         val visible: Boolean get() = spot.visible
 
@@ -371,6 +414,7 @@ class FieldSession(
         val ambient = ambient()
         return record().flatMapLatest { record ->
             val drawn = drawnCards(record)
+            val pair = pairOf(record, drawn)
             val readings = record.values.mapIndexed { i, id ->
                 reading(id.takeIf { i / VALUES_PER_CARD in drawn })
             }
@@ -379,7 +423,7 @@ class FieldSession(
             val capture = if (taps) deps.capture else flowOf(CaptureState())
             val place = deps.place.spot
             combine(ambient, combine(readings) { it.toList() }, place, capture) { a, r, spot, c ->
-                Inputs(record, a, r, spot, c)
+                Inputs(record, a, r, spot, c, pair)
             }
         }
     }
@@ -397,6 +441,25 @@ class FieldSession(
             return all
         }
         return if (deps.engine.hasRoomForRow(resolved)) poured else poured.take(1)
+    }
+
+    /**
+     * The place of the card whose main value waits for its second one ([PairRhythm]), of those that
+     * are [drawn]. `null`, none does:
+     *
+     * - In a row of cards. Their main values come at as many moments of each second and take every
+     *   frame there is.
+     * - Beside a time. It runs by a clock and not by a sensor, and it would skip a second.
+     */
+    private fun pairOf(record: Record, drawn: List<Int>): Int? {
+        val place = drawn.singleOrNull() ?: return null
+        val card = record.cards[place]
+        val hasTime = try {
+            listOfNotNull(card.main, card.second).any { deps.catalogue.byId(it)?.format in TIMES }
+        } catch (_: Exception) {
+            true
+        }
+        return place.takeIf { !hasTime }
     }
 
     private fun record(): Flow<Record> = when (slot) {
@@ -460,6 +523,9 @@ class FieldSession(
         /** The record its content is of: not that of [facts] when the last good one stands in. */
         val of: Record = facts.record,
     ) {
+        /** A number of it has just come ([PairRhythm.taken]). */
+        var inStep = false
+
         val content: FieldContent get() = key.content
         val style: FieldStyle get() = key.style
         val palette: PaletteSpec get() = key.palette
@@ -496,7 +562,7 @@ class FieldSession(
         // By what is drawn: the placeholder opens its own page (KE-119).
         fun tapOn(content: FieldContent): FieldTap? = TapTargets.of(
             first, slot, view.preview, unset = content is FieldContent.Unset,
-            cell = resolved.metrics.key, direct = inputs.capture.direct,
+            cell = resolved.metrics.key, direct = inputs.capture.direct, app = a.app,
         )
         return try {
             val readings = inputs.readings.map { beforeProfile(it, a.profile) }
@@ -630,7 +696,7 @@ class FieldSession(
             }
             val seenHidden = hidden
             val change = changeOf(a, seenHidden)
-            when (val next = rhythm.next(now(), change)) {
+            when (val next = rhythm.next(now(), change, a.inStep)) {
                 NextSend.Now -> {
                     val sent = if (change == Change.NOTHING) {
                         resend()
@@ -929,11 +995,13 @@ class FieldSession(
          */
         const val TURN_MS = 50L
 
+        val TIMES = setOf(FormatId.DURATION, FormatId.CLOCK)
+
         /** How long a still frame waits for a debug log that was just turned on. */
         const val TELL_MS = 1_000L
 
         /** Cells of the table that no Karoo has shown yet (S2). */
-        val UNCHECKED = setOf("236x141", "474x125", "474x141", "474x167", "474x188")
+        val UNCHECKED = setOf("236x141", "474x141", "474x188")
 
         val NOT_YET = Reading.NoData(Why.NOT_YET)
         val NO_PROFILE_UNITS = UnitPrefs(UnitSystem.METRIC, UnitSystem.METRIC)

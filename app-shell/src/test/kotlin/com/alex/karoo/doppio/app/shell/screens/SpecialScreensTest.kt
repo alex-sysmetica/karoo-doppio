@@ -250,7 +250,7 @@ class SpecialScreensTest {
         val made = editor.ui.specials[3]
         assertEquals(SpecialIds.TRIO, made.kind)
         assertEquals(CardNames.SHORT, made.names)
-        assertEquals(TapIds.NONE, made.cards.first().tap)
+        assertEquals(TapIds.DEFAULT, made.cards.first().tap)
         val page = build(editor, place(4))
         assertEquals("TRIO", title(page))
         assertEquals("rTrio", page.start?.id)
@@ -712,7 +712,7 @@ class SpecialScreensTest {
 
         press(editor, Route(ScreenId.ON_TAP, special = first, card = 0), "tap-ring_bell")
         val rings = editor.ui.specials[0].cards.map { it.tap }
-        assertEquals(listOf(TapIds.RING_BELL, TapIds.NONE, TapIds.NONE), rings)
+        assertEquals(listOf(TapIds.RING_BELL, TapIds.DEFAULT, TapIds.DEFAULT), rings)
         assertEquals(before.fields, editor.ui.fields)
     }
 

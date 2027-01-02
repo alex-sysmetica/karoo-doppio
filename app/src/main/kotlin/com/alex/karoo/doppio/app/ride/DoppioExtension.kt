@@ -7,10 +7,14 @@ import com.alex.karoo.doppio.app.DoppioApp
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.shown
+import com.alex.karoo.doppio.app.core.values.RidePhase
 import com.alex.karoo.doppio.app.karoo.SdkKarooPort
 import io.hammerhead.karooext.extension.KarooExtension
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -42,7 +46,11 @@ class DoppioExtension : KarooExtension(BuildConfig.EXTENSION_ID, BuildConfig.VER
         val graph = graph
         graph.log.i("build stamp=${BuildConfig.BUILD_STAMP}")
         graph.link.acquire()
-        graph.grabber.stay()
+        // Not with this service: the Karoo keeps it for long after a ride (KE-232).
+        registry.scope.launch(Dispatchers.Main + uncaught(graph.log)) {
+            graph.link.ride.map { it != RidePhase.IDLE }.distinctUntilChanged()
+                .collect(graph.grabber::ride)
+        }
         (graph.port as? SdkKarooPort)?.let { port ->
             notices = UpdateNotices(this, port.service, graph).apply { start(registry.scope) }
             val texts = DrawerCardTexts(
@@ -70,7 +78,7 @@ class DoppioExtension : KarooExtension(BuildConfig.EXTENSION_ID, BuildConfig.VER
         cards?.cancel()
         cards = null
         graph.values.pin(emptySet())
-        graph.grabber.rest()
+        graph.grabber.ride(on = false)
         graph.link.release()
         super.onDestroy()
     }

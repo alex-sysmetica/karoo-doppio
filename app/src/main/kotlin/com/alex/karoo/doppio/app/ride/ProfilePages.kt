@@ -20,6 +20,9 @@ class RunningView(
     /** The drawer it is in, if it is in any. */
     @Volatile var drawer: Drawer = Drawer.CLIMB
 
+    /** Whether it was on a page for so long that no view that started with it can be there. */
+    @Volatile internal var wasOnPage: Boolean = false
+
     /** The pages it was found to be in a drawer over, by [ProfilePages.keep]. */
     @Volatile internal var drawerOver: ToldPages? = null
 }
@@ -36,8 +39,9 @@ class RunningView(
  *
  * 1. Those that started with a page: the Karoo starts the views of all pages at once, as the ride
  *    opens, and those of a drawer when it first opens.
- * 2. Those that started over these very pages: a profile changed in the ride starts the views of
- *    its pages again, and those of a drawer run on.
+ * 2. Those that started over these very pages, or were on a page before: when the rider changes a
+ *    field in the ride, the Karoo tells the pages again and starts the views of that field alone.
+ *    Those of the others run on, on their pages and in the drawers.
  * 3. Those that started first.
  */
 class ProfilePages(private val told: ToldPages) {
@@ -61,13 +65,13 @@ class ProfilePages(private val told: ToldPages) {
         if (alike.size <= places) return Ground.PAGE
         val ranked = alike.sortedWith(
             compareByDescending(RunningView::withPages)
-                .thenByDescending { it.over === told }
+                .thenByDescending { it.isOfThePages() }
                 .thenBy(RunningView::since),
         )
         val last = ranked[places - 1]
         val next = ranked[places]
         val together = last.withPages == next.withPages &&
-            (last.over === told) == (next.over === told) && next.since - last.since < apartMs
+            last.isOfThePages() == next.isOfThePages() && next.since - last.since < apartMs
         return when {
             together -> Ground.EITHER
             ranked.indexOf(view) < places -> Ground.PAGE
@@ -83,6 +87,8 @@ class ProfilePages(private val told: ToldPages) {
         if (view.withPages || view.staysInDrawer()) return
         view.drawerOver = told.takeIf { ground.drawer != null }
     }
+
+    private fun RunningView.isOfThePages() = over === told || wasOnPage
 
     /** Whether it was in a drawer before the pages were these. */
     private fun RunningView.staysInDrawer() = drawerOver.let { it != null && it !== told }

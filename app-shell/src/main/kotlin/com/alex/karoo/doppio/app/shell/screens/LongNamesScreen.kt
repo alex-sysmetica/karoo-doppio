@@ -175,7 +175,7 @@ object LongNamesScreen : Screen<BuildCtx> {
         LongNamesOption(LongNames.WRAP, StringIds.KAROO_WRAP, StringIds.KAROO_WRAP_DESC),
     )
 
-    /** The example's rows in the demo fields: `_a` and `_b` after it. */
+    /** The example's first row in the demo fields: `_a` after it. */
     private const val KEY = "setup2_pv"
 
     /**

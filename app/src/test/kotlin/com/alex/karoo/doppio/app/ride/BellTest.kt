@@ -3,7 +3,6 @@ package com.alex.karoo.doppio.app.ride
 import android.os.RemoteException
 import com.alex.karoo.doppio.app.core.model.BellVolume
 import io.hammerhead.karooext.models.KarooEffect
-import io.hammerhead.karooext.models.PlayBeepPattern
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

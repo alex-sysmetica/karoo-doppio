@@ -36,12 +36,20 @@ sealed interface NextSend {
  * - A second value that changes alone waits up to [secondWaitMs] for the main value to change
  *   too, so one frame carries both.
  *
+ * A frame holds back a main value that comes within [gapMs] after it. In step with the numbers
+ * ([PairRhythm]), when one has just come, the next main value is a whole beat away. So then:
+ *
+ * - A second value goes at once. If the gap does not let it, it goes with the next main value, and
+ *   should none come, [secondWaitMs] after the gap.
+ * - A frame that stands is sent again after [idleStepMs] already.
+ *
  * Not for several threads at once: each view has its own.
  */
 class SendRhythm(
     private val gapMs: Long,
     private val idleMs: Long,
     private val secondWaitMs: Long,
+    private val idleStepMs: Long,
 ) {
     /** The last send. `null`: none yet. */
     private var sentAt: Long? = null
@@ -49,14 +57,21 @@ class SendRhythm(
     /** Since when the second value alone is out of date. `null`: it is not. */
     private var secondSince: Long? = null
 
-    /** What to do at [now], with [change] between the shown frame and the latest one. */
-    fun next(now: Long, change: Change): NextSend {
-        secondSince = if (change == Change.SECOND_VALUE) secondSince ?: now else null
+    /**
+     * What to do at [now], with [change] between the shown frame and the latest one. [inStep]: a
+     * number of the field has just come ([PairRhythm.taken]).
+     */
+    fun next(now: Long, change: Change, inStep: Boolean = false): NextSend {
+        secondSince = if (change == Change.SECOND_VALUE && !inStep) secondSince ?: now else null
         val sent = sentAt
             ?: return if (change == Change.NOTHING) NextSend.OnChange else NextSend.Now
         val due = when (change) {
-            Change.NOTHING -> sent + idleMs
-            Change.SECOND_VALUE -> (secondSince ?: now) + secondWaitMs
+            Change.NOTHING -> if (inStep && now >= sent + idleStepMs) now else sent + idleMs
+            Change.SECOND_VALUE -> when {
+                !inStep -> (secondSince ?: now) + secondWaitMs
+                now >= sent + gapMs -> now
+                else -> sent + gapMs + secondWaitMs
+            }
             Change.MAIN_VALUE, Change.LOOK -> now
         }
         val wait = maxOf(due, sent + gapMs) - now

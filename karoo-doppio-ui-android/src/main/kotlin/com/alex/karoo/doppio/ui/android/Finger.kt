@@ -6,8 +6,9 @@ import kotlin.math.roundToInt
 import kotlin.math.sign
 
 /**
- * One finger on the screen: a tap, a sideways drag of the chip strip, or a drag and a fling of
- * the page. It decides which one a touch is, and what each animation frame of it moves.
+ * One finger on the screen: a tap, a hold, a sideways drag of the chip strip or of a page that
+ * shows one of several things, or a drag and a fling of the page. It decides which one a touch is,
+ * and what each animation frame of it moves.
  *
  * Plain Kotlin, so a JVM test reaches it (KE-163): [ShellHost] hands it the touches in px and is
  * its [Port] to the page, the clock and the fling. [slop]: how far a finger goes before it is no
@@ -28,6 +29,24 @@ internal class Finger(
 
         /** A tap at [x], [y]. */
         fun press(x: Int, y: Int)
+
+        /** The finger rests at [x], [y]. Whether that means something there. */
+        fun hold(x: Int, y: Int): Boolean
+
+        /** The page shows one of several things, which a finger moves sideways. */
+        val swipes: Boolean
+
+        /** That thing is moved by [dx] px in all. */
+        fun swipe(dx: Int)
+
+        /** The finger leaves it there, at [velocity] px a second; 0 and 0: it goes back. */
+        fun swiped(dx: Int, velocity: Int)
+
+        /** Calls [onHold] once the finger has rested for the system's time, unless forgotten. */
+        fun askHold()
+
+        /** Forgets [askHold]. */
+        fun dropHold()
 
         /** The strip that stood at [start] moves by [by] px in all, as the finger did. */
         fun dragStrip(start: Int, by: Int)
@@ -72,6 +91,10 @@ internal class Finger(
     private var pageMoved = false
     private var flinging = false
 
+    /** The finger moves the page's thing sideways, and the x that is measured from. */
+    private var swiping = false
+    private var side = 0f
+
     /** The y the page drag is measured from: the slop is not jumped over. */
     private var origin = 0f
 
@@ -90,6 +113,15 @@ internal class Finger(
         tap = !caught
         this.strip = strip
         stripSent = 0
+        if (tap) port.askHold()
+    }
+
+    /**
+     * The finger has rested where it went down. Where that means nothing it goes on as it was, a
+     * tap when it leaves; else the rest of this touch does nothing.
+     */
+    fun onHold() {
+        if (live && tap && port.hold(downX.toInt(), downY.toInt())) letGo()
     }
 
     fun move(x: Float, y: Float) {
@@ -98,12 +130,17 @@ internal class Finger(
         val dy = y - downY
         if (strip != null) {
             if (abs(dx) >= EngineDims.DRAG_SLOP) stripMoved = true
-            if (stripMoved || abs(dy) > slop) tap = false
+            if (stripMoved || abs(dy) > slop) noTap()
             stripWanted = dx.roundToInt()
             if (stripMoved) askFrame()
             return
         }
-        if (abs(dx) > slop || abs(dy) > slop) tap = false
+        if (abs(dx) > slop || abs(dy) > slop) noTap()
+        if (!pageMoved && !swiping && port.swipes && abs(dx) > slop && abs(dx) > abs(dy)) {
+            swiping = true
+            side = downX + slop * sign(dx)
+        }
+        if (swiping) return port.swipe((x - side).roundToInt())
         if (!pageMoved && abs(dy) > slop) {
             pageMoved = true
             origin = downY + slop * sign(dy)
@@ -116,10 +153,23 @@ internal class Finger(
         }
     }
 
-    /** The finger leaves at [x], [y], its last movement. [velocity]: its speed down the page. */
-    fun up(x: Float, y: Float, velocity: () -> Int) {
+    private fun noTap() {
+        tap = false
+        port.dropHold()
+    }
+
+    /**
+     * The finger leaves at [x], [y], its last movement. [velocity]: its speed down the page, and
+     * [across]: to the right.
+     */
+    fun up(x: Float, y: Float, across: () -> Int = { 0 }, velocity: () -> Int) {
         move(x, y)
         if (!live) return
+        if (swiping) {
+            swiping = false
+            live = false
+            return port.swiped((x - side).roundToInt(), across())
+        }
         if (tap) {
             letGo()
             port.press(downX.toInt(), downY.toInt())
@@ -139,12 +189,15 @@ internal class Finger(
     /** Ends the drag and the fling. The rest of this touch does nothing. */
     fun letGo() {
         port.dropFrame()
+        port.dropHold()
         port.stopFling()
         live = false
         tap = false
         flinging = false
         pageMoved = false
         stripMoved = false
+        if (swiping) port.swiped(0, 0)
+        swiping = false
     }
 
     /** One animation frame: one event with the movement since the last one. */

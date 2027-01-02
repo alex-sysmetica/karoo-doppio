@@ -197,6 +197,50 @@ class KarooPageSourceTest {
         )
     }
 
+    /**
+     * The rider changes another field in the ride. The Karoo tells new pages and the views of the
+     * others run on. One of them stays on its page when the drawer opens right after a swipe,
+     * though the drawer's view started over the newer pages.
+     */
+    @Test
+    fun aViewOnItsPageStaysThereWhenAnotherFieldIsChanged() = runTest {
+        ride(pageWith(OWN))
+        val source = source()
+        val onPage = listen(source.enter(OWN, VIEW))
+        advanceTimeBy(60_000)
+        link.pages.value = ToldPages(listOf(pageWith(OWN, OTHER)))
+        advanceTimeBy(60_000)
+        tellPage(pageWith(OWN, OTHER))
+        advanceTimeBy(500)
+        val inDrawer = listen(source.enter(OWN, VIEW))
+        advanceTimeBy(60_000)
+        assertEquals(setOf(Ground.PAGE), onPage.map { it.ground }.toSet())
+        assertEquals(Spot(visible = true, Ground.LIKELY_CLIMB_DRAWER), inDrawer.last())
+    }
+
+    /**
+     * The Karoo's service comes back in a ride and starts the views again, one right after the
+     * other. The first one has the page for itself until the second one is there, which says
+     * nothing: neither is known to be the drawer's.
+     */
+    @Test
+    fun viewsThatComeBackTogetherCannotBeToldApart() = runTest {
+        link.pages.value = ToldPages(listOf(pageWith(OWN)))
+        link.page.value = pageWith(OWN)
+        val source = source()
+        val first = listen(source.enter(OWN, VIEW))
+        advanceTimeBy(20)
+        val second = listen(source.enter(OWN, VIEW))
+        advanceTimeBy(60_000)
+        assertEquals(Spot(visible = true, Ground.EITHER), first.last())
+        assertEquals(Spot(visible = true, Ground.EITHER), second.last())
+        // Nor when the rider changes another field.
+        link.pages.value = ToldPages(listOf(pageWith(OWN, OTHER)))
+        advanceTimeBy(60_000)
+        assertEquals(Spot(visible = true, Ground.EITHER), first.last())
+        assertEquals(Spot(visible = true, Ground.EITHER), second.last())
+    }
+
     /** So the fields of the other pages stay off screen then, as ever. */
     @Test
     fun aRideOpenedAgainDrawsTheFieldsOfTheOpenPageAlone() = runTest {

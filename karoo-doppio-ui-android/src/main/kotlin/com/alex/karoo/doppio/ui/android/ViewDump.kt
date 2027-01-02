@@ -22,7 +22,6 @@ import com.alex.karoo.doppio.ui.Tape
 import com.alex.karoo.doppio.ui.Text
 import com.alex.karoo.doppio.ui.TitleBar
 import com.alex.karoo.doppio.ui.VersionLabel
-import com.alex.karoo.doppio.ui.android.elements.ElementView
 import org.json.JSONArray
 import org.json.JSONObject
 

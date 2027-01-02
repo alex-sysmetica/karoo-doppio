@@ -37,6 +37,7 @@ class Column<C>(val ui: UiCtx, y: Int) {
     private val placed = mutableListOf<Element>()
     private val keyStops = mutableListOf<Stop<C>>()
     private val touchOnly = mutableListOf<TouchTarget<C>>()
+    private val held = mutableListOf<TouchTarget<C>>()
 
     /** The elements so far, in the order they were added. */
     val elements: List<Element> get() = placed
@@ -73,6 +74,11 @@ class Column<C>(val ui: UiCtx, y: Int) {
     /** Adds a touch-only target. */
     fun touch(t: TouchTarget<C>) {
         touchOnly += t
+    }
+
+    /** Adds what a held finger does on an element. */
+    fun hold(t: TouchTarget<C>) {
+        held += t
     }
 
     /** The bottom of the lowest element that scrolls; 0 without one. */
@@ -148,6 +154,7 @@ class Column<C>(val ui: UiCtx, y: Int) {
             showsRing = showsRing,
             blursEdges = blursEdges,
             endStop = endStop,
+            holds = held.toList(),
         )
     }
 

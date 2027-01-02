@@ -393,6 +393,58 @@ object StringsFr : Strings {
             "pair_title" to "{0} + {1}",
             "paused_time" to "Temps de pause",
             "per_field" to "Selon le champ",
+            "phone_again" to "Se reconnecter",
+            "phone_ask" to "Arrêter la connexion\u00A0?",
+            "phone_ask_note" to "Le lien avec ton téléphone sera coupé. Ce que tu as déjà " +
+                "enregistré y reste.",
+            "phone_body" to "Scanne ce code",
+            "phone_code_1" to "Revoir le code 1",
+            "phone_code_2" to "Voir le code 2",
+            "phone_code_again" to "Revoir le code",
+            "phone_dropped" to "Connexion perdue",
+            "phone_dropped_note" to "Elle reprend dès que le Karoo retrouve le Wi-Fi.",
+            "phone_ended" to "Terminé",
+            "phone_ended_note" to "Ton téléphone a mis fin à la connexion.",
+            "phone_failed" to "Le Karoo n’a pas pu créer son Wi-Fi. Connecte-le à un Wi-Fi ou au " +
+                "partage de connexion du téléphone\u00A0: le code suivra tout seul.",
+            "phone_join" to "Rejoins le Wi-Fi du Karoo",
+            "phone_join_note" to "Code 1 sur 2. Scanne-le et touche «\u00A0Rejoindre\u00A0».",
+            "phone_keep" to "Garder",
+            "phone_linked" to "Téléphone connecté",
+            "phone_linked_label" to "Tes images passent du Karoo à ton téléphone",
+            "phone_linked_note" to "Reste ici tant que ton téléphone reçoit et enregistre. La " +
+                "connexion consomme un peu plus de batterie : arrête-la ensuite.",
+            "phone_location" to "Ouvrir Localisation",
+            "phone_location_body" to "Il manque un réglage\u00A0: Android ne crée ce Wi-Fi que " +
+                "si la localisation est activée. Active «\u00A0Utiliser la position\u00A0», puis " +
+                "reviens ici.",
+            "phone_looking" to "Recherche d’un Wi-Fi…",
+            "phone_making" to "Le Karoo crée son Wi-Fi. Ça prend quelques secondes.",
+            "phone_no" to "Sans ta position, le Karoo ne peut pas créer son Wi-Fi. Connecte-le à " +
+                "un Wi-Fi ou au partage de connexion du téléphone\u00A0: le code suivra tout " +
+                "seul.",
+            "phone_note" to "Ton téléphone doit être sur le même Wi-Fi. Laisse cette page ouverte.",
+            "phone_ok" to "Continuer",
+            "phone_ok_body" to "Le Karoo peut créer son propre Wi-Fi pour ton téléphone, même " +
+                "sans internet. Android demande d’abord ta position : Doppio s’en sert juste " +
+                "pour ce Wi-Fi. Choisis « Exacte », puis « Lorsque vous utilisez l’application ».",
+            "phone_open_note" to "Nouveau code\u00A0! Laisse cette page ouverte. Rien ne " +
+                "charge\u00A0? Coupe les données mobiles.",
+            "phone_open_own" to "Puis ouvre la page",
+            "phone_own" to "Utiliser le Wi-Fi du Karoo",
+            "phone_own_failed" to "Le Karoo n’a pas pu créer son Wi-Fi. Mets ton téléphone sur " +
+                "le même Wi-Fi que lui.",
+            "phone_qr_label" to "QR code pour ton téléphone",
+            "phone_quiet" to "En attente du téléphone",
+            "phone_quiet_note" to "Sa page est fermée ou en veille. Rouvre-la, ou affiche le code.",
+            "phone_settings" to "Ouvrir les réglages",
+            "phone_stop" to "Arrêter",
+            "phone_title" to "Sur ton téléphone",
+            "phone_try" to "Réessayer",
+            "phone_unplug" to "Arrêter",
+            "phone_unplug_label" to "Arrêter la connexion",
+            "phone_wifi_off" to "Le Wi-Fi est coupé\u00A0: le Karoo fait ça au début d’une " +
+                "sortie. Active-le dans le Control Center, et le code suivra tout seul.",
             "pick_value_already_in_field" to "Déjà dans le champ\u00A0: {0}",
             "pick_value_already_main" to "Déjà la valeur principale",
             "pick_value_already_second" to "Déjà la deuxième valeur",
@@ -540,6 +592,21 @@ object StringsFr : Strings {
             "shades" to "Dégradé",
             "shorten" to "Raccourcir",
             "shorten_desc" to "Abrégé sur une ligne",
+            "shots" to "Captures d’écran",
+            "shots_all" to "Tout sélectionner",
+            "shots_all_sub" to "{0} sur ton Karoo",
+            "shots_delete" to "Supprimer",
+            "shots_delete_ask" to "Supprimer\u00A0?",
+            "shots_delete_many" to "Supprimer {0} éléments\u00A0?",
+            "shots_delete_many_note" to "C’est définitif.",
+            "shots_delete_note" to "C’est définitif.",
+            "shots_empty" to "Encore rien ici. Ouvre un champ, puis Au toucher, et choisis " +
+                "«\u00A0Capturer l’écran\u00A0» ou «\u00A0Filmer l’écran\u00A0».",
+            "shots_none" to "Tout désélectionner",
+            "shots_qr" to "Voir le QR code",
+            "shots_qr_sub" to "Toutes sur ton téléphone",
+            "shots_share" to "Partager",
+            "shots_sub" to "Envoie-les sur ton téléphone",
             "show_all" to "Tout voir",
             "show_all_categories_label" to "Afficher toutes les catégories",
             "show_each_time" to "À chaque démarrage",
@@ -615,6 +682,13 @@ object StringsFr : Strings {
             "switch_new_heading" to "Ça bascule tout seul",
             "switch_new_note" to "Certains blends maison le font déjà. Dans les listes, repère " +
                 "cette pastille\u00A0:",
+            "tap_all" to "Au toucher, pour tous les champs",
+            "tap_all_help" to "Choisis ce qui se passe quand tu touches un champ pendant la " +
+                "sortie. Un champ qui a son propre choix le garde. Si une page s’ouvre, ◀ te " +
+                "ramène à ta sortie.",
+            "tap_all_long_press" to "Avec une action au toucher, l’appui long ne permet plus de " +
+                "changer un champ pendant la sortie. Un champ réglé sur «\u00A0Rien\u00A0» garde " +
+                "l’appui long.",
             "tap_beep" to "Bip",
             "tap_beep_shot_help" to "Un petit bip te dit que c’est enregistré.",
             "tap_beep_video_help" to "Un petit bip au début et à la sauvegarde.",
@@ -629,8 +703,15 @@ object StringsFr : Strings {
             "tap_camera_colour" to "Couleur de l’icône",
             "tap_camera_icon" to "Afficher l’icône",
             "tap_camera_icon_help" to "Une icône dans le champ montre où toucher.",
-            "tap_capture_consent" to "Au premier toucher de chaque sortie, le Karoo demande ton " +
-                "OK pour capturer l’écran.",
+            "tap_default" to "Action par défaut",
+            "tap_default_is" to "Par défaut\u00A0: {0}",
+            "tap_first" to "Premier toucher de la sortie",
+            "tap_first_asks" to "Android demande si Doppio peut enregistrer ou diffuser ton " +
+                "écran, même pour une simple capture. Touche «\u00A0Commencer\u00A0».",
+            "tap_first_before" to "Touche une fois avant de partir, et la question est réglée.",
+            "tap_first_then" to "Ce toucher sert juste à demander ton OK. Les suivants " +
+                "capturent ou filment aussitôt. Doppio ne capture l’écran qu’au toucher, sans " +
+                "le son.",
             "tap_needs_ok" to "Il faut ton OK",
             "tap_needs_ok_help" to "Android a demandé ton OK, la réponse était " +
                 "«\u00A0Annuler\u00A0». Touche pour autoriser.",
@@ -645,6 +726,7 @@ object StringsFr : Strings {
             "tap_open_blend" to "Ouvrir ce champ",
             "tap_open_fields" to "Ouvrir tous les champs",
             "tap_open_style" to "Ouvrir la page Style",
+            "tap_open_tapped" to "Ouvrir le champ touché",
             "tap_record_video" to "Filmer l’écran",
             "tap_record_video_help" to "Tes vidéos t’attendent sur le Karoo, dans Movies/Doppio. " +
                 "Un second toucher arrête la vidéo plus tôt.",
@@ -732,6 +814,46 @@ object StringsFr : Strings {
             "voice_new_desc" to "La même appli, deux façons de parler.",
             "voice_row" to "Le ton de Doppio",
             "w_kg" to "W/kg",
+            "web_away" to "Ton Karoo ne répond pas",
+            "web_away_note" to "Réveille-le et ouvre sa page «\u00A0Sur ton téléphone\u00A0». Il " +
+                "faut être sur le même Wi-Fi.",
+            "web_back" to "Ton Karoo est de retour",
+            "web_close" to "Fermer",
+            "web_close_side" to "Bouton Fermer",
+            "web_closed" to "Terminé",
+            "web_closed_note" to "Ton téléphone n’est plus connecté au Karoo. Tu peux fermer " +
+                "cette page.",
+            "web_delete_ask" to "La supprimer de ton Karoo\u00A0? C’est définitif.",
+            "web_delete_many" to "Supprimer {0} éléments de ton Karoo\u00A0? C’est définitif.",
+            "web_empty" to "Encore rien ici. En sortie, touche un champ pour ta première capture.",
+            "web_failed" to "Ça n’a pas marché. Si l’enregistrement n’est pas fini, attends un " +
+                "peu et réessaie.",
+            "web_gb" to "{0}\u00A0Go",
+            "web_gone" to "Celle-ci n’est plus sur ton Karoo.",
+            "web_keep_many" to "Tout garder",
+            "web_left" to "Gauche",
+            "web_mb" to "{0}\u00A0Mo",
+            "web_newer" to "Plus récentes",
+            "web_old" to "Ce lien a expiré",
+            "web_old_note" to "Scanne à nouveau le code sur ton Karoo.",
+            "web_older" to "Plus anciennes",
+            "web_pick" to "Sélectionner",
+            "web_pick_all" to "Tout",
+            "web_picked" to "Sélection\u00A0: {0}",
+            "web_right" to "Droite",
+            "web_save" to "Enregistrer",
+            "web_size_large" to "Grande",
+            "web_size_medium" to "Moyenne",
+            "web_size_small" to "Petite",
+            "web_stop" to "Arrêter",
+            "web_stop_ask" to "Arrêter la connexion à ton Karoo\u00A0?",
+            "web_stop_gone" to "Ton Karoo ne répond pas : il n’y a aucune connexion en ce " +
+                "moment. Tu peux fermer cette page.",
+            "web_storage" to "Stockage de ton Karoo",
+            "web_storage_own" to "Captures et vidéos\u00A0: {0}",
+            "web_storage_used" to "{0} sur {1} utilisés",
+            "web_theme" to "Apparence",
+            "web_video" to "Vidéo",
             "welcome_body" to "Fait par des habitués du Karoo, pour en tirer encore plus. La " +
                 "mise en route\u00A0? Le temps d’un espresso.",
             "welcome_lead" to "Deux doses d’infos par champ.",

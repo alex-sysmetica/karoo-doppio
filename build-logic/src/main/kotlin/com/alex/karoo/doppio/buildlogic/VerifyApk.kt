@@ -31,8 +31,8 @@ import org.gradle.api.tasks.TaskAction
  *   the families `application`, `extension`, `type` and `action` of `ids.lock`;
  * - no `android:process`, no `kit_update_*` string resource;
  * - it names the update manifest, or no rider would hear of the next release;
- * - no permission but the app's own signature permission and the two a capture of the screen
- *   needs (see [permissionProblem]).
+ * - no permission but the app's own signature permission, the two a capture of the screen needs
+ *   and the five that let a phone in (see [permissionProblem]).
  *
  * Debug APK, which is Doppio DEV:
  * - the exported components are exactly the three above and the six debug tools;
@@ -291,6 +291,24 @@ abstract class VerifyApk : DefaultTask() {
             "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION",
         )
 
+        /**
+         * What Android asks of an app that a phone can reach (KE-238). To listen for one, granted
+         * at the installation without a question: it would let the app call out too, which Doppio
+         * does not, as its update check goes through the Karoo. To make the Karoo's own Wi-Fi: two
+         * granted the same way, and the location, which Android before 13 has the rider asked for,
+         * though none is read.
+         */
+        val PHONE_PERMISSIONS = setOf(
+            "android.permission.INTERNET",
+            "android.permission.ACCESS_WIFI_STATE",
+            "android.permission.CHANGE_WIFI_STATE",
+            "android.permission.ACCESS_COARSE_LOCATION",
+            "android.permission.ACCESS_FINE_LOCATION",
+        )
+
+        /** Every permission of Android's that the release may use. */
+        val USED_PERMISSIONS = CAPTURE_PERMISSIONS + PHONE_PERMISSIONS
+
         /** `android:protectionLevel="signature"`, as the compiled manifest carries it. */
         const val PROTECTION_SIGNATURE = 0x2
     }
@@ -346,8 +364,8 @@ internal fun updateProblem(manifest: XmlElement, wanted: Boolean): String? {
 /**
  * Why one permission element of the release manifest is not allowed, or null when it is.
  *
- * The release uses the two of [VerifyApk.CAPTURE_PERMISSIONS], by `<uses-permission>` alone. Beside
- * them it holds one permission only, androidx.core's
+ * The release uses those of [VerifyApk.USED_PERMISSIONS], by `<uses-permission>` alone. Beside them
+ * it holds one permission only, androidx.core's
  * `<application id>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. androidx.core 1.9 and later
  * declares it with the protection level `signature` and uses it, so a receiver registered as not
  * exported stays closed to other apps below Android 13; the Karoo runs 12L. It is the app's own:
@@ -360,11 +378,12 @@ internal fun permissionProblem(element: XmlElement, applicationId: String?): Str
     val name = element.attr(ANDROID_NAME, "name")
     val tag = "<${element.name} android:name=\"$name\">"
     val own = applicationId?.let { "$it.${VerifyApk.OWN_PERMISSION}" }
-    if (own != null && element.name == "uses-permission" && name in VerifyApk.CAPTURE_PERMISSIONS) {
+    if (own != null && element.name == "uses-permission" && name in VerifyApk.USED_PERMISSIONS) {
         return null
     }
     val allowed = own?.let {
-        "only $it, the app's own signature permission, and the two of a screen capture"
+        "only $it, the app's own signature permission, the two of a screen capture and the " +
+            "five that let a phone in"
     } ?: "no permission"
     if (own == null || name != own || element.name !in OWN_PERMISSION_ELEMENTS) {
         return "$tag. The release holds $allowed."

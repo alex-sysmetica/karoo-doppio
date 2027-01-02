@@ -5,7 +5,9 @@ import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.IconSlot
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.StringId
+import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.known
+import com.alex.karoo.doppio.app.core.model.tapOf
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Cup
 import com.alex.karoo.doppio.app.shell.Route
@@ -108,12 +110,17 @@ internal fun styleRow(
 }
 
 /**
- * On tap: the choice stored in [cup], which opens the On tap picker (KE-38), with a tag while the
- * rider has not allowed the capture it asks for (KE-216).
+ * On tap: what a tap on the field of [cup] does, and that it is the default while it is Settings'
+ * (KE-238). It opens the On tap picker (KE-38), with a tag while the rider has not allowed the
+ * capture it asks for (KE-216).
  */
 internal fun tapRow(ctx: BuildCtx, cup: Cup): PickerItem<BuildCtx> {
-    val tap = cup.of(ctx.ui).tap
-    val sub = ctx.t[OnTapScreen.nameOf(tap)]
+    val config = cup.of(ctx.ui)
+    val tap = config.tapOf(ctx.ui.app)
+    val name = ctx.t[OnTapScreen.nameOf(tap)]
+    // None is none, whoever says so.
+    val isDefault = config.tap == TapIds.DEFAULT && tap != TapIds.NONE
+    val sub = if (isDefault) ctx.t.format(StringIds.TAP_DEFAULT_IS, name) else name
     val tag = FieldTag.of(ctx, tap)
     val title = ctx.t[StringIds.ON_TAP]
     return openRow(

@@ -51,6 +51,12 @@ interface ScreenGrabber {
     /** [CaptureState.direct]. */
     val direct: StateFlow<Boolean>
 
+    /** The rider's yes is good for one capture only, as Android has it from 14 on. */
+    val asksEachTime: Boolean
+
+    /** Gets ready while Doppio can be seen, and captures nothing: the next tap does so at once. */
+    suspend fun prepare()
+
     /** [settleMs]: how long to wait until the page that asked the rider is off the screen. */
     suspend fun picture(settleMs: Long): Grab
 
@@ -75,12 +81,14 @@ enum class CaptureSound { START, SAVED }
  * in place of their icon, until they allow it. Nothing else is told to the rider about a capture
  * that failed: no beep, no tick, a line in the log.
  *
- * [scope] is the main thread's, and [tap] is called there.
+ * [scope] is the main thread's, and [tap] is called there. [kept] runs after each capture that is
+ * saved: there is one more to show (KE-238).
  */
 class ScreenCapture(
     private val grabber: ScreenGrabber,
     private val scope: CoroutineScope,
     declined: StateFlow<Boolean>,
+    private val kept: () -> Unit = {},
     private val sound: (CaptureSound) -> Unit,
     private val log: RideLog,
 ) {
@@ -95,6 +103,19 @@ class ScreenCapture(
     private var stop: CompletableDeferred<Unit>? = null
     private var shooting = false
     private val ticks = HashMap<CaptureKind, Job>()
+
+    /**
+     * The rider has just said yes to Android's question, which a tap for [request] opened, or the
+     * app did without one. That tap only asked: nothing is captured, and the next one captures
+     * (KE-232). Where each capture needs a yes of its own, this one is for the capture asked for.
+     */
+    fun allowed(request: CaptureRequest?, settleMs: Long) {
+        when {
+            request == null -> Unit
+            grabber.asksEachTime -> tap(request, settleMs)
+            else -> scope.launch { grabber.prepare() }
+        }
+    }
 
     /** [settleMs]: as [ScreenGrabber.picture]'s. */
     fun tap(request: CaptureRequest, settleMs: Long = 0) {
@@ -160,6 +181,7 @@ class ScreenCapture(
             return
         }
         log.i("capture.saved kind=$kind")
+        kept()
         if (request.beep) sound(CaptureSound.SAVED)
         ticks[kind]?.cancel()
         ticks[kind] = scope.launch {

@@ -104,7 +104,7 @@ We close these without review. You are welcome to open a new one once the gap is
 
 ## 🔧 Build it yourself
 
-> 🚧 Under development. The JDK version and the build commands will be listed here. `scripts/local-check.sh` checks it all.
+You need JDK 17 or later and the Android SDK (`ANDROID_HOME`). `scripts/local-check.sh` checks it all.
 
 - 🔨 `./gradlew :app:assembleDebug` builds **Doppio DEV**: the same app with an id, an icon, fields and settings of its own. It installs beside the Doppio you ride with and never changes it. Its fields are called `DEV Blend 1`, `DEV Blend 2` and so on.
 - 🏷️ On Home and at the end of Settings it says which branch and commit it was built from. For pictures of the app, `-Pdoppio.devMark=false` leaves that out.
@@ -126,9 +126,7 @@ There is no CI service.
 
 ## 🏗️ Architecture
 
-> 🚧 Under development. The project skeleton is in place; the features are being built. A fuller description of each module will follow.
-
-Eight Gradle modules:
+Eight Gradle modules. The [README](README.md#-how-its-made) says what each part does.
 
 - `:karoo-ext`: Hammerhead's karoo-ext SDK, vendored: its source is part of this repository.
 - `:karoo-doppio-kit`, `:karoo-doppio-ui`, `:karoo-doppio-ui-android`: reusable kits.

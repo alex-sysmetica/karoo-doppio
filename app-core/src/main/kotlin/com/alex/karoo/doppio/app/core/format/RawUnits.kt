@@ -19,8 +19,8 @@ class RawUnit internal constructor(val name: String, private val perBase: Double
  * The one home of raw units and scales: what the number of a stream means, and what Doppio's own
  * calculations must answer in. No other file holds a raw scale.
  *
- * Most of these units are reported by other developers and not yet measured on a Karoo: the
- * `trust` of a value's row says how well its unit is known. A unit that turns out wrong is one
+ * Nearly all of these units are measured on a Karoo. The `trust` of a value's row says how well its
+ * unit is known, and `UnitTrustTest` lists those only reported. A unit that turns out wrong is one
  * line here: the quantity's line when every stream of it is wrong, a line in [OWN] when one is.
  */
 object RawUnits {

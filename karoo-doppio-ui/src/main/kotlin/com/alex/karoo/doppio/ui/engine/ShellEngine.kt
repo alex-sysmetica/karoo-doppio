@@ -14,7 +14,7 @@ import com.alex.karoo.doppio.ui.UiCtx
  * The one keeper of focus, ring, scroll, tabs, the action pill and navigation. Pure: the same
  * input gives the same output. It keeps nothing between calls.
  *
- * [reduce] applies the 28 key and focus rules to one event:
+ * [reduce] applies the key and focus rules to one event:
  * - ▲ ▼ move the focus along the frame's stops, an explicit link first, the static Next stop
  *   last, without wrap-around. Past the ends, and on a frame without stops, they scroll.
  * - ● presses the focused stop. With the ring hidden, ● and ▲ ▼ first only show the ring, except
@@ -38,6 +38,10 @@ import com.alex.karoo.doppio.ui.UiCtx
  * - A switch may be one stop as a whole, its options inside it ([Stop.within]): ● goes inside,
  *   ▲ ▼ then move along its options only, ● picks one and comes back out, ◀ comes out without a
  *   pick. A tap on an option picks it at once (rule 28, KE-118).
+ * - A press that puts something over its stop, or takes it away, scrolls the page by as much, so
+ *   the stop stays where the rider pressed it (rule 29, KE-223).
+ * - Beside a static Next, ◀ on a whole switch that has the ring, and ▲ past the first stop of a
+ *   page at its top, only hide the ring: ● is then Next again (rule 30, KE-214).
  *
  * `ctx` makes the context of an entry; `root` is true when that entry is the bottom of the stack
  * the engine builds it in. The engine may call it more than once in one step. A press receives

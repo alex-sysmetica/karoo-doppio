@@ -1,12 +1,18 @@
 package com.alex.karoo.doppio.app.ui
 
+import android.Manifest.permission.ACCESS_COARSE_LOCATION
+import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager.PERMISSION_GRANTED
+import android.net.Uri
+import android.provider.Settings
 import com.alex.karoo.doppio.app.AppGraph
 import com.alex.karoo.doppio.app.BuildConfig
 import com.alex.karoo.doppio.app.DevMark
@@ -35,6 +41,9 @@ import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.DebugHooks
 import com.alex.karoo.doppio.app.shell.DevBuild
 import com.alex.karoo.doppio.app.shell.Env
+import com.alex.karoo.doppio.app.shell.PhoneAsks
+import com.alex.karoo.doppio.app.shell.PhoneRefusal
+import com.alex.karoo.doppio.app.shell.PhoneStep
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.ScreenId
@@ -106,10 +115,11 @@ class ShellController(
     private val icons = IconSlots(activity)
     private val pictures = pictures(activity.applicationContext, graph.config)
     private val previews = FieldPreviews(graph.engine, graph.fieldLane, graph.log)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val thumbs = CaptureThumbs(graph.shelf, scope)
     private val notices: String by lazy { readNotices() }
     private val debug: DebugHooks? =
         if (BuildConfig.DEBUG) DebugTools(activity) else null
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var watching: Job? = null
 
     /**
@@ -124,6 +134,62 @@ class ShellController(
     }
 
     private var zoneWatched = false
+
+    private val phoneAsks = object : PhoneAsks {
+        override fun ownWifi() = graph.phone.useOwn()
+
+        override fun show(step: PhoneStep) = graph.phone.show(step)
+
+        override fun again() = graph.phone.again()
+
+        // Both, as Android 12 asks: with the coarse one alone it makes no Wi-Fi. The link looks
+        // again by itself, so a yes needs nothing more.
+        override fun allow() = if (refused) {
+            val app = "package:${activity.packageName}"
+            settings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app)
+        } else {
+            askedAgain = askedAgain || refusedOnce()
+            activity.requestPermissions(
+                arrayOf(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION),
+                LOCATION_REQUEST,
+            )
+        }
+
+        override fun openLocation() = settings(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+    }
+
+    /** The rider said no for good: Android asks no more, and only its settings can allow it. */
+    private var refused = false
+
+    /**
+     * The question was open before, or the rider has said no to it. Android tells a no for good and
+     * a first question left without an answer in the same way, so only then is it the former.
+     */
+    private var askedAgain = false
+
+    private fun refusedOnce(): Boolean =
+        activity.shouldShowRequestPermissionRationale(ACCESS_FINE_LOCATION)
+
+    /** Android's answer to [PhoneAsks.allow], or to another question of the activity's. */
+    fun answered(request: Int) {
+        if (request != LOCATION_REQUEST) return
+        val no = activity.checkSelfPermission(ACCESS_FINE_LOCATION) != PERMISSION_GRANTED
+        refused = no && askedAgain && !refusedOnce()
+        askedAgain = true
+        graph.log.d { "phone.location no=$no refused=$refused" }
+        if (no) graph.phone.refused(if (refused) PhoneRefusal.FOR_GOOD else PhoneRefusal.ONCE)
+    }
+
+    /** Opens a page of Android's settings. */
+    private fun settings(action: String, about: String? = null) = try {
+        activity.startActivity(Intent(action, about?.let(Uri::parse)))
+    } catch (e: ActivityNotFoundException) {
+        graph.log.w("ui.settings $action: $e")
+    }
+
+    /** The server for a phone runs ([serve]). */
+    private var serving = false
+    private val sleeps = Runnable(::sleepOrWait)
     private var linked = false
 
     /**
@@ -216,6 +282,7 @@ class ShellController(
         // the rider's next event their lines would tell when it turned.
         if (turned) previews.logs = false else if (!stale) previews.logs = true
         host.show(reduced.frame, dressed, still = !fades)
+        if (watching != null) serve(top.screen == ScreenId.PHONE)
         reduced.effects.forEach(::run)
     }
 
@@ -249,6 +316,8 @@ class ShellController(
         fades = false
         refreshIfStale()
         fades = true
+        graph.shelf.refresh()
+        serve(top.screen == ScreenId.PHONE)
         if (!zoneWatched) {
             // A protected system broadcast: no permission, and no app can send it.
             activity.registerReceiver(zoneChanged, IntentFilter(Intent.ACTION_TIMEZONE_CHANGED))
@@ -260,8 +329,38 @@ class ShellController(
             merge(
                 config.fields, config.specials, config.style, config.app, config.state,
                 graph.locale.system, graph.night.turns, graph.runtime.captureDeclined,
+                graph.shelf.items, graph.phone.state,
             ).collect { refreshIfStale() }
         }
+    }
+
+    /**
+     * Runs the server for a phone while the page with its QR code is on screen (KE-238), and
+     * keeps the screen on meanwhile: when no phone has asked for anything for [AWAKE_MS], a Karoo
+     * that is forgotten there goes to sleep, and the server ends with the page.
+     */
+    private fun serve(on: Boolean) {
+        val onPage = top.screen == ScreenId.PHONE
+        if (!onPage) graph.phone.close()
+        if (on == serving) return
+        serving = on
+        host.removeCallbacks(sleeps)
+        host.keepScreenOn = on
+        if (on) {
+            // Files may have gone since, over USB for one.
+            graph.shelf.refresh()
+            graph.phone.open()
+            host.postDelayed(sleeps, AWAKE_MS)
+        } else if (onPage) {
+            graph.phone.pause()
+        }
+    }
+
+    private fun sleepOrWait() {
+        val left = AWAKE_MS - graph.phone.quietMs
+        host.keepScreenOn = left > 0
+        // A phone that asks again before the Karoo sleeps keeps it awake once more.
+        host.postDelayed(sleeps, if (left > 0) left else WOKEN_MS)
     }
 
     /** Builds the frame on screen again when it was built from anything else than is so now. */
@@ -274,6 +373,7 @@ class ShellController(
     fun unwatch() {
         watching?.cancel()
         watching = null
+        serve(false)
         if (linked) {
             graph.link.release()
             linked = false
@@ -286,6 +386,7 @@ class ShellController(
 
     /** The activity is gone: nothing runs any more. */
     fun close() {
+        if (activity.isFinishing) graph.phone.close()
         scope.cancel()
         previews.close()
     }
@@ -335,6 +436,8 @@ class ShellController(
             askCapture = {
                 activity.startActivity(Intent(activity, CaptureActivity::class.java))
             },
+            phoneAsks = phoneAsks,
+            deleteShot = graph.shelf::deleteSoon,
         )
     }
 
@@ -352,6 +455,8 @@ class ShellController(
             clock24h = graph.policies.clock24h.on(graph.locale),
             animateHome = app.animateExamples && ValueAnimator.areAnimatorsEnabled(),
             captureDeclined = graph.runtime.captureDeclined.value,
+            captures = graph.shelf.items.value,
+            phone = graph.phone.state.value,
         )
     }
 
@@ -407,7 +512,7 @@ class ShellController(
     }
 
     private fun factory(): ElementViewFactory = ElementViewFactory.withKitViews().also {
-        FieldViews.register(it, FieldDeps(previews, graph.fonts, graph.icons))
+        FieldViews.register(it, FieldDeps(previews, graph.fonts, graph.icons, thumbs))
     }
 
     private fun deps(look: Look) = UiDeps(
@@ -450,6 +555,15 @@ class ShellController(
 
     companion object {
         private const val NOTICES = "notices.txt"
+
+        /** How long the page with a phone's QR code waits for one with the screen on: 10 min. */
+        private const val AWAKE_MS = 10 * 60 * 1_000L
+
+        /** After that, how soon it looks whether one has asked again. */
+        private const val WOKEN_MS = 5_000L
+
+        /** The number of the question that [PhoneAsks.allow] opens. */
+        private const val LOCATION_REQUEST = 238
 
         /**
          * The pictures of the process: one for the app's life, so a moving picture goes on where

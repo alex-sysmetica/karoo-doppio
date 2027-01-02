@@ -196,7 +196,7 @@ class DoppioBlocksTest {
     }
 
     /**
-     * Every switch row, on Settings, Accessibility and Debug, greyed where the line greys it. The
+     * Every switch row, on Settings, Accessibility and Debug. The
      * title and the line come from the line's row, ● from the line's stop.
      */
     @Test
@@ -212,7 +212,6 @@ class DoppioBlocksTest {
                 val col = Column<BuildCtx>(ctx, e.rect.y.toInt())
                 val item = switchItem(
                     ctx, id, textOf(ctx, row.title), textOf(ctx, row.sub), on = row.on == true,
-                    unavailable = row.spoken?.state.takeUnless { row.enabled },
                 ) { c -> replayed.stops[id]?.press?.invoke(c) }
                 rowList(col, listOf(item), gap = 0, toggleWords = false)
                 line.compareParts(listOf(id), col.elements, col.stops)

@@ -10,6 +10,7 @@ import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StylePatch
+import com.alex.karoo.doppio.app.core.model.TapId
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.shell.BuildCtx
@@ -43,9 +44,7 @@ import com.alex.karoo.doppio.ui.RowKind
 import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.ShellEvent
 import com.alex.karoo.doppio.ui.ShellState
-import com.alex.karoo.doppio.ui.SpokenRole
 import com.alex.karoo.doppio.ui.StopId
-import com.alex.karoo.doppio.ui.Tape
 import com.alex.karoo.doppio.ui.Text
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.TitleBar
@@ -415,7 +414,28 @@ class FieldScreenTest {
         assertEquals(Route(ScreenId.ON_TAP, slot = Slot(1)), stop.press(ctx)?.go)
     }
 
-    /** Clear empties the Blend, its On tap and its style too: a cleared field takes no tap. */
+    /**
+     * A field that follows Settings says what that is, and that it is the default (KE-238). With
+     * nothing set there, and with a None of its own, it says None alone.
+     */
+    @Test
+    fun theOnTapRowSaysWhenItIsTheDefault() {
+        val line = ScreenFixtures.line(en, "field-1__fresh")
+        fun sub(own: TapId, forAll: TapId): List<String> {
+            val editor = FakeEditor(line.ui)
+            editor.field(Slot(1)) { it.copy(tap = own) }
+            editor.app { it.copy(tap = forAll) }
+            val frame = FieldScreen.build(HomeFieldChecks.measuredByLength(line.ctx(editor)))
+            return (frame.at("rTap") as Row).sub
+        }
+        val open = TapIds.OPEN_BLEND
+        assertEquals(listOf("None"), sub(TapIds.DEFAULT, TapIds.NONE))
+        assertEquals(listOf("Default: Open this field"), sub(TapIds.DEFAULT, open))
+        assertEquals(listOf("None"), sub(TapIds.NONE, open))
+        assertEquals(listOf("Open style settings"), sub(TapIds.OPEN_STYLE, open))
+    }
+
+    /** Clear empties the Blend, its On tap and its style too: a cleared field follows Settings. */
     @Test
     fun clearAlsoResetsOnTapAndTheStyle() {
         val line = ScreenFixtures.line(en, "field-1__fresh")

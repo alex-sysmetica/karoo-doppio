@@ -29,8 +29,8 @@ import com.alex.karoo.doppio.app.core.field.ZoneTint
  * its own.
  *
  * [main] absent: an empty cup. [second] absent with a main: a Single shot. [tap]: what a tap on
- * the field on a ride page does, one of [TapIds.OFFERED]; while the field shows its placeholder,
- * a tap opens the Blend's page instead (KE-119). [tapIcon]: whether the field shows the icon of
+ * the field on a ride page does, one of [TapIds.OFFERED] ([tapOf]); while the field shows its
+ * placeholder, a tap opens the Blend's page instead (KE-119). [tapIcon]: whether the field shows the icon of
  * its tap, which only the taps of [TapIds.WITH_ICON] have (`TapMark`); [tapIconColour]: that
  * icon's colour. [bellVolume]: how loud Ring the bell rings, a step of [BellVolume] (KE-196).
  * [videoLength]: how long Record a video records, in seconds, one of [VideoLength];
@@ -45,7 +45,7 @@ import com.alex.karoo.doppio.app.core.field.ZoneTint
 data class FieldConfig(
     val main: ValueId? = null,
     val second: ValueId? = null,
-    val tap: TapId = TapIds.NONE,
+    val tap: TapId = TapIds.DEFAULT,
     val tapIcon: Boolean = false,
     val tapIconColour: TapIconColour = TapIconColour.TEXT,
     val bellVolume: Int = BellVolume.DEFAULT,
@@ -68,6 +68,9 @@ object VideoLength {
     val SECONDS = listOf(5, 15, 30, 60)
     const val DEFAULT = 15
 }
+
+/** What a tap on this field does: its own choice, or that [app] has for all fields (KE-238). */
+fun FieldConfig.tapOf(app: AppSettings): TapId = if (tap == TapIds.DEFAULT) app.tap else tap
 
 /** The one test of an empty cup: no main value. A second value without a main stays empty. */
 val FieldConfig.isEmpty: Boolean get() = main == null
@@ -386,6 +389,9 @@ enum class Bold(val step: Int) { OFF(0), PLUS_1(1), PLUS_2(2), PLUS_3(3) }
  * pages are in night colours, Automatic until the rider picks another way; [nightIdle] is what
  * Automatic does while no ride is active ([NightRule], KE-176).
  * [homeRider] is the pick on Settings › Who rides on Home (KE-204).
+ *
+ * [tap] is what a tap does on each field without a choice of its own, one of [TapIds.FOR_ALL]
+ * (Settings › On tap, for all fields, KE-238): nothing until the rider picks something.
  */
 data class AppSettings(
     val language: Lang? = null,
@@ -406,6 +412,7 @@ data class AppSettings(
     val nightMode: NightMode = NightMode.AUTO,
     val nightIdle: NightIdle = NightIdle.SUNSET,
     val homeRider: HomeRider = HomeRider.ROAD,
+    val tap: TapId = TapIds.NONE,
 )
 
 /**

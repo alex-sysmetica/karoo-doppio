@@ -268,11 +268,11 @@ class ReleaseManifestTest {
         uncommitted: List<String>? = emptyList(),
         commitAtStart: String? = "1a2b3c4",
         commit: String? = commitAtStart,
-        homeFpsSet: Boolean = false,
+        overridden: List<String> = emptyList(),
         apkVerified: Boolean = true,
     ) = ReleaseManifest.apkRefusals(
         releaseKey, certificate, "5aca", "1.1.0", tagged,
-        uncommitted, commitAtStart, commit, homeFpsSet, apkVerified,
+        uncommitted, commitAtStart, commit, overridden, apkVerified,
     )
 
     @Test
@@ -324,9 +324,21 @@ class ReleaseManifestTest {
     }
 
     @Test
-    fun refusesATrialOfTheFrameRateAndAnApkNobodyChecked() {
-        assertTrue("-Pdoppio.homeFps" in apkRefusals(homeFpsSet = true).single())
+    fun refusesAnotherPropertyThanTheFileHasAndAnApkNobodyChecked() {
+        val refusal = apkRefusals(overridden = listOf("doppio.homeFps", "doppio.versionCode"))
+        assertTrue("doppio.homeFps, doppio.versionCode" in refusal.single())
         assertTrue("verifyApk" in apkRefusals(apkVerified = false).single())
+    }
+
+    @Test
+    fun knowsThePropertiesThatAreNotOfTheFile() {
+        val file = mapOf("doppio.versionCode" to "217", "doppio.versionName" to "1.1.1")
+        assertEquals(emptyList<String>(), ReleaseManifest.overridden(file, file))
+        val inUse = file + mapOf("doppio.versionCode" to "300", "doppio.homeFps" to "30")
+        assertEquals(
+            listOf("doppio.homeFps", "doppio.versionCode"),
+            ReleaseManifest.overridden(inUse, file),
+        )
     }
 
     @Test
@@ -337,7 +349,7 @@ class ReleaseManifestTest {
             uncommitted = listOf("?? a"),
             commitAtStart = "1a2b3c4",
             commit = "5d6e7f8",
-            homeFpsSet = true,
+            overridden = listOf("doppio.homeFps"),
             apkVerified = false,
         )
         assertEquals(6, refusals.size)

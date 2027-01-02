@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.app.core.values
 
 import com.alex.karoo.doppio.app.core.catalogue.SourceDef
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
+import com.alex.karoo.doppio.app.core.field.AverageTitle
 import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.DrawOp
 import com.alex.karoo.doppio.app.core.field.Face
@@ -272,7 +273,8 @@ class StyleReachTest {
 
     private fun drawn(config: SpecialConfig, style: StyleSettings, cell: String): String {
         val palette = FieldPalette.of(
-            FieldAssembler.palette(style, Theme.LIGHT), ColourTableGen, FieldTokensGen,
+            FieldAssembler.specialPalette(config, style, Theme.LIGHT, shipped), ColourTableGen,
+            FieldTokensGen,
         )
         val plan = engine.plan(
             FieldSpec(
@@ -281,7 +283,7 @@ class StyleReachTest {
                     SpecialSlot(1), config, assembleCtx(names = names),
                     look = style.asSpecial(config.kind).zoneLook,
                 ),
-                style = FieldAssembler.specialStyle(style, AppSettings(), kind = config.kind),
+                style = FieldAssembler.specialStyle(config, style, AppSettings()),
                 env = FieldEnv(cardsOff = false),
             ),
         )
@@ -330,6 +332,44 @@ class StyleReachTest {
                 val changed = listOf("478x126", "478x148", "478x200", "238x148")
                     .filter { drawn(cards, base, it) != drawn(cards, change(base), it) }
                 assertEquals("$name on $cards", name in offered, changed.isNotEmpty())
+            }
+        }
+    }
+
+    /**
+     * With an average as the title, what the page offers of the zones changes a card of the row,
+     * and no Zone look is there once all zones are bars. Secondary line is there while a card has
+     * it: where that setting says nothing it is left out, though a card alone still has the line.
+     */
+    @Test
+    fun aTrioWithAnAverageAsTheTitleHasTheSettingsOfItsBars() {
+        val heart = FieldConfig(ValueIds.HEART_RATE, ValueIds.HR_ZONE)
+        val speed = FieldConfig(ValueIds.SPEED, ValueIds.AVERAGE_SPEED)
+        val apart = FieldConfig(ValueIds.SPEED, ValueIds.POWER_ZONE)
+        val cadence = FieldConfig(ValueIds.CADENCE)
+        for ((cards, alone) in listOf(
+            listOf(heart, speed, cadence) to true, listOf(heart, heart, heart) to true,
+            listOf(heart, apart, cadence) to false,
+        )) for (title in listOf(AverageTitle.BAR_BELOW, AverageTitle.BAR_ABOVE)) {
+            val config = SpecialConfig(SpecialIds.TRIO, cards, averageTitle = title)
+            val each = StyleReach.perCard(config, ::reach)
+            val reach = StyleReach.ofCards(each)
+            assertEquals("$cards", true to alone, reach.bars to reach.barAlone)
+            val line = each.any { it.second && !it.bars }
+            val settings = OF_A_ZONE + OF_THE_SECOND.filterKeys { it == "secondary line" }
+            for (look in ZoneLook.entries) for ((name, change) in settings) {
+                val base = StyleSettings(zoneLook = look)
+                val other: (StyleSettings) -> StyleSettings = if (name != "zone look") change else {
+                    { it.copy(zoneLook = ZoneLook.entries.first { l -> l != it.zoneLook }) }
+                }
+                val changed = listOf("478x126", "478x148")
+                    .any { drawn(config, base, it) != drawn(config, other(base), it) }
+                val offered = when (name) {
+                    "zone look" -> !alone
+                    "secondary line" -> line
+                    else -> true
+                }
+                assertEquals("$name $look $title on $cards", offered, changed)
             }
         }
     }

@@ -255,6 +255,32 @@ class FieldPaletteTest {
         for (ground in Ground.entries) assertNull(ground(Theme.DARK, ground))
     }
 
+    /**
+     * The icon of an average as the name is in the name's colour, and never in that of the main
+     * icon beside it: then it is as any second value's. So it is in every colour of the rider.
+     */
+    @Test
+    fun theIconOfAnAverageAsTheNameIsNeverAsTheMainIcon() {
+        for (row in ColourTableGen.rows) for (theme in Theme.entries) {
+            for (highlight in Highlight.entries) for (tone in MainTone.entries) {
+                val palette = palette(theme, row.id, highlight, tone = tone)
+                val icon = palette.hex(ColourRole.NameIcon)
+                val name = palette.hex(ColourRole.Name)
+                val at = "${row.id.value} $theme $highlight $tone"
+                if (highlight == Highlight.MAIN && row.id != ColourIds.NOIR) {
+                    assertEquals(at, name, icon)
+                } else {
+                    assertEquals(at, palette.hex(ColourRole.Secondary), icon)
+                }
+                // Moka pot is the grey of a second value, in every field alike.
+                val greys = row.id == ColourIds.MOKA_POT && highlight == Highlight.SECONDARY
+                val noir = row.id == ColourIds.NOIR && highlight == Highlight.SECONDARY
+                if (greys || noir) continue
+                assertTrue(at, icon != palette.hex(ColourRole.MainIcon))
+            }
+        }
+    }
+
     /** The bell's three colours (KE-167): the same under both Highlights and both tones. */
     @Test
     fun aTapIconKeepsItsColourUnderEverySetting() {

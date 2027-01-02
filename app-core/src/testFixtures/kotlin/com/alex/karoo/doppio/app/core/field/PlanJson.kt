@@ -209,6 +209,7 @@ object PlanJson {
         "MainIcon" to ColourRole.MainIcon,
         "SingleIcon" to ColourRole.SingleIcon,
         "IdleIcon" to ColourRole.IdleIcon,
+        "NameIcon" to ColourRole.NameIcon,
         "TapIconText" to ColourRole.TapIcon(TapIconColour.TEXT),
         "TapIconGrey" to ColourRole.TapIcon(TapIconColour.GREY),
         "TapIconColour" to ColourRole.TapIcon(TapIconColour.COLOUR),

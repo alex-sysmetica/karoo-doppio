@@ -10,13 +10,13 @@ import com.alex.karoo.doppio.app.core.model.OwnStyle
 import com.alex.karoo.doppio.app.core.model.PresetId
 import com.alex.karoo.doppio.app.core.model.Presets
 import com.alex.karoo.doppio.app.core.model.Slot
-import com.alex.karoo.doppio.app.core.model.SpecialId
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.asSpecial
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
+import com.alex.karoo.doppio.app.core.model.hasBars
 import com.alex.karoo.doppio.app.core.model.pours
 import com.alex.karoo.doppio.app.core.model.shown
 import com.alex.karoo.doppio.app.core.model.withOwn
@@ -47,13 +47,12 @@ fun BuildCtx.styleOf(slot: SpecialSlot): StyleSettings =
 
 /** The style this page is about, for a page of a specialty field as its kind has it (KE-201). */
 val BuildCtx.style: StyleSettings
-    get() = route.special?.let { styleOf(it).asSpecial(kindOf(it)) } ?: styleOf(route.slot)
+    get() = route.special?.let { styleOf(it).asSpecial(ui.specials[it.n - 1], catalogue) }
+        ?: styleOf(route.slot)
 
 /** The style of all Blends as the specialty field in [slot] follows it. */
 private fun BuildCtx.sharedBy(slot: SpecialSlot): StyleSettings =
-    ui.style.asSpecial(kindOf(slot))
-
-private fun BuildCtx.kindOf(slot: SpecialSlot): SpecialId? = ui.specials[slot.n - 1].kind
+    ui.style.asSpecial(ui.specials[slot.n - 1], catalogue)
 
 /**
  * Whether the zones of the field in the route are no part of its Style page: those of Heart rate
@@ -62,13 +61,19 @@ private fun BuildCtx.kindOf(slot: SpecialSlot): SpecialId? = ui.specials[slot.n 
 private val BuildCtx.zonesApart: Boolean
     get() = route.special?.let { ui.specials[it.n - 1].zoneKind } != null
 
+/** Whether the field in the route is a Trio with a zone bar whatever Zone look says. */
+private val BuildCtx.bars: Boolean
+    get() = route.special?.let { ui.specials[it.n - 1].hasBars } == true
+
 /** Writes [change] to the style this page is about: a field keeps only what is its own. */
 fun BuildCtx.restyle(change: (StyleSettings) -> StyleSettings) =
-    write(change) { shared, own -> OwnStyle.changed(shared, own, zonesApart, change) }
+    write(change) { shared, own -> OwnStyle.changed(shared, own, zonesApart, bars, change) }
 
 /** Pours the preset [id] into the style this page is about. */
 fun BuildCtx.pour(id: PresetId) =
-    write({ Presets.apply(it, id) }) { shared, own -> OwnStyle.poured(shared, own, id, zonesApart) }
+    write({ Presets.apply(it, id) }) { shared, own ->
+        OwnStyle.poured(shared, own, id, zonesApart, bars)
+    }
 
 /** The field in the route follows the style of all Blends again (KE-199). */
 internal fun BuildCtx.useSharedStyle() {
@@ -104,11 +109,13 @@ internal fun BuildCtx.saveAsSharedStyle() {
  * shows what a press on it gives, a font the way back takes along included.
  */
 internal fun BuildCtx.restyled(change: (StyleSettings) -> StyleSettings): StyleSettings =
-    after(change) { shared, own -> OwnStyle.changed(shared, own, zonesApart, change) }
+    after(change) { shared, own -> OwnStyle.changed(shared, own, zonesApart, bars, change) }
 
 /** The style this page would be about after a pick of the preset [id], for its card. */
 internal fun BuildCtx.poured(id: PresetId): StyleSettings =
-    after({ Presets.apply(it, id) }) { shared, own -> OwnStyle.poured(shared, own, id, zonesApart) }
+    after({ Presets.apply(it, id) }) { shared, own ->
+        OwnStyle.poured(shared, own, id, zonesApart, bars)
+    }
 
 /**
  * Writes an edit to the style this page is about: [all] to that of all Blends, or for one field
@@ -167,7 +174,7 @@ internal fun BuildCtx.reachOf(slot: SpecialSlot): StyleReach {
  * them: the field's own page has it.
  */
 internal fun BuildCtx.cardsReach(slot: SpecialSlot): List<StyleReach> =
-    ui.specials[slot.n - 1].cards.map { reachOf(it) { _, _ -> false } }
+    StyleReach.perCard(ui.specials[slot.n - 1]) { card -> reachOf(card) { _, _ -> false } }
 
 private fun BuildCtx.reachOf(config: FieldConfig, longNames: (FieldName, Int) -> Boolean) =
     StyleReach.of(config, catalogue, names, IconChoicesGen, longNames) ?: StyleReach()

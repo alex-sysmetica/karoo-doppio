@@ -1,7 +1,11 @@
 package com.alex.karoo.doppio.app.shell.screens
 
 import com.alex.karoo.doppio.app.core.catalogue.HouseTrios
+import com.alex.karoo.doppio.app.core.catalogue.SourceDef
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
+import com.alex.karoo.doppio.app.core.field.AverageColour
+import com.alex.karoo.doppio.app.core.field.AverageTitle
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.CardNames
 import com.alex.karoo.doppio.app.core.model.FieldConfig
@@ -11,10 +15,13 @@ import com.alex.karoo.doppio.app.core.model.SpecialIds
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.ZoneFields.POWERS
+import com.alex.karoo.doppio.app.core.model.averageAsName
+import com.alex.karoo.doppio.app.core.model.barOf
 import com.alex.karoo.doppio.app.core.model.hasOwnStyle
 import com.alex.karoo.doppio.app.core.model.isEmpty
 import com.alex.karoo.doppio.app.core.model.isThere
 import com.alex.karoo.doppio.app.core.model.pours
+import com.alex.karoo.doppio.app.core.model.shown
 import com.alex.karoo.doppio.app.core.model.withCard
 import com.alex.karoo.doppio.app.core.model.zoneKind
 import com.alex.karoo.doppio.app.shell.BuildCtx
@@ -70,8 +77,9 @@ import com.alex.karoo.doppio.ui.kit.Dims
  * there, and the page becomes that field's.
  *
  * A Trio starts with three empty cards (KE-221). Its page has the field on the drafting panel, the
- * row House blend, a row for each card, Style, On tap and the setting Long names, and at its end
- * Clear and Delete side by side. Clear empties the field as a Blend's does: the page stays. Without
+ * row House blend, a row for each card, Style, On tap and the settings Long names, Average as title
+ * with Average colour, and Secondary icon, each while a card shows it, and at its end Clear and
+ * Delete side by side. Clear empties the field as a Blend's does: the page stays. Without
  * any value there is no Style row and no Clear. That of Heart rate and of Power (KE-206) has the
  * field in the sizes of a Blend, Style, On tap, Layout ([layoutChoice]), the settings of its zones
  * ([zoneSettings]) and Delete, and Power's, over them, the strip `span`: whether it shows the power
@@ -182,6 +190,8 @@ object SpecialScreen : Screen<BuildCtx> {
             rowList(this, rows, gap = 0)
             y += AFTER_ROWS
             names(this, ctx, slot, config)
+            averages(this, ctx, slot, config)
+            secondIcon(this, ctx, slot, config)
             // Clear takes the style of its own and On tap with it, as a Blend's. It is there while
             // any card holds something, also what this build does not know.
             val clear = clearButton(
@@ -227,7 +237,7 @@ object SpecialScreen : Screen<BuildCtx> {
     /**
      * Long names: what a name becomes that is too long for its card. Both options show one card of
      * the field, the one with the longest name that has a short one, or an example of its own while
-     * no card has such a name.
+     * no card has such a name. A card with its average as the title has none.
      */
     private fun names(
         col: Column<BuildCtx>,
@@ -235,7 +245,8 @@ object SpecialScreen : Screen<BuildCtx> {
         slot: SpecialSlot,
         config: SpecialConfig,
     ) {
-        val long = config.cards.indices.filter { config.cards[it].pours(ctx.catalogue) }
+        val long = config.cards.indices
+            .filter { config.cards[it].pours(ctx.catalogue) && config.barOf(it) == null }
             .associateWith { ctx.names.card(fieldName(ctx, config.cards[it])) }
             .filterValues { it.shorts.isNotEmpty() }
             .maxByOrNull { it.value.full.length }?.key
@@ -256,6 +267,97 @@ object SpecialScreen : Screen<BuildCtx> {
             look = OptionLook.CARD,
         )
     }
+
+    /**
+     * Average as title, while a card has heart rate or power with its zone or its average: Off, or
+     * the average in the place of the name with the bar of the zones under it or over it. Then
+     * Average colour: as the title it stands for, or as a second value. Until the rider picks one
+     * it goes by the average's place and Highlight, and a press on the one that is drawn is no
+     * pick. Both settings show the first such card.
+     */
+    private fun averages(
+        col: Column<BuildCtx>,
+        ctx: BuildCtx,
+        slot: SpecialSlot,
+        config: SpecialConfig,
+    ) {
+        val on = config.copy(averageTitle = AverageTitle.BAR_BELOW)
+        val card = on.cards.indices.firstOrNull { on.barOf(it) != null } ?: return
+        choice(
+            col, ctx, slot, "at", StringIds.AVERAGE_TITLE, StringIds.AVERAGE_TITLE_HELP, card,
+            listOf(
+                config.copy(averageTitle = AverageTitle.OFF) to StringIds.OFF,
+                config.copy(averageTitle = AverageTitle.BAR_BELOW) to StringIds.AVERAGE_BAR_BELOW,
+                config.copy(averageTitle = AverageTitle.BAR_ABOVE) to StringIds.AVERAGE_BAR_ABOVE,
+            ),
+            config,
+        )
+        if (config.averageTitle == AverageTitle.OFF) return
+        val drawn = config.averageAsName(ctx.styleOf(slot))
+        fun colour(asName: Boolean) = if (asName == drawn) {
+            config
+        } else {
+            config.copy(averageColour = if (asName) AverageColour.NAME else AverageColour.SECOND)
+        }
+        choice(
+            col, ctx, slot, "ac", StringIds.AVERAGE_COLOUR, StringIds.AVERAGE_COLOUR_HELP, card,
+            listOf(
+                colour(asName = true) to StringIds.AVERAGE_COLOUR_TITLE,
+                colour(asName = false) to StringIds.SECONDARY,
+            ),
+            config,
+        )
+    }
+
+    /** Secondary icon, while a card has a zone bar as its second value: beside it, or not there. */
+    private fun secondIcon(
+        col: Column<BuildCtx>,
+        ctx: BuildCtx,
+        slot: SpecialSlot,
+        config: SpecialConfig,
+    ) {
+        if (ctx.styleOf(slot).zoneLook != ZoneLook.BAR) return
+        val card = config.shown.indexOfFirst { shown ->
+            shown.pours(ctx.catalogue) &&
+                shown.second?.let(ctx.catalogue::byId)?.source is SourceDef.ZoneStream
+        }
+        if (card < 0) return
+        choice(
+            col, ctx, slot, "si", StringIds.SECONDARY_ICON, StringIds.STYLE_SECONDARY_ICON_HELP,
+            card,
+            listOf(
+                config.copy(secondIcon = true) to StringIds.ON,
+                config.copy(secondIcon = false) to StringIds.OFF,
+            ),
+            config,
+        )
+    }
+
+    /** A setting of the Trio [config] as the field it makes: [options] of it, shown on [card]. */
+    private fun choice(
+        col: Column<BuildCtx>,
+        ctx: BuildCtx,
+        slot: SpecialSlot,
+        key: String,
+        name: StringId,
+        help: StringId,
+        card: Int,
+        options: List<Pair<SpecialConfig, StringId>>,
+        config: SpecialConfig,
+    ) = settingBlock(
+        col, key, name, help,
+        options.mapIndexed { k, (made, caption) ->
+            SettingOption(
+                id = StopId("$key-$k"),
+                fields = listOf(Samples.special(ctx, slot, made).copy(card = card)),
+                caption = ctx.t[caption],
+                selected = made == config,
+                pick = { c -> c.editor.special(slot) { made } },
+            )
+        },
+        columns = options.size,
+        look = OptionLook.CARD,
+    )
 
     private fun fieldName(ctx: BuildCtx, card: FieldConfig) =
         requireNotNull(card.main?.let(ctx.catalogue::byId)).fieldName

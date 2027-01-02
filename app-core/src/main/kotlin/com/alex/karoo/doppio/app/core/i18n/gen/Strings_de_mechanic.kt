@@ -33,6 +33,14 @@ object StringsDeMechanic : Strings {
             "auto_time_to_sun" to "Bis Sonnenunter-\u00A0/ -aufgang",
             "auto_to_poi_or_dest" to "Bis zum POI\u00A0/ Ziel",
             "average_bar" to "Ø‑Balken",
+            "average_bar_above" to "Balken darüber",
+            "average_bar_below" to "Balken darunter",
+            "average_colour" to "Farbe des Schnitts",
+            "average_colour_help" to "Die Farbe des Schnitts an der Stelle des Namens.",
+            "average_colour_title" to "Titel",
+            "average_title" to "Schnitt als Titel",
+            "average_title_help" to "Herzfrequenz und Leistung zeigen den Schnitt statt des " +
+                "Namens, mit Zonenbalken.",
             "avg_cadence" to "Ø‑Trittfrequenz",
             "avg_hr" to "Ø‑HF",
             "avg_power" to "Ø‑Leistung",
@@ -472,6 +480,7 @@ object StringsDeMechanic : Strings {
             "secondary_first" to "Zweiter vorn",
             "secondary_font" to "Schrift zweiter Wert",
             "secondary_font_help" to "Schrift wie beim Hauptwert oder schmal wie beim Namen.",
+            "secondary_icon" to "Symbol zweiter Wert",
             "secondary_line" to "Zeile zweiter Wert",
             "secondary_size" to "Größe zweiter Wert",
             "select" to "Auswählen",
@@ -582,6 +591,8 @@ object StringsDeMechanic : Strings {
             "style_same" to "Standardstil",
             "style_secondary_example_label" to "Beispielfeld: Geschwindigkeit 27.8 mit " +
                 "Durchschnitt 21.5. Größe zweiter Wert: {0}. Schrift zweiter Wert: {1}",
+            "style_secondary_icon_help" to "Das Symbol des zweiten Werts. Aus: Der Zonenbalken " +
+                "ist länger.",
             "style_secondary_line_help" to "Der zweite Wert unter dem Namen oder darüber.",
             "style_secondary_size_help" to "Wie groß der zweite Wert ist. Der Hauptwert passt " +
                 "sich an.",

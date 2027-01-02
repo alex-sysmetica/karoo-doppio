@@ -33,6 +33,14 @@ object StringsItMechanic : Strings {
             "auto_time_to_sun" to "Al tramonto\u00A0/ all’alba",
             "auto_to_poi_or_dest" to "Al POI\u00A0/ all’arrivo",
             "average_bar" to "Linea della media",
+            "average_bar_above" to "Barra sopra",
+            "average_bar_below" to "Barra sotto",
+            "average_colour" to "Colore della media",
+            "average_colour_help" to "Il colore della media al posto del nome.",
+            "average_colour_title" to "Titolo",
+            "average_title" to "Media come titolo",
+            "average_title_help" to "Frequenza cardiaca e potenza mostrano la media al posto del " +
+                "nome, con la barra delle zone.",
             "avg_cadence" to "Cadenza media",
             "avg_hr" to "FC media",
             "avg_power" to "Potenza media",
@@ -478,6 +486,7 @@ object StringsItMechanic : Strings {
             "secondary_font" to "Font del secondario",
             "secondary_font_help" to "Il secondo valore nel font del principale, o in quello " +
                 "stretto del nome.",
+            "secondary_icon" to "Icona del secondario",
             "secondary_line" to "Riga del secondario",
             "secondary_size" to "Misura del secondario",
             "select" to "Seleziona",
@@ -589,6 +598,8 @@ object StringsItMechanic : Strings {
             "style_same" to "Stile predefinito",
             "style_secondary_example_label" to "Campo di esempio: velocità 27.8, con velocità " +
                 "media 21.5. Misura del secondario {0}, Font del secondario {1}",
+            "style_secondary_icon_help" to "L’icona del secondo valore. Off: la barra delle zone " +
+                "è più lunga.",
             "style_secondary_line_help" to "Il secondo valore sotto il nome, o sopra.",
             "style_secondary_size_help" to "Quanto è grande il secondo valore. Il principale si " +
                 "adatta.",

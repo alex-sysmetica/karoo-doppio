@@ -254,6 +254,27 @@ class HoldTest {
         }
     }
 
+    /**
+     * The Karoo's "none yet" of Normalized Power: no number, and the end of the last one, also of
+     * a kept one, as on a new lap. A real 0 is a number.
+     */
+    @Test
+    fun aPointThatSaysNoneYetHasNoNumberAndEndsTheLastOne() {
+        val none = StreamSample.Streaming(mapOf(KEY to Double.MIN_VALUE))
+        val noNumber = Reading.NoData(Why.NO_KEY)
+        val held = Reading.Held(live, Reading.Searching, untilMs = null)
+        for (before in listOf(NOT_YET, live, held, Reading.Stopped(Reading.Searching))) {
+            for (keepsLast in listOf(false, true)) {
+                val now = hold.next(before, none, KEY, t, keepsLast = keepsLast)
+                assertEquals("$before keepsLast=$keepsLast", noNumber, now)
+            }
+        }
+        val zero = StreamSample.Streaming(mapOf(KEY to 0.0))
+        assertEquals(Reading.Live(0.0), hold.next(noNumber, zero, KEY, t))
+        val number = StreamSample.Streaming(mapOf(KEY to 180.5))
+        assertEquals(Reading.Live(180.5), hold.next(noNumber, number, KEY, t, keepsLast = true))
+    }
+
     @Test
     fun onlyTheHoldOfALiveReadingHasADeadline() {
         val held = hold.next(live, StreamSample.Searching, KEY, t)

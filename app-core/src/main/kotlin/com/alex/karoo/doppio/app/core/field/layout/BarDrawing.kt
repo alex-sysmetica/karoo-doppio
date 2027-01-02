@@ -5,29 +5,52 @@ import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.DrawOp
 import com.alex.karoo.doppio.app.core.field.Face
 import com.alex.karoo.doppio.app.core.field.FieldStyle
+import com.alex.karoo.doppio.app.core.field.ICON_UNITS
 import com.alex.karoo.doppio.app.core.field.TextBox
 import com.alex.karoo.doppio.app.core.field.ZoneBar
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.field.ZoneSpot
 import com.alex.karoo.doppio.app.core.math.JsMath
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
+
+/** The middle of an icon's box, in its units. */
+private const val ICON_MIDDLE = ICON_UNITS / 2
 
 /**
  * Where the zones of a zone bar stand, in px of the cell (KE-206). The line up to the average is
  * under it. [BarPlace] makes it from the cell and the style, not from the numbers but for the small
- * bar of Power over 1000 watts. [small]: it stands in a Baseline cell of half width, where length
- * is short.
+ * bar of Power over 1000 watts. [asHeartRate]: the rider's zone is as wide as one of heart rate in
+ * a bar of this length ([BarGeometry]).
  */
 internal data class BarBox(
     val l: Double,
     val t: Double,
     val r: Double,
     val b: Double,
-    val small: Boolean = false,
+    val asHeartRate: Boolean = false,
 ) {
     val w: Double get() = r - l
     val h: Double get() = b - t
+
+    /**
+     * This bar with the clear px of two rows of icons between it and the main icon [icon], which
+     * is over it or under it: lower by what is missing. It is as far from the tallest icon, so
+     * that the bars of a row are alike.
+     */
+    fun clearOf(icon: DrawOp.Icon, le: LayoutEnv): BarBox {
+        // By its shape: that of a heart stands off the middle of its box.
+        val shape = le.iconInk.shapeOf(icon.id)?.let { (it.top + it.bottom) / 2 } ?: ICON_MIDDLE
+        val middle = icon.y + shape * icon.box / ICON_UNITS
+        val reach = HeaderLayout.TALLEST_SHAPE / 2 * icon.box / ICON_UNITS + HeaderLayout.ROW_CLEAR
+        return if (middle < (t + b) / 2) {
+            copy(t = max(t, min(ceil(middle + reach), b - BarPlace.LOW)))
+        } else {
+            copy(b = min(b, max(floor(middle - reach), t + BarPlace.LOW)))
+        }
+    }
 }
 
 /**
@@ -39,9 +62,10 @@ internal data class BarBox(
  * parts move then when the rider comes into another zone. The bar itself does not, and nothing in
  * it follows from the setting Zone number.
  *
- * In a small bar ([BarBox.small]) of the seven zones of power the rider's zone is as wide as one of
- * heart rate in a bar of that length, and its number as high: the two fields beside each other are
- * alike where the rider is.
+ * In the bar of a specialty field, and in any small one, where length is short
+ * ([BarBox.asHeartRate]), the rider's zone of the seven of power is as wide as one of heart rate in
+ * a bar of that length, and its number as high: two bars beside each other are alike where the
+ * rider is.
  */
 internal class BarGeometry private constructor(
     val part: Double,
@@ -80,7 +104,7 @@ internal class BarGeometry private constructor(
         /** In equal parts the number gets lower, down to this height, before they are given up. */
         private const val LEAST_EQUAL = 13.0
 
-        /** The zones of heart rate, whose parts a small bar with more of them takes after. */
+        /** The zones of heart rate, whose parts such a bar with more of them takes after. */
         private const val HEART_RATE = 5
 
         /** From here on a zone's number has two digits. */
@@ -99,7 +123,7 @@ internal class BarGeometry private constructor(
             h: Double,
             zones: Int,
             le: LayoutEnv,
-            small: Boolean = false,
+            asHeartRate: Boolean = false,
         ): BarGeometry {
             fun part(gap: Double) = (w - (zones - 1) * gap) / zones
             val em = BarNumber.widest(zones, le)
@@ -126,15 +150,17 @@ internal class BarGeometry private constructor(
             }
 
             /** The rider's zone as one of heart rate is in a bar of this length. */
-            fun asHeartRate(): BarGeometry? {
+            fun alike(): BarGeometry? {
                 val heart = of(w, h, HEART_RATE, le)
                 val other = (w - (zones - 1) * GAP - heart.part) / (zones - 1)
-                val alike = heart.caps != null && heart.gap == GAP && heart.own == heart.part
+                val equal = heart.caps != null && heart.gap == GAP && heart.own == heart.part
                 return BarGeometry(other, GAP, heart.caps, heart.part)
-                    .takeIf { alike && other >= GOOD_OTHERS }
+                    .takeIf { equal && other >= GOOD_OTHERS }
             }
 
-            if (small && zones in HEART_RATE + 1 until TWO_DIGITS) asHeartRate()?.let { return it }
+            if (asHeartRate && zones in HEART_RATE + 1 until TWO_DIGITS) {
+                alike()?.let { return it }
+            }
             equal()?.let { return it }
             if (zones > 1) {
                 wider(GAP, GOOD_OTHERS, lowest = most)?.let { return it }
@@ -244,7 +270,7 @@ internal object BarDrawing {
             through != null -> Shares.onTheWay(own, bar.of, through)
             else -> Shares.of(own, bar.of)
         }
-        val geometry = BarGeometry.of(box.w, box.h, bar.of, le, box.small)
+        val geometry = BarGeometry.of(box.w, box.h, bar.of, le, box.asHeartRate)
         val parts = Parts(box, bar.of, bar.kind, geometry, shares)
         val zones = (1..bar.of).map { i ->
             when {

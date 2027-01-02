@@ -160,7 +160,8 @@ class FixtureReadersTest {
         """{"layout":"header","iconOrder":"secondary_first","secondarySize":-2,
             "line":"above","longNames":"wrap","mainSize":"same","zoneBar":true,
             "zoneNumber":false,"averageBar":false,"over1000":true,
-            "barOneColour":false,"zoneMain":true,
+            "barOneColour":false,"zoneMain":true,"secondIcon":false,"zonesAlike":true,
+            "averageTitle":"bar_above","averageAsName":true,
             "dataIcons":true$lapAvgBar,"secondaryFit":"compact_slash",
             "secondaryFont":"narrow","mainBold":3,"secondBold":1}"""
             .replace("\n", "")
@@ -204,7 +205,9 @@ class FixtureReadersTest {
                 lapAvgBar = true, secondaryFit = SecondaryFit.COMPACT_SLASH,
                 secondaryFont = SecondaryFont.NARROW, secondaryRules = SecondaryRules.CURRENT,
                 mainBold = 3, secondBold = 1, zoneNumber = false, averageBar = false,
-                over1000 = true, barOneColour = false, zoneMain = true,
+                over1000 = true, barOneColour = false, zoneMain = true, secondIcon = false,
+                zonesAlike = true, averageTitle = AverageTitle.BAR_ABOVE,
+                averageAsName = true,
             ),
             case.case.style,
         )

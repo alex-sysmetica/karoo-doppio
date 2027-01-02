@@ -52,15 +52,12 @@ class FieldPalette private constructor(
         ColourRole.SingleIcon -> singleIcon
         ColourRole.IdleIcon -> idleIcon
         // The grey and the rider's colour as they are under both Highlights.
-        is ColourRole.TapIcon -> when (role.colour) {
-            TapIconColour.TEXT -> text
-            TapIconColour.GREY -> unsetInk
-            TapIconColour.COLOUR -> singleIcon
-        }
+        is ColourRole.TapIcon -> plain(role.colour)
         ColourRole.RecordDot -> recordDot
         ColourRole.Warning -> WARNING
         ColourRole.WarningInk -> WARNING_INK
         ColourRole.Secondary -> secondary
+        ColourRole.NameIcon -> if (name == mainIcon) secondary else name
         ColourRole.Cell -> cell
         ColourRole.CardEdge -> cardEdge
         ColourRole.Sign -> sign.fill
@@ -79,6 +76,12 @@ class FieldPalette private constructor(
         // The grey as it is under both Highlights: the line must not pass for a zone.
         ColourRole.ZoneAverage -> unsetInk
         is ColourRole.Faded -> faded(fill(role.role), role.percent)
+    }
+
+    private fun plain(colour: TapIconColour): Fill = when (colour) {
+        TapIconColour.TEXT -> text
+        TapIconColour.GREY -> unsetInk
+        TapIconColour.COLOUR -> singleIcon
     }
 
     /** [fill] with [percent] of its alpha. */

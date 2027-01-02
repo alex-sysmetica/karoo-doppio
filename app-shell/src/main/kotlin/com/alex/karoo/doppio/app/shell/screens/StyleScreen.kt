@@ -38,6 +38,7 @@ import com.alex.karoo.doppio.app.shell.blocks.ownExample
 import com.alex.karoo.doppio.app.shell.blocks.sectionHeading
 import com.alex.karoo.doppio.app.shell.blocks.styleChoice
 import com.alex.karoo.doppio.app.shell.blocks.zoneSettings
+import com.alex.karoo.doppio.app.shell.cardsReach
 import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
 import com.alex.karoo.doppio.app.shell.reachOf
 import com.alex.karoo.doppio.app.shell.ref
@@ -182,7 +183,8 @@ object StyleScreen : Screen<BuildCtx> {
 
     /**
      * Layout, then Header's Secondary line or Baseline's Icon order. There is no Layout to [pick]
-     * for a Trio, which is laid out as Header, and for a field that has it on its own page.
+     * for a Trio, which is laid out as Header, and for a field that has it on its own page. A Trio
+     * with every average as a title has no Secondary line either.
      */
     private fun layout(
         col: Column<BuildCtx>,
@@ -190,6 +192,10 @@ object StyleScreen : Screen<BuildCtx> {
         style: StyleSettings,
         pick: Boolean,
     ) {
+        // A card with its average as the title has it where that setting says.
+        val lines = { card: StyleReach -> card.second && !card.bars }
+        val onACard = ctx.route.special?.let { ctx.cardsReach(it).any(lines) } ?: true
+        if (!pick && style.layout == Layout.HEADER && !onACard) return
         sectionHeading(col, ctx, "style", StringIds.STYLE)
         if (pick) {
             layoutChoice(col, ctx)
@@ -201,6 +207,7 @@ object StyleScreen : Screen<BuildCtx> {
                 listOf(Line.BELOW to StringIds.BELOW_NAME, Line.ABOVE to StringIds.ABOVE_NAME),
                 style.secondaryLine,
                 { StylePatch(secondaryLine = it) },
+                on = lines,
             ) { s, v -> s.copy(secondaryLine = v) }
         } else {
             styleChoice(

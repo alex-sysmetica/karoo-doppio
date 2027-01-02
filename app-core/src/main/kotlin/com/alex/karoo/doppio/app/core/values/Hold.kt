@@ -10,6 +10,8 @@ package com.alex.karoo.doppio.app.core.values
  *   data.
  * - A value that rests at zero (`ValueDef.restsAtZero`) is a live 0 while the Karoo says its stream
  *   is idle. A stream that is lost says nothing about it: that is a gap as any other.
+ * - A point can say that there is no number yet ([NONE_YET]). That ends the last one, also a kept
+ *   one: on a new lap the lap before is over, and its number says nothing about this one.
  * - "Had a number this ride" lives in the last reading, so it ends when the caller starts again
  *   from `NoData(NOT_YET)`, as it does when the ride goes idle.
  */
@@ -35,7 +37,7 @@ class Hold(val holdMs: Long = HOLD_MS) {
     ): Reading {
         if (restsAtZero && sample == StreamSample.Idle) return ZERO
         val now = read(sample, key, extraKey, needsExtra)
-        if (now is Reading.Live) return now
+        if (now is Reading.Live || saysNoneYet(sample, key)) return now
         val (last, heldUntilMs) = when (prev) {
             is Reading.Live -> prev to null
             is Reading.Held -> prev.last to prev.untilMs
@@ -84,4 +86,14 @@ private fun read(
 }
 
 private fun Map<String, Double>.number(key: String?): Double? =
-    key?.let(::get)?.takeIf { it.isFinite() }
+    key?.let(::get)?.takeIf { it.isFinite() && it != NONE_YET }
+
+/** Whether the point itself says that its value has no number yet. */
+private fun saysNoneYet(sample: StreamSample, key: String?): Boolean =
+    sample is StreamSample.Streaming && key != null && sample.values[key] == NONE_YET
+
+/**
+ * What the Karoo sends for a number it does not have yet: the smallest double there is, not 0. Seen
+ * with Normalized Power for the first 30 s of a ride and of every lap (KE-235). A real 0 is 0.0.
+ */
+private const val NONE_YET = Double.MIN_VALUE

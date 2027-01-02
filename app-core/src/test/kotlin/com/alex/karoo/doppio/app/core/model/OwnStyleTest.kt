@@ -279,6 +279,26 @@ class OwnStyleTest {
         }
     }
 
+    /** On a Trio with a bar over an average, Zone number and Bar colour count in every look. */
+    @Test
+    fun theSettingsOfABarCountWhereThereIsOneInEveryLook() {
+        val picks = mapOf<StylePatch, (StyleSettings) -> StyleSettings>(
+            StylePatch(zoneNumber = false) to { it.copy(zoneNumber = false) },
+            StylePatch(barOneColour = true) to { it.copy(barOneColour = true) },
+        )
+        for (look in ZoneLook.entries) for ((own, pick) in picks) {
+            val all = shared.copy(zoneLook = look, zoneColours = ZoneColours.SHADES)
+            val reach = StyleReach(second = true, zones = setOf(ZoneKind.HR), bars = true)
+            assertEquals("$look", own, OwnStyle.changed(all, null, bars = true, change = pick))
+            assertEquals("$look", own, OwnStyle.toShare(all, own, reach))
+            if (look == ZoneLook.BAR) continue
+            assertNull(OwnStyle.changed(all, null, change = pick))
+            // With bars alone the page has no Zone look, so one left from before stays behind.
+            val left = own.copy(zoneLook = ZoneLook.entries.first { it != look })
+            assertEquals(own, OwnStyle.toShare(all, left, reach.copy(barAlone = true)))
+        }
+    }
+
     /** Average bar is a setting of the fields of one value, under every look (KE-206). */
     @Test
     fun anAverageBarOfItsOwnCounts() {

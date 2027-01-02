@@ -2,14 +2,18 @@ package com.alex.karoo.doppio.app.shell.screens
 
 import com.alex.karoo.doppio.app.core.catalogue.HouseTrios
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
+import com.alex.karoo.doppio.app.core.field.AverageColour
+import com.alex.karoo.doppio.app.core.field.AverageTitle
 import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.FieldShot
+import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.RowSign
 import com.alex.karoo.doppio.app.core.field.Theme
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
@@ -26,12 +30,14 @@ import com.alex.karoo.doppio.app.core.model.SpecialIds
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.core.model.StylePatch
+import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.withCard
 import com.alex.karoo.doppio.app.shell.Arg
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.FieldCard
+import com.alex.karoo.doppio.app.shell.FieldOptionCard
 import com.alex.karoo.doppio.app.shell.FieldProbe
 import com.alex.karoo.doppio.app.shell.FieldStage
 import com.alex.karoo.doppio.app.shell.Route
@@ -41,6 +47,7 @@ import com.alex.karoo.doppio.app.shell.Specialty
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
 import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ScreenParity
+import com.alex.karoo.doppio.app.shell.harness.ctx
 import com.alex.karoo.doppio.app.shell.harness.shots
 import com.alex.karoo.doppio.app.shell.record.RecordCtx
 import com.alex.karoo.doppio.app.shell.record.RecordPlan
@@ -294,7 +301,8 @@ class SpecialScreensTest {
         assertEquals("TRIO 1", title(frame))
         assertEquals(
             listOf("rTrio", "rCard0", "rCard1", "rCard2", "rStyle", "rTap") +
-                listOf("names", "names-0", "names-1", "clear", "delete"),
+                listOf("names", "names-0", "names-1", "at", "at-0", "at-1", "at-2") +
+                listOf("si", "si-0", "si-1", "clear", "delete"),
             frame.ids(),
         )
         assertEquals("the cards come first once there are values", "rCard0", frame.start?.id)
@@ -334,14 +342,131 @@ class SpecialScreensTest {
         assertEquals("the other field keeps its own", trio.specials[2], editor.ui.specials[2])
         press(editor, place(1), "names-0")
         assertEquals(CardNames.SHORT, editor.ui.specials[0].names)
-        val shots = build(editor, place(1)).elements.flatMap { it.shots() }
-            .filterIsInstance<FieldShot>()
-            .filter { it.card != null }
+        val shots = build(editor, place(1)).options("names")
         assertEquals(2, shots.size)
         assertEquals(1, shots.map { it.card }.toSet().size)
         val names = shots.map { (it.content as FieldContent.Cards).cards[it.card!!]!!.name }
         assertEquals(1, names.map { it.full }.toSet().size)
         assertTrue(names[0].shorts.isNotEmpty() && names[1].shorts.isEmpty())
+    }
+
+    /** What the options of the setting [key] draw, first to last. */
+    private fun ScreenFrame<BuildCtx>.options(key: String): List<FieldShot> =
+        elements.filter { it.id.id.startsWith("$key-") }.flatMap { it.shots() }
+            .filterIsInstance<FieldShot>().filter { it.card != null }
+
+    private fun zoned(vararg cards: FieldConfig) = trio.copy(
+        specials = listOf(SpecialConfig(SpecialIds.TRIO, cards.toList())) + trio.specials.drop(1),
+    )
+
+    private val heart = FieldConfig(ValueIds.HEART_RATE, ValueIds.HR_ZONE)
+    private val beats = FieldConfig(ValueIds.HEART_RATE, ValueIds.AVERAGE_HR)
+    private val speed = FieldConfig(ValueIds.SPEED, ValueIds.AVERAGE_SPEED)
+
+    /**
+     * Average as title is there for a card of heart rate or power with its zone or its average, and
+     * its colour once it is on. A pick is this Trio's alone, and every option shows that card.
+     */
+    @Test
+    fun theAverageAsTheTitleIsAChoiceOfTheField() {
+        for (card in listOf(heart, beats)) {
+            val before = zoned(speed, card, speed)
+            val editor = FakeEditor(before)
+            assertFalse("ac" in build(editor, place(1)).ids())
+            val titles = build(editor, place(1)).options("at")
+            assertEquals(listOf(1, 1, 1), titles.map { it.card })
+            assertEquals(AverageTitle.entries, titles.map { it.style.averageTitle })
+            val bars = titles.map { (it.content as FieldContent.Cards).cards[1]!!.bar != null }
+            assertEquals(listOf(false, true, true), bars)
+            press(editor, place(1), "at-2")
+            val made = editor.ui.specials[0]
+            assertEquals(AverageTitle.BAR_ABOVE, made.averageTitle)
+            assertEquals(before.specials[0], made.copy(averageTitle = AverageTitle.OFF))
+            assertEquals(before.specials.drop(1), editor.ui.specials.drop(1))
+            fun colours() = build(editor, place(1)).elements
+                .filter { it.id.id.startsWith("ac-") }.filterIsInstance<FieldOptionCard>()
+            assertEquals(listOf("Title", "Secondary"), colours().map { it.caption.single() })
+            val drawn = build(editor, place(1)).options("ac").map { it.style.averageAsName }
+            assertEquals(listOf(true, false), drawn)
+            // Over the average the bar leaves it the line of a second value, and so its colour.
+            assertEquals(listOf(false, true), colours().map { it.selected })
+            press(editor, place(1), "ac-1")
+            assertEquals("no pick", AverageColour.AUTO, editor.ui.specials[0].averageColour)
+            press(editor, place(1), "ac-0")
+            assertEquals(AverageColour.NAME, editor.ui.specials[0].averageColour)
+            assertEquals(listOf(true, false), colours().map { it.selected })
+            press(editor, place(1), "at-0")
+            assertEquals(AverageTitle.OFF, editor.ui.specials[0].averageTitle)
+        }
+        val none = build(FakeEditor(zoned(speed, speed, speed)), place(1)).ids()
+        assertTrue("$none", none.none { it in listOf("at", "ac", "si") })
+    }
+
+    /** What is picked under Average colour until the rider does, by the place and Highlight. */
+    @Test
+    fun theColourOfAnAverageStartsByItsPlaceAndHighlight() {
+        for (highlight in Highlight.entries) for (title in AverageTitle.entries.drop(1)) {
+            val before = zoned(heart, speed, speed)
+                .copy(style = StyleSettings(highlight = highlight))
+            val trio = before.specials[0].copy(averageTitle = title)
+            val editor = FakeEditor(before.copy(specials = listOf(trio) + before.specials.drop(1)))
+            val cards = build(editor, place(1)).elements.filter { it.id.id.startsWith("ac-") }
+                .filterIsInstance<FieldOptionCard>()
+            val name = title == AverageTitle.BAR_BELOW && highlight == Highlight.MAIN
+            assertEquals("$highlight $title", listOf(name, !name), cards.map { it.selected })
+        }
+    }
+
+    /** No caption of the two settings is broken in the middle of a word, in any language. */
+    @Test
+    fun noCaptionOfAnAverageIsBroken() {
+        for (lang in ScreenFixtures.langs) {
+            val line = ScreenFixtures.line(lang, "special-1__trio_average")
+            val frame = SpecialScreen.build(line.ctx())
+            val captions = with(StringIds) {
+                mapOf(
+                    "at" to listOf(OFF, AVERAGE_BAR_BELOW, AVERAGE_BAR_ABOVE),
+                    "ac" to listOf(AVERAGE_COLOUR_TITLE, SECONDARY),
+                )
+            }
+            for ((key, words) in captions) words.forEachIndexed { k, id ->
+                val card = frame.elements.single { it.id.id == "$key-$k" } as FieldOptionCard
+                assertEquals(line.where, line.ctx().t[id], card.caption.joinToString(" "))
+            }
+        }
+    }
+
+    /** Secondary icon is there while a zone bar has an icon beside it to leave out. */
+    @Test
+    fun theSecondIconIsAChoiceWhileABarHasOne() {
+        val editor = FakeEditor(zoned(heart, speed, speed))
+        val drawn = build(editor, place(1)).options("si").map { it.style.secondIcon }
+        assertEquals(listOf(true, false), drawn)
+        press(editor, place(1), "si-1")
+        assertFalse(editor.ui.specials[0].secondIcon)
+        // The bar over or under an average has the whole line in any case.
+        press(editor, place(1), "at-1")
+        assertFalse("si" in build(editor, place(1)).ids())
+        val text = zoned(heart, speed, speed)
+            .copy(style = StyleSettings(zoneLook = ZoneLook.TEXT))
+        assertFalse("si" in build(FakeEditor(text), place(1)).ids())
+    }
+
+    /** A Trio whose zones are all over or under an average has no Zone look to pick. */
+    @Test
+    fun theZonesOfAnAverageAreBarsWhateverTheLook() {
+        for (look in ZoneLook.entries) {
+            val before = zoned(heart, speed, speed).copy(style = StyleSettings(zoneLook = look))
+            val editor = FakeEditor(before)
+            val style = Route(ScreenId.STYLE, special = first)
+            assertTrue("zl" in build(editor, style).ids())
+            press(editor, place(1), "at-1")
+            val ids = build(editor, style).ids()
+            assertFalse("zl" in ids)
+            assertTrue("$look $ids", "zn" in ids && "zc" in ids && "bc" in ids)
+            val shot = build(editor, place(1)).stage().shot.content as FieldContent.Cards
+            assertNotNull(shot.cards[0]?.bar)
+        }
     }
 
     /** While no card has a long name the two options show an example that has one, everywhere. */
@@ -357,11 +482,30 @@ class SpecialScreensTest {
             val short = SpecialConfig(SpecialIds.TRIO, cards)
             val editor = FakeEditor(trio.copy(specials = listOf(short) + trio.specials.drop(1)))
             val page = Screens.screen(place(1)).build(ctx(editor, place(1), lang = lang))
-            val names = page.elements.flatMap { it.shots() }.filter { it.card != null }
+            val names = page.options("names")
                 .map { (it.content as FieldContent.Cards).cards[it.card!!]!!.name }
             assertEquals(lang.value, 2, names.size)
             assertTrue(lang.value, names[0].shorts.isNotEmpty() && names[1].shorts.isEmpty())
         }
+    }
+
+    /** A card with its average as the title has no name to shorten: another one shows it. */
+    @Test
+    fun longNamesShowsACardThatHasItsName() {
+        val power = FieldConfig(ValueIds.SMOOTHED_3S_AVERAGE_POWER, ValueIds.POWER_ZONE)
+        fun names(title: AverageTitle): List<FieldContent.Values> {
+            val cards = zoned(power, heart, FieldConfig(ValueIds.CADENCE))
+            val first = cards.specials[0].copy(averageTitle = title)
+            val ui = cards.copy(specials = listOf(first) + cards.specials.drop(1))
+            return build(FakeEditor(ui), place(1)).options("names")
+                .map { checkNotNull((it.content as FieldContent.Cards).cards[it.card!!]) }
+        }
+        val off = names(AverageTitle.OFF)
+        val on = names(AverageTitle.BAR_BELOW)
+        assertEquals(2, on.size)
+        assertEquals(listOf(null, null), on.map { it.bar })
+        assertTrue(on.map { it.name } != off.map { it.name })
+        assertTrue(on[0].name.shorts.isNotEmpty() && on[1].name.shorts.isEmpty())
     }
 
     /** The example of Long names is a card that has values, never an empty one. */

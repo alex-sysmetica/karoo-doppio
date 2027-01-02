@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.core.field.layout
 import com.alex.karoo.doppio.app.core.field.BoldStroke
 import com.alex.karoo.doppio.app.core.field.Cell
 import com.alex.karoo.doppio.app.core.field.ColourRole
+import com.alex.karoo.doppio.app.core.field.DrawOp
 import com.alex.karoo.doppio.app.core.field.Face
 import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldPlan
@@ -17,6 +18,7 @@ import com.alex.karoo.doppio.app.core.field.ZoneBar
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.field.ZoneSpot
 import com.alex.karoo.doppio.app.core.field.iconDrop
+import com.alex.karoo.doppio.app.core.field.isMain
 import com.alex.karoo.doppio.app.core.math.JsMath
 import kotlin.math.max
 import kotlin.math.min
@@ -63,7 +65,7 @@ internal object BarPlace {
     private const val UNDER_H_FULL = 28.0
 
     /** A lower bar has no room for the number of a zone, [BarGeometry]. */
-    private const val LOW = 14.0
+    internal const val LOW = 14.0
 
     /**
      * The clear px above and under it together: beside a number, and the least anywhere, beside
@@ -150,6 +152,18 @@ internal object BarPlace {
         return ColourRole.ZoneMain(n.coerceIn(1, of), of, kind)
     }
 
+    /** [op] in [role] where it is of the main value's number, as it is where it is not. */
+    fun withMain(op: DrawOp, role: ColourRole): DrawOp =
+        if (op is DrawOp.Glyph && op.role.isMain) {
+            op.copy(role = role)
+        } else if (op is DrawOp.Box && op.role.isMain) {
+            op.copy(role = role)
+        } else if (op is DrawOp.Poly && op.role.isMain) {
+            op.copy(role = role)
+        } else {
+            op
+        }
+
     /**
      * Baseline, in place of a zone's chip: it ends as far before the widest main as a second value
      * does, at full width before any words in its place too, on the same line, and is as high as
@@ -181,7 +195,7 @@ internal object BarPlace {
                 t = b - JsMath.round(min(chip, BESIDE_MOST_H)),
                 r = r,
                 b = b,
-                small = !isFull(spec.cell),
+                asHeartRate = spec.style.zonesAlike || !isFull(spec.cell),
             )
         }
         // Where the widest text leaves the second value no room, the widest that does places the
@@ -248,7 +262,8 @@ internal object BarPlace {
             // Over 1000 watts the small bar of Power is shorter, and stands where it did.
             val far = if (seldomOver1000(spec, values)) max(r, end(UNDER_1000)) else r
             val air = if (nameLeft < far) NAME_CLEAR else 0
-            BarBox(l, t, JsMath.floor(r).toDouble(), t + h, small = !full)
+            val alike = style.zonesAlike || !full
+            BarBox(l, t, JsMath.floor(r).toDouble(), t + h, asHeartRate = alike)
                 .underLine(nameEnd, air, JsMath.floor(mostB).toDouble())
         }
     }
@@ -289,9 +304,12 @@ internal object BarPlace {
     ): BarBox {
         val h = JsMath.round(placed.size * le.tokens.type.number.digitHeight)
         val most = style.secondaryRules.barMost
-        val l = max((placed.left + AFTER_ICON).toDouble(), placed.right - most)
+        val start = (placed.left + AFTER_ICON).toDouble()
+        // Beside its icon it ends where a second value does, without one it starts at the inset.
+        val l = if (style.secondIcon) max(start, placed.right - most) else start
+        val r = if (style.secondIcon) placed.right else min(placed.right, l + most)
         val b = placed.baseline.toDouble()
-        return BarBox(l, b - h, placed.right, b).underTail(name, le)
+        return BarBox(l, b - h, r, b, style.zonesAlike).underTail(name, le)
     }
 
     /**
@@ -315,7 +333,8 @@ internal object BarPlace {
         val h = JsMath.round(digits - LINE_LESS).toDouble().coerceIn(LOW, LINE_MOST_H)
         val foot = if (style.averageBar) BarDrawing.FOOT else 0.0
         val t = JsMath.round(placed.baseline - digits / 2 - (h + foot) / 2).toDouble()
-        return BarBox(l, t, JsMath.floor(r).toDouble(), t + h).underTail(name, le)
+        return BarBox(l, t, JsMath.floor(r).toDouble(), t + h, style.zonesAlike)
+            .underTail(name, le)
     }
 
     /**

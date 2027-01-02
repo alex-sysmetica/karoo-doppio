@@ -19,6 +19,13 @@ object StringIds {
     val AUTO_TIME_TO_SUN = StringId("auto_time_to_sun")
     val AUTO_TO_POI_OR_DEST = StringId("auto_to_poi_or_dest")
     val AVERAGE_BAR = StringId("average_bar")
+    val AVERAGE_BAR_ABOVE = StringId("average_bar_above")
+    val AVERAGE_BAR_BELOW = StringId("average_bar_below")
+    val AVERAGE_COLOUR = StringId("average_colour")
+    val AVERAGE_COLOUR_HELP = StringId("average_colour_help")
+    val AVERAGE_COLOUR_TITLE = StringId("average_colour_title")
+    val AVERAGE_TITLE = StringId("average_title")
+    val AVERAGE_TITLE_HELP = StringId("average_title_help")
     val AVG_CADENCE = StringId("avg_cadence")
     val AVG_HR = StringId("avg_hr")
     val AVG_POWER = StringId("avg_power")
@@ -429,6 +436,7 @@ object StringIds {
     val SECONDARY_FIRST = StringId("secondary_first")
     val SECONDARY_FONT = StringId("secondary_font")
     val SECONDARY_FONT_HELP = StringId("secondary_font_help")
+    val SECONDARY_ICON = StringId("secondary_icon")
     val SECONDARY_LINE = StringId("secondary_line")
     val SECONDARY_SIZE = StringId("secondary_size")
     val SELECT = StringId("select")
@@ -521,6 +529,7 @@ object StringIds {
     val STYLE_PRESETS_LABEL = StringId("style_presets_label")
     val STYLE_SAME = StringId("style_same")
     val STYLE_SECONDARY_EXAMPLE_LABEL = StringId("style_secondary_example_label")
+    val STYLE_SECONDARY_ICON_HELP = StringId("style_secondary_icon_help")
     val STYLE_SECONDARY_LINE_HELP = StringId("style_secondary_line_help")
     val STYLE_SECONDARY_SIZE_HELP = StringId("style_secondary_size_help")
     val STYLE_ZONE_BAR_COLOUR_HELP = StringId("style_zone_bar_colour_help")
@@ -685,6 +694,13 @@ object StringIds {
         AUTO_TIME_TO_SUN,
         AUTO_TO_POI_OR_DEST,
         AVERAGE_BAR,
+        AVERAGE_BAR_ABOVE,
+        AVERAGE_BAR_BELOW,
+        AVERAGE_COLOUR,
+        AVERAGE_COLOUR_HELP,
+        AVERAGE_COLOUR_TITLE,
+        AVERAGE_TITLE,
+        AVERAGE_TITLE_HELP,
         AVG_CADENCE,
         AVG_HR,
         AVG_POWER,
@@ -1042,6 +1058,7 @@ object StringIds {
         SECONDARY_FIRST,
         SECONDARY_FONT,
         SECONDARY_FONT_HELP,
+        SECONDARY_ICON,
         SECONDARY_LINE,
         SECONDARY_SIZE,
         SELECT,
@@ -1113,6 +1130,7 @@ object StringIds {
         STYLE_MAIN_TONE_HELP,
         STYLE_OVER_1000_HELP,
         STYLE_SAME,
+        STYLE_SECONDARY_ICON_HELP,
         STYLE_SECONDARY_LINE_HELP,
         STYLE_SECONDARY_SIZE_HELP,
         STYLE_ZONE_BAR_COLOUR_HELP,

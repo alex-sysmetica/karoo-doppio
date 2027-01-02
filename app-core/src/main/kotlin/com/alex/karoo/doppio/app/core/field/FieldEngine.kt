@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.app.core.field
 
 import com.alex.karoo.doppio.app.core.field.layout.BarBox
 import com.alex.karoo.doppio.app.core.field.layout.BarDrawing
+import com.alex.karoo.doppio.app.core.field.layout.BarPlace
 import com.alex.karoo.doppio.app.core.field.layout.BaselineLayout
 import com.alex.karoo.doppio.app.core.field.layout.CardRow
 import com.alex.karoo.doppio.app.core.field.layout.Cells
@@ -24,6 +25,7 @@ import com.alex.karoo.doppio.app.core.field.layout.ZoneChip
 import com.alex.karoo.doppio.app.core.field.layout.fitSecond
 import com.alex.karoo.doppio.app.core.math.JsMath
 import com.alex.karoo.doppio.app.core.model.IconId
+import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -97,15 +99,14 @@ class FieldEngine(
     fun hasRoomForRow(resolved: ResolvedCell): Boolean = CardRow.hasRoom(resolved.metrics)
 
     /** May throw. Memoised by text shape. */
-    fun plan(spec: FieldSpec): FieldPlan = call { each(spec, ::planned) }
+    fun plan(spec: FieldSpec): FieldPlan = call { each(spec, lifts = true, ::planned) }
 
     /** Never throws: the name on one line by Best fit, the main alone at its alone size. */
     fun safePlan(spec: FieldSpec): FieldPlan = call {
         // Without its sign: a failure there must not cost the field its values.
         val row = spec.content as? FieldContent.Cards
-        each(if (row == null) spec else spec.copy(content = row.copy(sign = null))) {
-            plan(it, SafePlan)
-        }
+        val plain = if (row == null) spec else spec.copy(content = row.copy(sign = null))
+        each(plain, lifts = false) { plan(it, SafePlan) }
     }
 
     /**
@@ -115,30 +116,61 @@ class FieldEngine(
      * page. Where the row has no room its first card with values is the field, tap icon and all,
      * or what the row's sign makes of it ([RowSigns], [small]). An empty card is a plan
      * without ops, so its place stays blank (KE-221).
+     *
+     * With [lifts] the numbers of cards side by side stand in the middle of the room under their
+     * header, as large as the card is wide ([CardRow.raise]). A safe plan leaves them at the foot
+     * of the field: it asks for no fit.
      */
-    private fun each(spec: FieldSpec, one: (FieldSpec) -> FieldPlan): FieldPlan {
+    private fun each(
+        spec: FieldSpec,
+        lifts: Boolean,
+        one: (FieldSpec) -> FieldPlan,
+    ): FieldPlan {
         val row = spec.content as? FieldContent.Cards ?: return one(spec)
         val stacked = CardRow.stacked(spec.cell.m, row.cards.size, le)
-        val style = (spec.style.inRows?.takeIf { stacked } ?: spec.style).copy(inRows = null)
+        val own = (spec.style.inRows?.takeIf { stacked } ?: spec.style).copy(inRows = null)
+        // The average is the title only where cards stand side by side, and a card alone has the
+        // icon of its second value: it is a field as any other.
+        val beside = !stacked && CardRow.hasRoom(spec.cell.m)
+        val style = when {
+            beside -> own
+            stacked -> own.copy(averageTitle = AverageTitle.OFF)
+            else -> own.copy(averageTitle = AverageTitle.OFF, secondIcon = true)
+        }
         val places = CardRow.places(spec.cell.m, row.cards.size, le) ?: run {
             val sign = row.sign
-            if (sign != null && sign.look != RowSign.Look.STRIPE) return small(spec, row, one)
+            if (sign != null && sign.look != RowSign.Look.STRIPE) {
+                return small(spec, row, lifts, one)
+            }
             val alone = row.first?.let { row.cards[it] } ?: return blank(spec.cell.m)
-            val first = spec.copy(content = alone, style = style)
-            return if (sign == null) one(first) else RowSigns.striped(sign.name, first, le, one)
+            // Beside an average there is no room for a bar next to the row's sign.
+            val values = if (sign == null) alone else alone.copy(bar = null)
+            val first = spec.copy(content = values, style = style)
+            if (sign == null) return one(first)
+            // The number keeps the colour of its zone, as where a cell has no room for a bar.
+            val main = BarPlace.mainRole(alone, style)
+            val plan = RowSigns.striped(sign.name, first, le, one)
+            return plan.copy(ops = plan.ops.map { BarPlace.withMain(it, main) })
         }
         // As the cards are fitted: one still without its number makes the room it will need.
         val slash = row.cards.any { card -> card != null && hasSlash(fitSecond(card)) }
         val rules =
             style.secondaryRules.let { if (stacked) it else SecondaryRules.inCard(it, slash) }
+        fun card(place: CardRow.Place, values: FieldContent.Values) = spec.copy(
+            cell = Cells.of(place.cell, spec.cell.exact, le), content = values,
+            style = style.copy(secondaryRules = rules), tapIcon = null,
+        )
+        val pairs = row.cards.any { it?.second != null }
+        val values = if (pairs) ROW_SAMPLE else ROW_SAMPLE.copy(second = null)
+        val sample = card(places.first(), values).takeIf { lifts && !stacked }
+        val raise = sample?.let {
+            CardRow.raise(it.cell, one(it).fit, pairs, slash, it.style, le)
+        }
         val cards = places.mapIndexed { i, place ->
-            val plan = row.cards[i]?.let { values ->
-                one(
-                    spec.copy(
-                        cell = Cells.of(place.cell, spec.cell.exact, le), content = values,
-                        style = style.copy(secondaryRules = rules), tapIcon = null,
-                    ),
-                )
+            val plan = row.cards[i]?.let { shown ->
+                val spec = card(place, shown)
+                val plan = one(spec)
+                raise?.let { CardRow.raised(plan, shown, spec.cell, spec.style, it, le) } ?: plan
             }
             PlacedCard(place.x, plan ?: blank(place.cell), y = place.y)
         }
@@ -163,11 +195,12 @@ class FieldEngine(
     private fun small(
         spec: FieldSpec,
         row: FieldContent.Cards,
+        lifts: Boolean,
         one: (FieldSpec) -> FieldPlan,
     ): FieldPlan {
         val cell = Cells.of(checkNotNull(cells.byKey(SpecialCell.KEY)), spec.cell.exact, le)
         val whole = spec.copy(cell = cell, content = row.copy(sign = null), tapIcon = null)
-        val plan = each(whole, one)
+        val plan = each(whole, lifts, one)
         return if (row.sign?.look == RowSign.Look.PAGE_PIECE) {
             PagePiece.plan(spec.cell.m, plan, le)
         } else {
@@ -401,5 +434,15 @@ class FieldEngine(
         } finally {
             running.set(false)
         }
+    }
+
+    private companion object {
+        /** A card with a number of three digits and a second value ([CardRow.raise]). */
+        val ROW_SAMPLE = FieldContent.Values(
+            name = FieldName("H", emptyList()),
+            icons = listOf(IconIds.SPEED),
+            main = MainText.Text("000", live = true),
+            second = Second.Text("0", IconIds.SPEED, live = true),
+        )
     }
 }

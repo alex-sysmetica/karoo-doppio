@@ -1,5 +1,7 @@
 package com.alex.karoo.doppio.app.shell.record
 
+import com.alex.karoo.doppio.app.core.field.TapIconColour
+import com.alex.karoo.doppio.app.core.field.AverageTitle
 import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldExtra
 import com.alex.karoo.doppio.app.core.field.FieldName
@@ -90,6 +92,7 @@ object ShotJson {
                 // Beside a zone bar alone (KE-206).
                 c.widest?.let { put("widest", it) }
                 c.bar?.let { put("bar", bar(it)) }
+                c.mainRoom?.let { put("mainRoom", it) }
             }
             is FieldContent.Cards -> {
                 put("type", "Cards")
@@ -123,6 +126,7 @@ object ShotJson {
                 },
                 widest = textOrNull("widest"),
                 bar = orNull("bar")?.jsonObject?.let(::bar),
+                mainRoom = textOrNull("mainRoom"),
             )
             "Cards" -> FieldContent.Cards(
                 cards = getValue("cards").jsonArray.map { card ->
@@ -261,6 +265,12 @@ object ShotJson {
             if (s.over1000) put("over1000", true)
             if (!s.barOneColour) put("barOneColour", false)
             if (s.zoneMain) put("zoneMain", true)
+            if (!s.secondIcon) put("secondIcon", false)
+            if (s.zonesAlike) put("zonesAlike", true)
+            if (s.averageTitle != AverageTitle.OFF) {
+                put("averageTitle", s.averageTitle.written)
+                if (s.averageAsName) put("averageAsName", true)
+            }
             put("dataIcons", s.dataIcons)
             put("lapAvgBar", s.lapAvgBar)
             put("secondaryFit", s.secondaryFit.written)
@@ -284,6 +294,10 @@ object ShotJson {
         over1000 = "over1000" in o,
         barOneColour = "barOneColour" !in o,
         zoneMain = "zoneMain" in o,
+        secondIcon = "secondIcon" !in o,
+        zonesAlike = "zonesAlike" in o,
+        averageTitle = o.textOrNull("averageTitle")?.let { enumOf(it) } ?: AverageTitle.OFF,
+        averageAsName = "averageAsName" in o,
         dataIcons = o.flag("dataIcons"),
         lapAvgBar = o.flag("lapAvgBar"),
         secondaryFit = enumOf(o.text("secondaryFit")),

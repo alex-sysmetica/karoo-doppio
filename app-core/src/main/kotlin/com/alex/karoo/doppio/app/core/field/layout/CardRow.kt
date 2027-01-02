@@ -176,6 +176,9 @@ internal object CardRow {
      * least: so beats and watts keep their size from 0 to 999 and a speed from 0.0 to 99.9. Only a
      * longer text is smaller. A card without a second value has a larger number, where a large
      * second value takes its share of the main. Words keep theirs.
+     *
+     * [fitted]: the size the card's own plan has for a text in the place of its number. None gets
+     * smaller than that.
      */
     fun raised(
         plan: FieldPlan,
@@ -184,6 +187,7 @@ internal object CardRow {
         style: FieldStyle,
         raise: Raise,
         le: LayoutEnv,
+        fitted: (text: String) -> Int,
     ): FieldPlan {
         val up = lifted(plan, raise.up)
         val text = when (val main = values.main) {
@@ -192,15 +196,18 @@ internal object CardRow {
             is MainText.Words -> return up
         }
         val usual = listOf(THREE, values.mainRoom ?: THREE).maxBy { ValueRun.em(it, le) }
-        val long = ValueRun.em(text, le) > ValueRun.em(usual, le)
-        val most = widest(
-            if (long) text else usual, values.second != null, cell, raise.most, style, le,
-        )
-        // A longer text that Header fits larger keeps that size; a usual one has one size alone.
-        val size = if (long) max(plan.fit.main, most) else most
+        val long = ValueRun.em(text, le) >= ValueRun.em(usual, le)
+        val wide = if (long) text else usual
+        val least = if (long) plan.fit.main else fitted(usual)
+        val pair = values.second != null
+        val size = max(least, widest(wide, pair, cell, raise.most, style, le))
         if (size == plan.fit.main) return up
         // A larger number ends its ink at the same place: its box reaches a little further.
-        val end = Cells.of(cell.m.copy(valueSize = size), cell.exact, le).valueRight
+        val end = if (size <= cell.m.valueSize) {
+            cell.valueRight
+        } else {
+            Cells.of(cell.m.copy(valueSize = size), cell.exact, le).valueRight
+        }
         val number = ValueRun.place(
             text, size, Anchor.RIGHT, end, (cell.baseline - raise.up).toDouble(),
             BarPlace.mainRole(values, style), le, RunBold.main(style, size),

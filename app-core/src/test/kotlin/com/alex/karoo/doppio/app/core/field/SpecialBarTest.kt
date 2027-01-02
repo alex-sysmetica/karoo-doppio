@@ -19,6 +19,15 @@ class SpecialBarTest {
     private val metrics = BoxRowsMetrics()
     private val engine = FieldFixtures.engine(metrics)
 
+    /** One whose letters and digits have no foot, as in the app's font. */
+    private val flat = object : FieldMetrics by FakeMetrics {
+        override val id = "flat"
+        override fun text(face: Face, sizePx: Double, text: String): TextBox =
+            FakeMetrics.text(face, sizePx, text).let {
+                if (text.all(Char::isLetterOrDigit)) it.copy(descent = 0.0) else it
+            }
+    }.let { FieldFixtures.engine(BoxRowsMetrics(it)) }
+
     private val header = baselineStyle.copy(
         layout = Layout.HEADER, zoneBar = true, averageBar = false, zonesAlike = true,
     )
@@ -127,14 +136,7 @@ class SpecialBarTest {
      */
     @Test
     fun aBarOnTheWholeLineKeepsClearOfTheMainIcon() {
-        val flat = object : FieldMetrics by FakeMetrics {
-            override val id = "flat"
-            override fun text(face: Face, sizePx: Double, text: String): TextBox =
-                FakeMetrics.text(face, sizePx, text).let {
-                    if (text.all(Char::isLetterOrDigit)) it.copy(descent = 0.0) else it
-                }
-        }
-        val engine = FieldFixtures.engine(BoxRowsMetrics(flat))
+        val engine = flat
         val averages = trio().let { row ->
             val bar = ZoneBar(ZoneKind.POWER, 7, ZoneSpot(3, 6), ZoneSpot(2, 4))
             val watts = Second.Text("136", IconIds.BOLT, live = true)
@@ -316,7 +318,9 @@ class SpecialBarTest {
     @Test
     fun theBarsOfARowAreAlikeWithoutTheirIcons() {
         for (key in full) for (style in styles) {
-            val cards = plan(key, trio(), style.copy(secondIcon = false)).cards
+            val drawn = style.copy(secondIcon = false)
+            val spec = FieldSpec(flat.cell(key), trio(), drawn, FieldEnv(cardsOff = false))
+            val cards = flat.plan(spec).cards
             val (hr, power) = listOf(0, 2).map { checkNotNull(ZoneBars.box(cards[it].plan)) }
             val at = "$key ${style.line} ${style.secondarySize}"
             assertEquals(at, hr[1] to hr[3], power[1] to power[3])

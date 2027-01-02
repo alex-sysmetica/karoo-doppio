@@ -170,7 +170,12 @@ class FieldEngine(
             val plan = row.cards[i]?.let { shown ->
                 val spec = card(place, shown)
                 val plan = one(spec)
-                raise?.let { CardRow.raised(plan, shown, spec.cell, spec.style, it, le) } ?: plan
+                raise?.let { high ->
+                    CardRow.raised(plan, shown, spec.cell, spec.style, high, le) { text ->
+                        val usual = shown.copy(main = MainText.Text(text, live = true))
+                        one(spec.copy(content = usual)).fit.main
+                    }
+                } ?: plan
             }
             PlacedCard(place.x, plan ?: blank(place.cell), y = place.y)
         }

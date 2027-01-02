@@ -35,6 +35,9 @@ interface UiPalette {
     /** The app's colour. */
     val accent: Int
     val onAccent: Int
+
+    /** Words in the app's colour on a selected card. */
+    val accentOnGrey: Int
     val divider: Int
     val focusFill: Int
     val panel: Int

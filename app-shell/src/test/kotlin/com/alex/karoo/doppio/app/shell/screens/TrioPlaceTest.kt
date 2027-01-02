@@ -160,6 +160,65 @@ class TrioPlaceTest {
         }
     }
 
+    /** The names of the card that moves, as they stand in colour in each choice's second lines. */
+    private fun inColour(choices: List<FieldCard>): List<String> = choices.map { choice ->
+        choice.sub.zip(choice.accent) { line, part -> line.substring(part) }
+            .filter { it.isNotEmpty() }.joinToString(" ")
+    }
+
+    private fun Run.choices(): List<FieldCard> =
+        frame.screen.elements.filterIsInstance<FieldCard>()
+
+    /** In each choice the card's own name is in colour, wherever it stands and on two lines too. */
+    @Test
+    fun theNameOfTheCardThatMovesIsInColour() {
+        for ((i, name) in listOf("Speed", "Heart rate", "Cadence").withIndex()) {
+            val page = cardPage(i)
+            page.tap("rPlace")
+            assertEquals(List(3) { name }, inColour(page.choices()))
+        }
+        val twice = Run(trio.withCard(2) { speed }, PLACE, card(2))
+        twice.tap("rPlace")
+        val first = twice.choices().map { it.accent.indexOfFirst { part -> !part.isEmpty() } }
+        assertEquals("the one that moves, not its twin", 0, first.first())
+        assertTrue(twice.choices().last().accent.last().last > 0)
+        val unknown = Run(trio.withCard(1) { FieldConfig(ValueId("GLOW")) }, PLACE, card(1))
+        unknown.tap("rPlace")
+        assertEquals(listOf("", "", ""), inColour(unknown.choices()))
+    }
+
+    /** In every language, with the widths of the Karoo's own fonts. */
+    @Test
+    fun theNameIsInColourInEveryLanguage() {
+        for (lang in ScreenFixtures.langs) for (i in 0..2) {
+            val ctx = ScreenFixtures.line(lang, "specialPlace-1-${i}__trio").ctx()
+            val cards = SpecialPlaceScreen.build(ctx).elements.filterIsInstance<FieldCard>()
+            val main = checkNotNull(ctx.ui.specials.first().cards[i].main)
+            val name = ctx.valueNames[checkNotNull(ctx.catalogue.byId(main)).name]
+            val spaced = lang.value != "ja"
+            val shown = inColour(cards).map { if (spaced) it else it.replace(" ", "") }
+            assertEquals(lang.value, List(3) { name }, shown)
+        }
+    }
+
+    /**
+     * The place is beside the picture on one line, the order under both on one line too, or on two
+     * in a language with long words. The card ends as far under the last line in either case.
+     */
+    @Test
+    fun eachChoiceHasItsOrderUnderThePicture() {
+        for (lang in ScreenFixtures.langs) for (i in 0..2) {
+            val ctx = ScreenFixtures.line(lang, "specialPlace-1-${i}__trio").ctx()
+            for (card in SpecialPlaceScreen.build(ctx).elements.filterIsInstance<FieldCard>()) {
+                val at = "${lang.value} ${card.title}"
+                assertTrue(at, card.choice && !card.chevron)
+                assertEquals(at, 1, card.title.size)
+                assertTrue(at, card.sub.size <= if (lang == EN) 1 else 2)
+                assertEquals(at, 90.0 + 30 * card.sub.size, card.rect.h, 0.0)
+            }
+        }
+    }
+
     /** By the keys: the card goes, its page goes with it, and the focus is on the row again. */
     @Test
     fun aPickMovesTheCardAndItsPageFollows() {
@@ -270,14 +329,14 @@ class TrioPlaceTest {
         }
     }
 
-    /** With names so long that the cards fill the page, the place of now is whole when it opens. */
+    /** With the longest names the place of now is whole when the page opens. */
     @Test
     fun thePageOpensWithThePlaceOfNowInSight() {
         val long = FieldConfig(ValueIds.DOPPIO_AUTO_CLIMB_TO_POI_OR_DEST)
         val page = cardPage(2, SpecialConfig(SpecialIds.TRIO, listOf(long, long, long)))
         page.tap("rPlace")
         val card = page.frame.screen.elements.single { it.id.id == "p2" }.rect
-        assertTrue("${page.frame.scroll}", page.frame.scroll > 0)
+        assertTrue(page.frame.screen.wholeStart)
         assertTrue(card.y + card.h - page.frame.scroll <= Dims.BOTTOM)
     }
 

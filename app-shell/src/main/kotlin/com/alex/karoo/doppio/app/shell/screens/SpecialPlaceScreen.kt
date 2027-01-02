@@ -18,15 +18,15 @@ import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.blocks.menuPage
 import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Dims
-import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 
 /**
  * The screen `specialPlace`, Position (KE-242): where a card of a Trio stands in the row, for the
- * card its route names. Three cards, `p<k>`, one for each place. Each shows the row in small as it
- * is with the card there, the others faint and moved up, beside the place and the names of the main
- * values in that order. The place the card has now is selected, and the page opens with it whole.
+ * card its route names. Three cards, `p<k>`, one for each place ([FieldCard.choice]). Each shows
+ * the row in small as it is with the card there, the others faint and moved up, beside the place,
+ * and under them the names of the main values in that order, that of the card itself in the colour
+ * the page wears. The place the card has now has the tick, and the page opens with it whole.
  *
  * ● on a place puts the card there and goes back to the card's page, which is about the same card
  * in its new place; ● on the selected one goes back alone.
@@ -55,18 +55,21 @@ object SpecialPlaceScreen : Screen<BuildCtx> {
         val row = ctx.ui.specials[slot.n - 1].moved(card, place)
         val name = ctx.t[Trio.SIDES[place].short]
         val values = Trio.values(ctx, row)
-        val title = Lines.split(name, TextStyle.TITLE, FieldCard.LIST_TEXT_W, ctx.measure)
-        val sub = Lines.split(values, TextStyle.SUB, FieldCard.LIST_TEXT_W, ctx.measure)
+        val title = Lines.split(name, TextStyle.TITLE, FieldCard.CHOICE_TITLE_W, ctx.measure)
+        val sub = Lines.split(values, TextStyle.SUB, FieldCard.CHOICE_SUB_W, ctx.measure)
         col.add(
             FieldCard(
                 id = id,
-                rect = Column.listRect(Heights.card(title.size, sub.size)),
+                rect = Column.listRect(FieldCard.choiceHeight(sub.size)),
                 field = Samples.ofList(ctx, slot, row, focus = place),
                 title = title,
                 sub = sub,
-                chevron = true,
+                chevron = false,
                 previewW = FieldCard.LIST_PREVIEW_W,
                 selected = selected,
+                accent = Trio.nameIn(ctx, row, place)?.let { Lines.partOn(sub, values, it) }
+                    .orEmpty(),
+                choice = true,
             ),
             Dims.LIST_GAP,
         )

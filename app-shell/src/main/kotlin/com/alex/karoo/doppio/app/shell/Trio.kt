@@ -33,6 +33,14 @@ internal object Trio {
         return if (names.isEmpty()) ctx.t[StringIds.EMPTY] else names.joinToString(DOT)
     }
 
+    /** Where the name of the card at [card] stands in [values]; `null` while it has none there. */
+    fun nameIn(ctx: BuildCtx, config: SpecialConfig, card: Int): IntRange? {
+        if (!config.cards[card].pours(ctx.catalogue)) return null
+        val before = config.cards.take(card).filter { it.pours(ctx.catalogue) }
+            .sumOf { nameOf(ctx, requireNotNull(it.main)).length + DOT.length }
+        return before until before + nameOf(ctx, requireNotNull(config.cards[card].main)).length
+    }
+
     /** Between two names. The space before the dot does not break, so no line starts with one. */
     private const val DOT = "\u00a0· "
 

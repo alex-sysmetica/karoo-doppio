@@ -35,7 +35,7 @@ internal class SmallRow private constructor(
         fun of(row: FieldPlan, w: Int): SmallRow {
             val scale = w / row.w.toDouble()
             val cards = row.cards.map { card ->
-                PlacedCard(JsMath.round(card.x * scale), card.plan, scale = scale)
+                PlacedCard(JsMath.round(card.x * scale), card.plan, card.alpha, scale = scale)
             }
             return SmallRow(cards, JsMath.round(row.h * scale), scale)
         }

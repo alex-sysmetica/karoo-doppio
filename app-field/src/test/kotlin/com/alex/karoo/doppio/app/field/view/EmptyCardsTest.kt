@@ -54,6 +54,15 @@ class EmptyCardsTest {
         )
     }
 
+    /** While cards slide to other places the outline is that of the order they go to (KE-242). */
+    @Test
+    fun theOutlineStandsStillWhileCardsAreOnTheirWay() {
+        for (which in listOf("xx-", "-xx", "x--", "--x", "x-x")) {
+            val sliding = cards(which).mapIndexed { i, card -> card.copy(x = card.x + 70 - 40 * i) }
+            assertEquals(which, runs(which), EmptyCards.runs(sliding))
+        }
+    }
+
     @Test
     fun everyLineStartsAndEndsWithAWholeDash() {
         val lengths = listOf("x-x", "--x", "x--", "-x-").flatMap(::runs).filter { it.empty }

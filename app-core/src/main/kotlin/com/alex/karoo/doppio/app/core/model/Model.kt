@@ -237,6 +237,25 @@ enum class CardNames { SHORT, SMALLER }
 inline fun SpecialConfig.withCard(i: Int, f: (FieldConfig) -> FieldConfig): SpecialConfig =
     copy(cards = cards.mapIndexed { n, card -> if (n == i) f(card) else card })
 
+/** This list with what is at [from] put at [to]; what is between the two moves up by one. */
+fun <T> List<T>.moved(from: Int, to: Int): List<T> =
+    toMutableList().apply { add(to, removeAt(from)) }
+
+/**
+ * A Trio with its card [from] put at place [to], the cards between the two moved up (KE-242). A
+ * card takes its values along, and whether their peaks are trimmed. What a tap on the field does is
+ * the field's, so it stays in the left card whichever that is now. A field of one value has no
+ * cards to move.
+ */
+fun SpecialConfig.moved(from: Int, to: Int): SpecialConfig {
+    if (from == to || zoneKind != null) return this
+    return copy(
+        cards = cards.zip(cards.moved(from, to)) { place, card ->
+            place.copy(main = card.main, second = card.second, trimPeaks = card.trimPeaks)
+        },
+    )
+}
+
 /**
  * Whether the place has a field in the app: a kind this build has, and in a field of one value a
  * pair that kind can have ([ZoneFields]). A Trio is there with three empty cards too (KE-221). Any

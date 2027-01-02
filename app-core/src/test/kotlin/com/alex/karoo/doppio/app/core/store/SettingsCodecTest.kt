@@ -42,6 +42,7 @@ import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.VideoLength
 import com.alex.karoo.doppio.app.core.model.hasOwnStyle
+import com.alex.karoo.doppio.app.core.model.moved
 import com.alex.karoo.doppio.app.core.model.tapOf
 import com.alex.karoo.doppio.app.core.sun.LastPlace
 import com.alex.karoo.doppio.app.core.sun.Place
@@ -108,6 +109,24 @@ class SettingsCodecTest {
         val read = codec.read(kv).snapshot.specials
         assertEquals(trio, read[1])
         assertEquals(List(Specials.COUNT - 1) { SpecialConfig() }, read - trio)
+    }
+
+    /** A card that moved is stored with the tap still the field's (KE-242). */
+    @Test
+    fun aTrioWhoseCardsMovedKeepsItsTap() {
+        val bell = FieldConfig(SPEED, AVERAGE, TapIds.RING_BELL, bellVolume = 3)
+        val trio = SpecialConfig(
+            SpecialIds.TRIO, listOf(bell, FieldConfig(ValueId("CADENCE")), FieldConfig()),
+        )
+        val kv = MapKeyValue()
+        edit(kv) { copy(specials = specials.with(2, trio)) }
+        edit(kv) { copy(specials = specials.with(2, trio.moved(0, 2))) }
+        assertEquals(
+            """{"kind":"trio","main":"CADENCE","tap":"ring_bell","bellVolume":3,""" +
+                """"main3":"SPEED","second3":"AVERAGE_SPEED"}""",
+            kv.map["special.2"],
+        )
+        assertEquals(trio.moved(0, 2), codec.read(kv).snapshot.specials[1])
     }
 
     /**

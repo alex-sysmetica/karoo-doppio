@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.core.field
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
+import com.alex.karoo.doppio.app.core.model.moved
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -73,6 +74,25 @@ class CardRowTest {
             val fits = engine.plan(spec(key)).cards.map { it.plan.fit }
             assertEquals(key, listOf("SPEED", "POWER", "HR"), fits.map { it.name })
             assertEquals(key, listOf("21.5", "214", null), fits.map { it.secondText })
+        }
+    }
+
+    /**
+     * A card looks the same in every place, so a preview can show the row in another order without
+     * planning it again (KE-242): the cards change their left edges, and nothing else does. In the
+     * cells of the map page, 474 px wide, the middle card is 1 px narrower than the others.
+     */
+    @Test
+    fun aCardIsPlannedTheSameInEveryPlace() {
+        for (key in full) {
+            val row = engine.plan(spec(key))
+            for (from in cards.indices) for (to in cards.indices) {
+                val moved = engine.plan(spec(key, FieldContent.Cards(cards.moved(from, to))))
+                val order = row.cards.moved(from, to)
+                val placed = order.mapIndexed { i, card -> card.copy(x = row.cards[i].x) }
+                assertEquals("$key: $from to $to", placed, moved.cards)
+                assertEquals(key, row.ops, moved.ops)
+            }
         }
     }
 

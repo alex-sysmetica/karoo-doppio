@@ -83,13 +83,19 @@ object Samples {
 
     /**
      * The specialty field [config] of [slot] for the card of a list, in the cell of every preview:
-     * a Trio in small (KE-221), whose picture is then lower than that cell.
+     * a Trio in small (KE-221), whose picture is then lower than that cell. [focus]: the card the
+     * list is about, the others are faint.
      */
-    fun ofList(ctx: BuildCtx, slot: SpecialSlot, config: SpecialConfig): FieldShot {
+    fun ofList(
+        ctx: BuildCtx,
+        slot: SpecialSlot,
+        config: SpecialConfig,
+        focus: Int? = null,
+    ): FieldShot {
         val shot = special(ctx, slot, config)
         if (config.zoneKind != null) return shot
         return shot.copy(
-            content = contentOf(ctx, slot, config, focus = null, RowSign.Look.SMALL_ROW),
+            content = contentOf(ctx, slot, config, focus, RowSign.Look.SMALL_ROW),
             cellKey = PreviewCell.KEY,
         )
     }

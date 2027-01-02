@@ -78,7 +78,7 @@ class SavedStackTest {
             val slot = Slot(10).takeIf { screen in WITH_SLOT }
             val role = PickRole.MAIN.takeIf { screen == ScreenId.PICK_VALUE }
             val special = SpecialSlot(5).takeIf { screen in WITH_SPECIAL }
-            val card = 2.takeIf { screen == ScreenId.SPECIAL_CARD }
+            val card = 2.takeIf { screen in WITH_CARD }
             val view = ViewState("power", setOf("cadence"), 7, example = "478x200", before = "en")
             val state = ShellState(
                 listOf(
@@ -185,6 +185,7 @@ class SavedStackTest {
             """{"stack": [{"route": {"screen": "special", "special": 6}}]}""",
             """{"stack": [{"route": {"screen": "specialCard", "special": 1}}]}""",
             """{"stack": [{"route": {"screen": "specialCard", "special": 1, "card": 3}}]}""",
+            """{"stack": [{"route": {"screen": "specialPlace", "special": 1}}]}""",
             """{"stack": [{"route": {"screen": "pickValue", "slot": 1, "role": "third"}}]}""",
             """{"stack": [{"route": {"screen": "phone", "link": "trips/1"}}]}""",
             """{"stack": [{"route": {"screen": "home"}, "scroll": "top"}]}""",
@@ -379,8 +380,9 @@ class SavedStackTest {
             "said",
         )
 
-        val WITH_SPECIAL =
-            setOf(ScreenId.SPECIAL, ScreenId.SPECIAL_CARD, ScreenId.HOUSE_TRIOS)
+        val WITH_CARD = setOf(ScreenId.SPECIAL_CARD, ScreenId.SPECIAL_PLACE)
+
+        val WITH_SPECIAL = WITH_CARD + setOf(ScreenId.SPECIAL, ScreenId.HOUSE_TRIOS)
 
         val WITH_SLOT = setOf(
             ScreenId.FIELD, ScreenId.BLENDS, ScreenId.PICK_VALUE, ScreenId.ON_TAP, ScreenId.TRIM,

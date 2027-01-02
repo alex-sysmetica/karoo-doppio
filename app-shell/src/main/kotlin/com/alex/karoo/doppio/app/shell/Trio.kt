@@ -7,6 +7,7 @@ import com.alex.karoo.doppio.app.core.model.SpecialConfig
 import com.alex.karoo.doppio.app.core.model.SpecialIds
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.model.moved
 import com.alex.karoo.doppio.app.core.model.pours
 
 /** What the pages of a Trio, the specialty field of three cards (KE-201), share. */
@@ -20,6 +21,10 @@ internal object Trio {
         Side(StringIds.TRIO_MIDDLE, StringIds.TRIO_MIDDLE_SHORT, RowSlots.CARD_MIDDLE),
         Side(StringIds.TRIO_RIGHT, StringIds.TRIO_RIGHT_SHORT, RowSlots.CARD_RIGHT),
     )
+
+    /** Where the card at [card] stands once the one at [from] was put at [to] (KE-242). */
+    fun placeAfter(card: Int, from: Int, to: Int): Int =
+        SIDES.indices.toList().moved(from, to).indexOf(card)
 
     /** The names of the main values of [config]'s cards, as one text; Empty when none has one. */
     fun values(ctx: BuildCtx, config: SpecialConfig): String {

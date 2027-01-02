@@ -13,11 +13,13 @@ import com.alex.karoo.doppio.ui.kit.Lines
 
 /**
  * A small text on the drafting paper of a panel, centred at its bottom, under the example: the
- * Blend page's line that tells of the tap, the Colour page's own line. The example stands in the
- * middle of the paper over it, the panel's height less [room].
+ * Blend page's line that tells of the tap, the Colour page's own line. Each of [texts] starts a
+ * line of its own. The example stands in the middle of the paper over it, the panel's height less
+ * [room].
  */
-internal class PanelLine(ui: UiCtx, text: String) {
-    private val lines = Lines.split(text, TextStyle.SMALL, Dims.COL_W.toDouble(), ui.measure)
+internal class PanelLine(ui: UiCtx, vararg texts: String) {
+    private val lines =
+        texts.flatMap { Lines.split(it, TextStyle.SMALL, Dims.COL_W.toDouble(), ui.measure) }
     private val h = Heights.text(TextStyle.SMALL, lines.size)
 
     /** What the text takes of the panel's height: 36 px for one line. */

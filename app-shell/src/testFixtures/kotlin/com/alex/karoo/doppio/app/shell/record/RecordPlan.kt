@@ -468,7 +468,7 @@ object RecordPlan {
             trio,
             only(
                 ScreenId.HOME, ScreenId.SPECIALS, ScreenId.SPECIAL, ScreenId.SPECIAL_CARD,
-                ScreenId.BLENDS, ScreenId.PICK_VALUE, ScreenId.ON_TAP,
+                ScreenId.SPECIAL_PLACE, ScreenId.BLENDS, ScreenId.PICK_VALUE, ScreenId.ON_TAP,
             ),
         ),
         // Trios with empty cards (KE-221), and the house Trios
@@ -477,7 +477,7 @@ object RecordPlan {
             trioEmpty,
             only(
                 ScreenId.HOME, ScreenId.SPECIALS, ScreenId.SPECIAL, ScreenId.SPECIAL_CARD,
-                ScreenId.HOUSE_TRIOS,
+                ScreenId.SPECIAL_PLACE, ScreenId.HOUSE_TRIOS,
             ),
         ),
         // A style of a Trio's own (KE-209), and its pages
@@ -713,7 +713,7 @@ object RecordPlan {
         if (state == TRIO) {
             when (screen) {
                 ScreenId.SPECIAL -> return (1..3).map { Route(screen, special = SpecialSlot(it)) }
-                ScreenId.SPECIAL_CARD ->
+                ScreenId.SPECIAL_CARD, ScreenId.SPECIAL_PLACE ->
                     return List(Specials.CARDS) { Route(screen, special = first, card = it) }
                 ScreenId.BLENDS -> return listOf(Route(screen, special = first, card = 1))
                 ScreenId.PICK_VALUE -> return PickRole.entries.map {
@@ -730,6 +730,8 @@ object RecordPlan {
                 ScreenId.SPECIAL -> return (1..3).map { Route(screen, special = SpecialSlot(it)) }
                 ScreenId.SPECIAL_CARD ->
                     return (0..1).map { Route(screen, special = SpecialSlot(2), card = it) }
+                ScreenId.SPECIAL_PLACE ->
+                    return listOf(Route(screen, special = SpecialSlot(2), card = 1))
                 ScreenId.HOUSE_TRIOS ->
                     return listOf(1, 3).map { Route(screen, special = SpecialSlot(it)) }
                 else -> Unit
@@ -790,7 +792,8 @@ object RecordPlan {
             ScreenId.STYLE, ScreenId.PRESETS, ScreenId.COLOUR ->
                 if (state == OWN_STYLE) slots.map { Route(screen, it) } else listOf(Route(screen))
             ScreenId.SPECIAL, ScreenId.HOUSE_TRIOS -> listOf(Route(screen, special = first))
-            ScreenId.SPECIAL_CARD -> listOf(Route(screen, special = first, card = 0))
+            ScreenId.SPECIAL_CARD, ScreenId.SPECIAL_PLACE ->
+                listOf(Route(screen, special = first, card = 0))
             else -> listOf(Route(screen))
         }
     }
@@ -1092,6 +1095,14 @@ object RecordPlan {
         Walk(
             "trio_clear", false, "trio", Route(ScreenId.SPECIAL, special = SpecialSlot(1)),
             listOf(tap("clear"), down, tap("delete")), ScreenId.SPECIALS,
+        ),
+        // The middle card of a Trio put at the right by its row Position (KE-242), its page with
+        // it, and back to the middle
+        Walk(
+            "trio_place", true, "trio",
+            Route(ScreenId.SPECIAL_CARD, special = SpecialSlot(1), card = 1),
+            times(3, down) + listOf(select, down, select, select, up, select),
+            ScreenId.SPECIAL_CARD,
         ),
         // A Trio's Style row (KE-209), as own_style
         Walk(

@@ -52,8 +52,9 @@ data class Field(
  * field can have ([FieldSizes]): the inner element of the Blend page's panel, as large as the
  * panel. The field is laid out at its own cell's size and scaled as a whole by [scale], with the
  * soft shadow of a card. Another size takes the last one's place as a whole too, with a short fade
- * when [animated]: nothing inside a field ever moves. [next]: the size after it, planned ahead.
- * [loop]: as in [Field], at the size of [shot].
+ * when [animated]: nothing inside the field moves with it. [next]: the size after it, planned
+ * ahead. [loop]: as in [Field], at the size of [shot]. A finger can carry a card of a row to
+ * another place in it (KE-242).
  */
 data class FieldStage(
     override val id: ElementId,

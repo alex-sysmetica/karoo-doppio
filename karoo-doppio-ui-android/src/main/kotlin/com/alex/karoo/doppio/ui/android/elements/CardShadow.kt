@@ -10,7 +10,8 @@ import kotlin.math.max
 
 /**
  * The soft shadow of a card on the drafting paper: a blur of 6 px, 2 px down, round the card and
- * never under it, its corners of the radius [corner] at scale 1. Drawn in the card's own frame:
+ * never under it, its corners of the radius [corner] at scale 1. [high] times as wide and as far
+ * down for a card that is lifted (KE-242). Drawn in the card's own frame:
  * scaled from the top-left corner and turned about the view's centre with the card.
  *
  * The blur is made once, on the CPU, into a bitmap the size of the scaled card and its margin,
@@ -20,7 +21,7 @@ import kotlin.math.max
  * graphics chip the blur also needs programs of its own: the first page with one after an install
  * stood still while they were made (KE-174).
  */
-class CardShadow(private val corner: Float) {
+class CardShadow(private val corner: Float, private val high: Float = 1f) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val card = Path()
@@ -62,7 +63,8 @@ class CardShadow(private val corner: Float) {
         val cardW = w * scale
         val cardH = h * scale
         // Three sigmas hold the whole blur; the offset down comes on top.
-        val margin = ceil(BLUR_REACH * SIGMA * scale + DOWN * scale).toInt().toFloat()
+        val lift = scale * high
+        val margin = ceil(BLUR_REACH * SIGMA * lift + DOWN * lift).toInt().toFloat()
         val bitmap = Bitmap.createBitmap(
             ceil(cardW + 2 * margin).toInt(),
             ceil(cardH + 2 * margin).toInt(),
@@ -74,7 +76,7 @@ class CardShadow(private val corner: Float) {
         card.rewind()
         card.addRoundRect(0f, 0f, cardW, cardH, radius, radius, Path.Direction.CW)
         paint.color = ground
-        paint.setShadowLayer(blurRadius(scale), 0f, DOWN * scale, ink)
+        paint.setShadowLayer(blurRadius(lift), 0f, DOWN * lift, ink)
         Canvas(bitmap).apply {
             translate(margin, margin)
             clipOutPath(card)

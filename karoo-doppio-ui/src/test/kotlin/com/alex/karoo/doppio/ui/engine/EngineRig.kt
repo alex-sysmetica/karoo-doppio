@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.ui.engine
 
 import com.alex.karoo.doppio.ui.Announcement
+import com.alex.karoo.doppio.ui.Arrange
 import com.alex.karoo.doppio.ui.Chip
 import com.alex.karoo.doppio.ui.Destination
 import com.alex.karoo.doppio.ui.Element
@@ -144,6 +145,7 @@ class FrameBuilder(private val id: String, val ctx: TestCtx) {
     var endStop: String? = null
     var contentHeight: Int? = null
     var onBack: ((TestCtx) -> Outcome)? = null
+    var arrange: Arrange<TestCtx>? = null
 
     /** An element that is no stop. */
     fun box(id: String, y: Double, h: Double = 60.0, fixed: Boolean = false) {
@@ -283,6 +285,7 @@ class FrameBuilder(private val id: String, val ctx: TestCtx) {
             showsRing = showsRing,
             blursEdges = blursEdges,
             endStop = endStop?.let(::StopId),
+            arrange = arrange,
         )
     }
 }
@@ -354,6 +357,7 @@ class Rig(private val screens: Map<String, FrameBuilder.() -> Unit>) {
 
 private val NO_PRESS: (TestCtx) -> Outcome? = { null }
 private val NO_BACK: (TestCtx) -> Outcome = { Outcome() }
+private val NO_MOVE: (TestCtx, Int, Int) -> Outcome? = { _, _, _ -> null }
 
 /** [frame] with the lambdas of its screen made one: two builds never share them. */
 fun comparable(frame: ShellFrame<TestCtx>): ShellFrame<TestCtx> = frame.copy(
@@ -361,5 +365,6 @@ fun comparable(frame: ShellFrame<TestCtx>): ShellFrame<TestCtx> = frame.copy(
         stops = frame.screen.stops.map { it.copy(press = NO_PRESS) },
         onBack = frame.screen.onBack?.let { NO_BACK },
         touch = frame.screen.touch.map { it.copy(press = NO_PRESS) },
+        arrange = frame.screen.arrange?.copy(press = NO_MOVE),
     ),
 )

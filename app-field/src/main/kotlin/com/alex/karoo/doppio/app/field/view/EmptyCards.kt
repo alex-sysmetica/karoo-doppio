@@ -28,26 +28,32 @@ object EmptyCards {
         val between: List<Int>,
     )
 
-    /** The runs of [cards], which stand side by side, the left one first. */
+    /**
+     * The runs of [cards], which stand side by side, the left one first. Two neighbours share the
+     * line between them, so each one's edge follows from the widths of those before it: the outline
+     * stands still while cards are on their way to other places (KE-242).
+     */
     fun runs(cards: List<PlacedCard>): List<Run> {
         val line = FieldTokensGen.page.borderWidth
         val runs = ArrayList<Run>()
+        var x = 0
         for ((i, card) in cards.withIndex()) {
             val empty = card.plan.ops.isEmpty()
-            val end = card.x + (card.plan.w * card.scale).roundToInt()
+            val end = x + (card.plan.w * card.scale).roundToInt()
             val last = runs.lastOrNull()
             if (last != null && last.empty == empty) {
                 runs[runs.lastIndex] = last.copy(
-                    until = end, ends = i == cards.lastIndex, between = last.between + card.x,
+                    until = end, ends = i == cards.lastIndex, between = last.between + x,
                 )
             } else {
                 // The line between a card with values and an empty one is that of the first.
-                val from = if (empty && i > 0) card.x + line else card.x
+                val from = if (empty && i > 0) x + line else x
                 if (last?.empty == true) {
                     runs[runs.lastIndex] = last.copy(until = last.until - line)
                 }
                 runs += Run(empty, from, end, i == 0, i == cards.lastIndex, emptyList())
             }
+            x = end - line
         }
         return runs
     }

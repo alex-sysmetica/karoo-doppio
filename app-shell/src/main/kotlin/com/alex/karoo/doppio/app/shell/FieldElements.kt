@@ -52,8 +52,9 @@ data class Field(
  * field can have ([FieldSizes]): the inner element of the Blend page's panel, as large as the
  * panel. The field is laid out at its own cell's size and scaled as a whole by [scale], with the
  * soft shadow of a card. Another size takes the last one's place as a whole too, with a short fade
- * when [animated]: nothing inside a field ever moves. [next]: the size after it, planned ahead.
- * [loop]: as in [Field], at the size of [shot].
+ * when [animated]: nothing inside the field moves with it. [next]: the size after it, planned
+ * ahead. [loop]: as in [Field], at the size of [shot]. A finger can carry a card of a row to
+ * another place in it (KE-242).
  */
 data class FieldStage(
     override val id: ElementId,
@@ -176,6 +177,11 @@ data class FieldOptionCard(
  * A card with a field preview at the left and two texts. [title] and [sub]: already split.
  * [previewW]: the width of the preview; the field is scaled by `previewW ÷ PreviewCell.W`.
  * [tags]: under the texts, one below the other (`TagAt.BELOW`), their one place on a card.
+ * [accent]: the part of each line of [sub] in the colour the page wears; empty: no line has one.
+ *
+ * [choice]: the card is one of a few ways a Trio can be (KE-242). The title stands beside its
+ * picture, a tick at the end of that line, and [sub] under them from the picture's left edge over
+ * the whole card, so that it has one line as a rule.
  */
 data class FieldCard(
     override val id: ElementId,
@@ -189,6 +195,8 @@ data class FieldCard(
     val selected: Boolean,
     override val spoken: Spoken? = null,
     val tags: List<Tag> = emptyList(),
+    val accent: List<IntRange> = emptyList(),
+    val choice: Boolean = false,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)
 
@@ -208,6 +216,22 @@ data class FieldCard(
          */
         const val LIST_TEXT_W =
             Dims.LIST_W - 2.0 * Dims.LIST_PAD - LIST_PREVIEW_W - 16 - 8 - 12
+
+        /**
+         * A [choice] of a list: its title breaks at [CHOICE_TITLE_W], 8 px before the tick, which
+         * is 30 wide, and its second line at [CHOICE_SUB_W]. Its picture, a Trio in small, starts
+         * at [Dims.LIST_PAD] from the top too, [CHOICE_PICTURE_H] high, and the second line
+         * [CHOICE_SUB_TOP] from there.
+         */
+        const val CHOICE_TITLE_W =
+            Dims.LIST_W - 2.0 * Dims.LIST_PAD - LIST_PREVIEW_W - 16 - 8 - 30
+        const val CHOICE_SUB_W = Dims.LIST_W - 2.0 * Dims.LIST_PAD
+        const val CHOICE_PICTURE_H = 54
+        const val CHOICE_SUB_TOP = Dims.LIST_PAD + CHOICE_PICTURE_H + 8
+
+        /** The height of a [choice] with [subLines] second lines: 120 with one. */
+        fun choiceHeight(subLines: Int): Double =
+            CHOICE_SUB_TOP + TextStyle.SUB.pitchPx * subLines + 12
     }
 }
 

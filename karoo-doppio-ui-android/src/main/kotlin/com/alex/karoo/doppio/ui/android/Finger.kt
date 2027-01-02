@@ -6,9 +6,9 @@ import kotlin.math.roundToInt
 import kotlin.math.sign
 
 /**
- * One finger on the screen: a tap, a hold, a sideways drag of the chip strip or of a page that
- * shows one of several things, or a drag and a fling of the page. It decides which one a touch is,
- * and what each animation frame of it moves.
+ * One finger on the screen: a tap, a hold, a part that is lifted and carried elsewhere, a sideways
+ * drag of the chip strip or of a page that shows one of several things, or a drag and a fling of
+ * the page. It decides which one a touch is, and what each animation frame of it moves.
  *
  * Plain Kotlin, so a JVM test reaches it (KE-163): [ShellHost] hands it the touches in px and is
  * its [Port] to the page, the clock and the fling. [slop]: how far a finger goes before it is no
@@ -32,6 +32,15 @@ internal class Finger(
 
         /** The finger rests at [x], [y]. Whether that means something there. */
         fun hold(x: Int, y: Int): Boolean
+
+        /** The finger rests at [x], [y]. Whether it lifts something there, to carry it. */
+        fun lift(x: Int, y: Int): Boolean
+
+        /** What was lifted is carried by [dx] px in all. */
+        fun carry(dx: Int)
+
+        /** The finger leaves it there, or with [keep] `false` it goes back where it was. */
+        fun put(keep: Boolean)
 
         /** The page shows one of several things, which a finger moves sideways. */
         val swipes: Boolean
@@ -95,6 +104,9 @@ internal class Finger(
     private var swiping = false
     private var side = 0f
 
+    /** The finger carries what it lifted. */
+    private var carrying = false
+
     /** The y the page drag is measured from: the slop is not jumped over. */
     private var origin = 0f
 
@@ -117,17 +129,25 @@ internal class Finger(
     }
 
     /**
-     * The finger has rested where it went down. Where that means nothing it goes on as it was, a
-     * tap when it leaves; else the rest of this touch does nothing.
+     * The finger has rested where it went down. It lifts what it can carry from there. Where a hold
+     * means something else, the rest of this touch does nothing; where it means nothing, the touch
+     * goes on as it was, a tap when it leaves.
      */
     fun onHold() {
-        if (live && tap && port.hold(downX.toInt(), downY.toInt())) letGo()
+        if (!live || !tap) return
+        if (port.lift(downX.toInt(), downY.toInt())) {
+            tap = false
+            carrying = true
+        } else if (port.hold(downX.toInt(), downY.toInt())) {
+            letGo()
+        }
     }
 
     fun move(x: Float, y: Float) {
         if (!live) return
         val dx = x - downX
         val dy = y - downY
+        if (carrying) return port.carry(dx.roundToInt())
         if (strip != null) {
             if (abs(dx) >= EngineDims.DRAG_SLOP) stripMoved = true
             if (stripMoved || abs(dy) > slop) noTap()
@@ -165,6 +185,12 @@ internal class Finger(
     fun up(x: Float, y: Float, across: () -> Int = { 0 }, velocity: () -> Int) {
         move(x, y)
         if (!live) return
+        if (carrying) {
+            // Over before what it asks for is done: that may show another page, which lets go.
+            carrying = false
+            live = false
+            return port.put(keep = true)
+        }
         if (swiping) {
             swiping = false
             live = false
@@ -198,6 +224,10 @@ internal class Finger(
         stripMoved = false
         if (swiping) port.swiped(0, 0)
         swiping = false
+        if (carrying) {
+            carrying = false
+            port.put(keep = false)
+        }
     }
 
     /** One animation frame: one event with the movement since the last one. */

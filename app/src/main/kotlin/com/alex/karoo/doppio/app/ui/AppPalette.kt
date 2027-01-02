@@ -7,6 +7,8 @@ import com.alex.karoo.doppio.app.shell.web.WebLook
 import com.alex.karoo.doppio.app.shell.web.WebTones
 import com.alex.karoo.doppio.ui.ColourRef
 import com.alex.karoo.doppio.ui.android.UiPalette
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
@@ -20,9 +22,9 @@ import kotlin.math.roundToInt
  * same, in the greys of the Karoo's own dark page, its Control Center: black under the cards,
  * `#1A1A1A` on them, `#484848` for a line, `#636363` for what is pressed, `#BCBCBC` for the small
  * words, white for the marks and for what counts most. The slate the Karoo has by day is not
- * there. The colour shown sets [accent] and [onAccent], and what is
- * drawn in them or on them ([toggleOn] and its knob, the tape), in its light tone by day and its
- * dark tone at night; it never sets the ring.
+ * there. The colour shown sets [accent] and [onAccent], and what is drawn in them or on them
+ * ([accentOnGrey], [toggleOn] and its knob, the tape), in its light tone by day and its dark tone
+ * at night; it never sets the ring.
  */
 class AppPalette private constructor(
     override val accent: Int,
@@ -76,6 +78,9 @@ class AppPalette private constructor(
     override val qrLight = tone(0xFFFFFF, 0xE4E4E4)
 
     override val mutedOnGrey = tone(0x333333, 0xE0E0E0)
+
+    /** By day a selected card is grey: a light colour is deeper there, as far as it takes. */
+    override val accentOnGrey = deepened(accent, selectedFill)
     override val chevron = tone(0x888888, 0xBCBCBC)
     override val rowIcon = tone(0x617F8F, 0xFFFFFF)
     override val badge = tone(0x3A3A3A, 0xFFFFFF)
@@ -198,14 +203,33 @@ class AppPalette private constructor(
 
         /** White or black, whichever reads better on a colour: the higher contrast ratio. */
         private fun inkOn(argb: Int): Int {
+            val white = rgb(0xFFFFFF)
+            return if (contrast(white, argb) >= contrast(BLACK, argb)) white else BLACK
+        }
+
+        /**
+         * [argb] where words in it read on [ground], at [WORDS] to 1; else the same colour with as
+         * much black in it as that takes.
+         */
+        private fun deepened(argb: Int, ground: Int): Int {
+            val tones = (100 downTo 0).asSequence().map { on(BLACK, argb, it / 100.0) }
+            return tones.firstOrNull { contrast(it, ground) >= WORDS } ?: BLACK
+        }
+
+        private fun contrast(a: Int, b: Int): Double {
+            val (one, other) = luminance(a) to luminance(b)
+            return (max(one, other) + 0.05) / (min(one, other) + 0.05)
+        }
+
+        private fun luminance(argb: Int): Double {
             val (r, g, b) = channels(argb).map { channel ->
                 val v = channel / 255.0
                 if (v <= 0.03928) v / 12.92 else ((v + 0.055) / 1.055).pow(2.4)
             }
-            val luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
-            val white = 1.05 / (luminance + 0.05)
-            val black = (luminance + 0.05) / 0.05
-            return if (white >= black) rgb(0xFFFFFF) else rgb(0x000000)
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b
         }
+
+        /** The least contrast of words as large as a card's second line. */
+        private const val WORDS = 3.0
     }
 }

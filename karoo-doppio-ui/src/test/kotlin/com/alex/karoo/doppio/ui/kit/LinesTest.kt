@@ -29,6 +29,23 @@ class LinesTest {
         }
     }
 
+    /** A part that goes over a break is on both lines; of two the same it is the one meant. */
+    @Test
+    fun theLinesThatHoldAPartOfTheText() {
+        fun on(text: String, width: Double, part: IntRange): List<String> {
+            val lines = split(text, width)
+            return lines.zip(Lines.partOn(lines, text, part)) { line, at -> line.substring(at) }
+        }
+        val text = "speed heart rate speed"
+        assertEquals(listOf("speed heart", "rate speed"), split(text, 120.0))
+        assertEquals(listOf("heart", "rate"), on(text, 120.0, 6..15))
+        assertEquals(listOf("speed", ""), on(text, 120.0, 0..4))
+        assertEquals(listOf("", "speed"), on(text, 120.0, 17..21))
+        assertEquals(listOf("heart rate"), on(text, 300.0, 6..15))
+        assertEquals("a long word that breaks", listOf("defg", "hi"), on("abcdefghi", 70.0, 3..8))
+        assertEquals("by character", listOf("度", "と"), on("速度と心拍", 20.0, 1..2).take(2))
+    }
+
     @Test
     fun greedyByWord() {
         assertEquals(listOf("one two", "three"), split("one two three", 80.0))

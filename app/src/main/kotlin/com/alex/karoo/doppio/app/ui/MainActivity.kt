@@ -457,9 +457,10 @@ object SavedStack {
     }
 
     /**
-     * A route. `field` needs the slot of a Blend, `special`, `specialCard` and `houseTrios` a
-     * specialty field, `blends`, `pickValue`, `onTap` and `trim` one of the two; `specialCard`
-     * needs its card, `pickValue` a role. A route without them could not be built.
+     * A route. `field` needs the slot of a Blend, `special`, `specialCard`, `specialPlace` and
+     * `houseTrios` a specialty field, `blends`, `pickValue`, `onTap` and `trim` one of the two;
+     * `specialCard` and `specialPlace` need their card, `pickValue` a role. A route without them
+     * could not be built.
      */
     fun routeOf(json: JsonElement): Route {
         val o = json.jsonObject
@@ -486,7 +487,7 @@ object SavedStack {
             "The screen $id needs a slot"
         }
         require(special != null || screen !in WITH_SPECIAL) { "The screen $id needs a place" }
-        require(card != null || screen != ScreenId.SPECIAL_CARD) { "The screen $id needs a card" }
+        require(card != null || screen !in WITH_CARD) { "The screen $id needs a card" }
         require(role != null || screen != ScreenId.PICK_VALUE) { "The screen $id needs a role" }
         val link = o.text("link")?.also {
             val asks = screen == ScreenId.SHOT_DELETE && PhoneLinks.isSeveral(it)
@@ -520,8 +521,8 @@ object SavedStack {
     private val WITH_EITHER =
         setOf(ScreenId.BLENDS, ScreenId.PICK_VALUE, ScreenId.ON_TAP, ScreenId.TRIM)
     private val WITH_SLOT = WITH_EITHER + ScreenId.FIELD
-    private val WITH_SPECIAL =
-        setOf(ScreenId.SPECIAL, ScreenId.SPECIAL_CARD, ScreenId.HOUSE_TRIOS)
+    private val WITH_CARD = setOf(ScreenId.SPECIAL_CARD, ScreenId.SPECIAL_PLACE)
+    private val WITH_SPECIAL = WITH_CARD + setOf(ScreenId.SPECIAL, ScreenId.HOUSE_TRIOS)
 
     private fun JsonObject.text(key: String): String? =
         get(key)?.takeUnless { it is JsonNull }?.jsonPrimitive?.also {

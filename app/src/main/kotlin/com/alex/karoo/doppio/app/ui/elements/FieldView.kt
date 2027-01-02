@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.view.View
 import android.widget.FrameLayout
+import com.alex.karoo.doppio.app.core.field.FieldPlan
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.Shot
@@ -124,7 +125,8 @@ internal class PreviewSlot(
                 rotationDeg: Float,
                 cups: String?,
             ) {
-                host.show(frame, card, scale, rotationDeg, cups)
+                picture = Picture(frame, card, cups)
+                draw(scale, rotationDeg)
                 shown(frame.plan.w, frame.plan.h, scale, rotationDeg)
             }
 
@@ -134,16 +136,50 @@ internal class PreviewSlot(
                 scale: Float,
                 rotationDeg: Float,
             ) {
+                picture = null
                 host.showSkeleton(skeleton, bone, theme, scale, rotationDeg)
                 shown(skeleton.w, skeleton.h, scale, rotationDeg)
             }
 
             override fun cup(words: String, card: CardLook, theme: Theme, scale: Float) {
+                picture = null
                 host.showEmptyCup(words, card, theme, scale)
                 shown(PreviewCell.W, PreviewCell.H, scale, 0f)
             }
         },
     )
+
+    /** A field on screen: its [frame] on its [card], and what stands in its empty cards. */
+    private class Picture(val frame: PreviewFrame, val card: CardLook, val cups: String?)
+
+    private var picture: Picture? = null
+
+    /** The field on screen as it was planned; `null` while that is the cup or a skeleton. */
+    val frame: PreviewFrame? get() = picture?.frame
+
+    /**
+     * How the field on screen differs from its plan, and each that comes after it, while a card of
+     * it is in the air (KE-242); `null`: not at all.
+     */
+    private var bent: ((FieldPlan) -> FieldPlan)? = null
+
+    /** Draws the field on screen as [bent] has it from now on, at its place and scale. */
+    fun bend(bent: ((FieldPlan) -> FieldPlan)?) {
+        this.bent = bent
+        draw(shownScale, shownTurn)
+    }
+
+    /** [plan] is the field on screen now, until the next one comes: its cards in a new order. */
+    fun settleAs(plan: FieldPlan) {
+        val last = picture ?: return
+        picture = Picture(last.frame.copy(plan = plan), last.card, last.cups)
+    }
+
+    private fun draw(scale: Float, rotationDeg: Float) {
+        val now = picture ?: return
+        val frame = bent?.let { now.frame.copy(plan = it(now.frame.plan)) } ?: now.frame
+        host.show(frame, now.card, scale, rotationDeg, now.cups)
+    }
 
     /** The width and the height of what is shown, unscaled; 0 while nothing is. */
     var shownW = 0

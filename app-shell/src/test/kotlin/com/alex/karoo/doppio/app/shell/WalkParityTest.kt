@@ -164,6 +164,7 @@ class WalkParityTest {
             stops = frame.screen.stops.map { it.copy(press = NO_PRESS) },
             onBack = frame.screen.onBack?.let { NO_BACK },
             touch = frame.screen.touch.map { it.copy(press = NO_PRESS) },
+            arrange = frame.screen.arrange?.copy(press = NO_MOVE),
         ),
     )
 
@@ -201,5 +202,6 @@ class WalkParityTest {
         const val MAX_SHOWN = 80
         val NO_PRESS: (BuildCtx) -> Outcome? = { null }
         val NO_BACK: (BuildCtx) -> Outcome = { Outcome() }
+        val NO_MOVE: (BuildCtx, Int, Int) -> Outcome? = { _, _, _ -> null }
     }
 }

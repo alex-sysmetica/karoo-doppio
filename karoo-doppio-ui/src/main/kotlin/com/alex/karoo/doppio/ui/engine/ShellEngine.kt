@@ -28,7 +28,7 @@ import com.alex.karoo.doppio.ui.UiCtx
  * - A page that got shorter while it stood further down, as after a fold, stays where it is. The
  *   finger and the keys then only move it back towards its end, each as far as it moves (KE-163).
  * - The outcome of a press is applied in its order: focus, scroll, view, drop, go, pop, reset,
- *   leave, say. A `centreStart` frame opens centred on a go.
+ *   leave, under, say. A `centreStart` frame opens centred on a go.
  * - A frame that `showsRing` false never shows the ring nor the contextual pill: ▲ ▼ scroll it,
  *   ● presses its focus, the start stop, as the Karoo's own pages do (KE-107).
  * - After a page drag, while the rider does not see all of the focus, ▲ ▼ and ● land it with the

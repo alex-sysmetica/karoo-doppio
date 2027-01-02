@@ -20,6 +20,7 @@ import com.alex.karoo.doppio.app.core.model.barOf
 import com.alex.karoo.doppio.app.core.model.hasOwnStyle
 import com.alex.karoo.doppio.app.core.model.isEmpty
 import com.alex.karoo.doppio.app.core.model.isThere
+import com.alex.karoo.doppio.app.core.model.moved
 import com.alex.karoo.doppio.app.core.model.pours
 import com.alex.karoo.doppio.app.core.model.shown
 import com.alex.karoo.doppio.app.core.model.withCard
@@ -39,6 +40,7 @@ import com.alex.karoo.doppio.app.shell.blocks.PageButton
 import com.alex.karoo.doppio.app.shell.blocks.PairShown
 import com.alex.karoo.doppio.app.shell.blocks.SETTING_HELP_GAP
 import com.alex.karoo.doppio.app.shell.blocks.SETTING_LABEL_GAP
+import com.alex.karoo.doppio.app.shell.blocks.STAGE
 import com.alex.karoo.doppio.app.shell.blocks.STAGE_H
 import com.alex.karoo.doppio.app.shell.blocks.SettingOption
 import com.alex.karoo.doppio.app.shell.blocks.buttonLinks
@@ -60,6 +62,8 @@ import com.alex.karoo.doppio.app.shell.blocks.zoneSettings
 import com.alex.karoo.doppio.app.shell.inShort
 import com.alex.karoo.doppio.app.shell.reachOf
 import com.alex.karoo.doppio.app.shell.styleOf
+import com.alex.karoo.doppio.ui.Arrange
+import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.Screen
 import com.alex.karoo.doppio.ui.ScreenFrame
@@ -80,7 +84,9 @@ import com.alex.karoo.doppio.ui.kit.Dims
  * row House blend, a row for each card, Style, On tap and the setting Long names, then Average as
  * title with Average colour, and Secondary icon, these while a card shows them, and at its end
  * Clear and Delete side by side. Clear empties the field as a Blend's does: the page stays. Without
- * any value there is no Style row and no Clear. That of Heart rate and of Power (KE-206) has the
+ * any value there is no Style row and no Clear. A finger that is held on a card of the preview
+ * carries it to another place in the row (KE-242); for the keys each card's page has the row
+ * Position. That of Heart rate and of Power (KE-206) has the
  * field in the sizes of a Blend, Style, On tap, Layout ([layoutChoice]), the settings of its zones
  * ([zoneSettings]) and Delete, and Power's, over them, the strip `span`: whether it shows the power
  * of now or its average over 3 or 10 seconds. Delete frees the place and goes back to the list of
@@ -177,7 +183,10 @@ object SpecialScreen : Screen<BuildCtx> {
             val shot = Samples.ofSpecial(ctx, slot)
             val said = exampleLabel(ctx, slot)
             // As an empty cup, a Trio without any value has one size.
-            sizeStage(this, ctx, shot, SpecialSizes, STAGE_H, said, still = empty)
+            sizeStage(
+                this, ctx, shot, SpecialSizes, STAGE_H, said, still = empty,
+                more = StringIds.TRIO_MOVE_HINT,
+            )
             val cards = Trio.SIDES.indices.map { cardRow(ctx, slot, it) }
             // One style for all three cards (KE-209). They have no layout to pick, so the row
             // names the colour alone.
@@ -201,7 +210,13 @@ object SpecialScreen : Screen<BuildCtx> {
                 .takeIf { config.cards.any { !it.isEmpty } }
             buttonLinks(this, listOfNotNull(clear, delete(ctx, slot, alone = clear == null)))
             start = if (empty) firstOf(SpecialIds.TRIO) else StopId(rowOf(0))
-        }.copy(onGrey = true)
+        }.copy(
+            onGrey = true,
+            arrange = Arrange<BuildCtx>(ElementId(STAGE)) { c, from, to ->
+                c.editor.special(slot) { it.moved(from, to) }
+                null
+            }.takeUnless { empty },
+        )
     }
 
     /** House blend: the name of the one the cards hold, else Pour three ready pairs. */

@@ -6,12 +6,15 @@ import com.alex.karoo.doppio.app.core.catalogue.gen.HouseBlendTableGen
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
 import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.field.TapIconColour
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.field.ZoneLook
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.lang.reflect.Modifier
 
 /** The kinds of specialty field: what each needs in its cards, and the style it is drawn in. */
 class SpecialConfigTest {
@@ -56,6 +59,71 @@ class SpecialConfigTest {
         )
         for (pair in wrong) assertFalse("$pair", pours(SpecialIds.HEART_RATE, pair))
         for (pair in wrong - power + rate) assertFalse("$pair", pours(SpecialIds.POWER, pair))
+    }
+
+    /** A card that moves goes to its place and the ones on its way move up by one (KE-242). */
+    @Test
+    fun aCardThatMovesPushesTheOthersUp() {
+        val abc = listOf("a", "b", "c")
+        val moved = abc.indices.flatMap { from -> abc.indices.map { to -> abc.moved(from, to) } }
+        val expected = listOf(
+            "abc", "bac", "bca",
+            "bac", "abc", "acb",
+            "cab", "acb", "abc",
+        )
+        assertEquals(expected, moved.map { it.joinToString("") })
+    }
+
+    /** With a card go its values and Trim the peaks; the tap is the field's and stays (KE-242). */
+    @Test
+    fun aCardTakesItsValuesAlongAndLeavesTheTap() {
+        val tap = FieldConfig(
+            tap = TapIds.RING_BELL, tapIcon = true, bellVolume = 3, videoLength = 60,
+            captureBeep = false,
+        )
+        val plain = place(
+            SpecialIds.TRIO, single, FieldConfig(ValueIds.DOPPIO_AVG_TEMPERATURE, trimPeaks = true),
+        )
+        val trio = plain.withCard(0) { tap.copy(main = it.main) }
+        for (from in 0..2) for (to in 0..2) {
+            val at = "$from to $to"
+            val moved = trio.moved(from, to)
+            assertEquals(at, plain.cards.moved(from, to), moved.withCard(0) { card ->
+                FieldConfig(card.main, card.second, trimPeaks = card.trimPeaks)
+            }.cards)
+            val left = moved.cards.first()
+            val kept = left.copy(main = null, second = null, trimPeaks = false)
+            assertEquals(at, tap, kept)
+            assertEquals(at, trio, moved.moved(to, from))
+            assertEquals(at, trio.copy(cards = moved.cards), moved)
+        }
+        val rate = place(SpecialIds.HEART_RATE, rate)
+        assertEquals("one value has no cards to move", rate, rate.moved(0, 1))
+    }
+
+    /** A setting that is added to a pair has to say here whether it moves with a card (KE-242). */
+    @Test
+    fun everySettingOfAPairMovesOrStays() {
+        val moves = setOf("main", "second", "trimPeaks")
+        val fresh = FieldConfig()
+        val full = FieldConfig(
+            ValueIds.DOPPIO_AVG_TEMPERATURE, ValueIds.SPEED, TapIds.RING_BELL, tapIcon = true,
+            tapIconColour = TapIconColour.entries.first { it != fresh.tapIconColour },
+            bellVolume = fresh.bellVolume + 1, videoLength = fresh.videoLength + 15,
+            captureBeep = false, trimPeaks = true,
+            style = StylePatch(layout = Layout.BASELINE),
+        )
+        val cards = place(SpecialIds.TRIO, full).moved(0, 2).cards
+        val settings = FieldConfig::class.java.declaredFields
+            .filterNot { Modifier.isStatic(it.modifiers) }.onEach { it.isAccessible = true }
+        assertTrue(settings.map { it.name }.containsAll(moves))
+        for (setting in settings) {
+            val (given, unset) = setting.get(full) to setting.get(fresh)
+            assertNotEquals("${setting.name}: give it a value here", unset, given)
+            val now = setting.get(cards[0]) to setting.get(cards[2])
+            val expected = if (setting.name in moves) unset to given else given to unset
+            assertEquals(setting.name, expected, now)
+        }
     }
 
     @Test

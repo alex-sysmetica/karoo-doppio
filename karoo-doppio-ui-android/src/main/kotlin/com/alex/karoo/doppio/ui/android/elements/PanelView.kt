@@ -19,11 +19,12 @@ import kotlin.math.max
 /**
  * The view of [Panel]: drafting paper with a fine and a coarse grid, and the inner element on it
  * with a soft shadow round it while [Panel.shadow] is on; with [Panel.border], a line round the
- * paper. Paper as wide as the screen has square corners. The factory makes it; no
- * layout file inflates it.
+ * paper. Paper as wide as the screen has square corners. What a finger arranges is the inner
+ * element's ([ArrangeView]). The factory makes it; no layout file inflates it.
  */
 @SuppressLint("ViewConstructor")
-class PanelView(context: Context, factory: ElementViewFactory) : ElementView<Panel>(context) {
+class PanelView(context: Context, factory: ElementViewFactory) :
+    ElementView<Panel>(context), ArrangeView {
     private val inner = InnerElement(this, factory)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val shape = Path()
@@ -58,6 +59,19 @@ class PanelView(context: Context, factory: ElementViewFactory) : ElementView<Pan
             it.rect.toPx().apply { offset(-on.left, -on.top) }
         }
         invalidate()
+    }
+
+    override fun lift(x: Float, y: Float): Boolean {
+        val view = inner.shown ?: return false
+        return (view as? ArrangeView)?.lift(x - view.left, y - view.top) ?: false
+    }
+
+    override fun carry(dx: Float) {
+        (inner.shown as? ArrangeView)?.carry(dx)
+    }
+
+    override fun put(keep: Boolean, then: (from: Int, to: Int) -> Unit) {
+        (inner.shown as? ArrangeView)?.put(keep, then)
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -122,6 +136,9 @@ internal class InnerElement(
 ) {
     private var type: Class<out Element>? = null
     private var view: ElementView<*>? = null
+
+    /** The view of the element it shows; `null` while it shows none. */
+    val shown: ElementView<*>? get() = view
 
     /**
      * Shows [e] at its place in the container, whose own place is [on], and returns its view;

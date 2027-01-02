@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.ui.engine
 
+import com.alex.karoo.doppio.ui.Arrange
 import com.alex.karoo.doppio.ui.Effect
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.Entry
@@ -234,6 +235,56 @@ class ShellRulesTest {
         assertEquals("a tap on no stop changes nothing", before, rig.state)
         rig.send(ShellEvent.TapTarget(ElementId("gone")))
         assertEquals("a tap on no target changes nothing", before, rig.state)
+    }
+
+    /** A part put elsewhere (KE-242) is a finger's as a tap is: the page's press gets both ends. */
+    @Test
+    fun rule07AFingerThatPutsAPartElsewhereHidesTheRing() {
+        val rig = Rig(
+            "row" to {
+                box("parts", 60.0)
+                stop("a0", 200.0)
+                stop("a1", 300.0)
+                arrange = Arrange(ElementId("parts")) { c, from, to ->
+                    c.store.pressed += "$from to $to"
+                    Outcome(view = c.view.copy(example = "$to"))
+                }
+            },
+            "plain" to { stop("a0", 200.0) },
+        )
+        rig.open("row").press(Key.DOWN, Key.DOWN)
+        assertTrue(rig.state.ring && rig.top.moved)
+        rig.send(ShellEvent.Arrange(0, 2))
+        assertEquals(listOf("0 to 2"), rig.store.pressed)
+        assertFalse(rig.state.ring || rig.top.moved)
+        assertEquals("the focus stays", "a1", rig.focus)
+        assertEquals("2", rig.top.view.example)
+
+        val before = rig.open("plain").press(Key.DOWN).state
+        rig.send(ShellEvent.Arrange(0, 1))
+        assertEquals("a page without parts stays as it is", before, rig.state)
+    }
+
+    /** A pick may say what the page under it is about from now on (KE-242). */
+    @Test
+    fun aPopMayChangeTheViewOfThePageItComesBackTo() {
+        val rig = Rig(
+            "under" to {
+                stop("a0", 100.0)
+                stop("a1", 200.0) { Outcome(go = Place("over")) }
+            },
+            "over" to {
+                stop("b0", 100.0) { Outcome(pop = 1, under = ViewState(example = "2")) }
+                stop("b1", 200.0) { Outcome(under = ViewState(example = "3")) }
+            },
+        )
+        rig.open("under").press(Key.DOWN, Key.DOWN, Key.SELECT)
+        rig.send(ShellEvent.Tap(StopId("b1")))
+        assertNull("only with a pop", rig.top.view.example)
+        rig.send(ShellEvent.Tap(StopId("b0")))
+        assertEquals("under", rig.screen)
+        assertEquals("2", rig.top.view.example)
+        assertEquals("a1", rig.focus)
     }
 
     @Test

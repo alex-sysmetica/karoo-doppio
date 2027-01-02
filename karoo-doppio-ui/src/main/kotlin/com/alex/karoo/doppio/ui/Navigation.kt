@@ -91,6 +91,9 @@ sealed interface ShellEvent {
 
     /** A finger has moved the content of [ScreenFrame.swipe] away: to the [next], or back. */
     data class Swipe(val next: Boolean) : ShellEvent
+
+    /** A finger has put a part of [ScreenFrame.arrange] that stood at [from] at [to]. */
+    data class Arrange(val from: Int, val to: Int) : ShellEvent
 }
 
 /** The four hardware keys: ▲ ▼ ● ◀. There is no left or right key. */
@@ -98,10 +101,14 @@ enum class Key { UP, DOWN, SELECT, BACK }
 
 /**
  * What a press or a back action asks the navigator to do. The engine applies the fields in this
- * order: [focus], [scroll], [view], [drop], [go], [pop], [reset], [leave], [say].
+ * order: [focus], [scroll], [view], [drop], [go], [pop], [reset], [leave], [under], [say].
  *
  * [drop] removes from the stack every entry whose route it matches, before [go]. It is a
  * predicate, because the kit cannot read a [Destination]; so two equal outcomes are not `==`.
+ *
+ * [under]: with a [pop], the view state of the entry it comes back to: a pick may change what that
+ * page is about (KE-242). Nothing when no entry went. [view] is that of the entry the press was
+ * made on.
  */
 data class Outcome(
     val go: Destination? = null,
@@ -113,4 +120,5 @@ data class Outcome(
     val view: ViewState? = null,
     val drop: ((Destination) -> Boolean)? = null,
     val say: Announcement? = null,
+    val under: ViewState? = null,
 )

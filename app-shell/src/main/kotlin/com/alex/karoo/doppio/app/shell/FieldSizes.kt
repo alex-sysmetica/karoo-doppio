@@ -35,8 +35,12 @@ sealed class FieldSteps(val keys: List<String>) {
      */
     fun scaleOf(key: String): Double {
         val cell = checkNotNull(cellOf(key)) { "No cell $key" }
-        return if (cell.w > PreviewCell.W) min(FULL_WIDTH_SCALE, HIGHEST / cell.h) else 1.0
+        return if (isWide(key)) min(FULL_WIDTH_SCALE, HIGHEST / cell.h) else 1.0
     }
+
+    /** Whether the cell [key] has the width of the page: a Trio shows its whole row there. */
+    fun isWide(key: String): Boolean =
+        checkNotNull(cellOf(key)) { "No cell $key" }.w > PreviewCell.W
 
     private fun cellOf(key: String?): CellMetrics? = CellTableGen.all.firstOrNull { it.key == key }
 

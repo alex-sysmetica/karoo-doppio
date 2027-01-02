@@ -24,10 +24,12 @@ import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.Pill
 import com.alex.karoo.doppio.ui.PillSide
 import com.alex.karoo.doppio.ui.RectPx
+import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.ShellEvent
 import com.alex.karoo.doppio.ui.ShellFrame
 import com.alex.karoo.doppio.ui.Spoken
 import com.alex.karoo.doppio.ui.WHOLE
+import com.alex.karoo.doppio.ui.android.elements.ArrangeView
 import com.alex.karoo.doppio.ui.android.elements.ElementView
 import com.alex.karoo.doppio.ui.android.elements.ElementViewFactory
 import com.alex.karoo.doppio.ui.android.elements.SwipeView
@@ -320,9 +322,7 @@ class ShellHost(
     /** What a finger held at ([x], [y]) means: only what scrolls can be held, where it is seen. */
     private fun holdAt(x: Int, y: Int): ShellEvent? {
         val screen = frame?.screen ?: return null
-        val hidden = pills.covers(x, y, false) || chrome.covers(x, y) ||
-            screen.hidesAt(y, page.scrollY)
-        if (screen.holds.isEmpty() || hidden) return null
+        if (screen.holds.isEmpty() || !seesPage(screen, x, y)) return null
         val at = y + page.scrollY
         val ids = screen.holds.mapTo(HashSet()) { it.element }
         return screen.elements.lastOrNull {
@@ -330,6 +330,10 @@ class ShellHost(
             it.id in ids && x >= left && x < left + w && at >= top && at < top + h
         }?.let { ShellEvent.Hold(it.id) }
     }
+
+    /** Whether ([x], [y]) is on the page itself, where it can be read: nothing lies over it. */
+    private fun seesPage(screen: ScreenFrame<*>, x: Int, y: Int): Boolean =
+        !pills.covers(x, y, false) && !chrome.covers(x, y) && !screen.hidesAt(y, page.scrollY)
 
     /** The host alone reads the finger: no view under it is touched. */
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean = true
@@ -421,6 +425,31 @@ class ShellHost(
 
         override fun swiped(dx: Int, velocity: Int) {
             swiped?.letGo(dx.toFloat(), velocity.toFloat()) { events(ShellEvent.Swipe(it)) }
+        }
+
+        /** The view a part of which the finger carries: it is let go there, whatever page shows. */
+        private var arranged: ArrangeView? = null
+
+        override fun lift(x: Int, y: Int): Boolean {
+            val screen = frame?.screen ?: return false
+            val view = screen.arrange?.let { view(it.element) } ?: return false
+            if (view !is ArrangeView || !seesPage(screen, x, y)) return false
+            val left = x - view.left
+            val top = y + page.scrollY - view.top
+            val inside = left in 0 until view.width && top in 0 until view.height
+            if (!inside || !view.lift(left.toFloat(), top.toFloat())) return false
+            arranged = view
+            return true
+        }
+
+        override fun carry(dx: Int) {
+            arranged?.carry(dx.toFloat())
+        }
+
+        override fun put(keep: Boolean) {
+            val view = arranged ?: return
+            arranged = null
+            view.put(keep) { from, to -> events(ShellEvent.Arrange(from, to)) }
         }
 
         private fun recycle() {

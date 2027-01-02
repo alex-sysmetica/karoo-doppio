@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.ui.elements
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.RectF
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.field.view.CardLook
 import com.alex.karoo.doppio.app.shell.FieldCard
@@ -25,7 +26,8 @@ import kotlin.math.floor
  * The view of [FieldCard], on the kit's card look: a field preview at the left, scaled to the
  * preview's width, in the middle of the height, also the lower one of a Trio (KE-221); the title lines and the sub
  * lines beside it and the tags under them, one block in the middle; the chevron at the right when
- * the card has one. The lines come split: the card is as high as they need.
+ * the card has one. On a [FieldCard.choice] the sub lines are under the preview, and a tick is at
+ * the right. The lines come split: the card is as high as they need.
  *
  * The registry makes the view with the field deps; no layout file inflates it.
  */
@@ -35,6 +37,8 @@ class FieldCardView(context: Context, fieldDeps: FieldDeps) : ElementView<FieldC
     private val slot = PreviewSlot(fieldDeps, context, ::placeField)
     private val title = TextPen()
     private val sub = TextPen()
+    private val accent = TextPen()
+    private val tick = RectF()
     private var tags = emptyList<TagMark>()
     private var card: FieldCard? = null
     private var deps: UiDeps? = null
@@ -59,6 +63,8 @@ class FieldCardView(context: Context, fieldDeps: FieldDeps) : ElementView<FieldC
         val palette = deps.palette
         title.set(deps.fonts, TextStyle.TITLE, palette.text)
         sub.set(deps.fonts, TextStyle.SUB, chrome.subColour(palette, e.selected))
+        val colour = if (e.selected) palette.accentOnGrey else palette.accent
+        accent.set(deps.fonts, TextStyle.SUB, colour)
         if (tags.size != e.tags.size) tags = e.tags.map { TagMark() }
         tags.forEachIndexed { i, mark -> mark.bind(e.tags[i], deps) }
         val scale = e.previewW.toFloat() / PreviewCell.W
@@ -77,6 +83,10 @@ class FieldCardView(context: Context, fieldDeps: FieldDeps) : ElementView<FieldC
     /** Puts the picture that is shown in the middle of the card. */
     private fun placeField() {
         val card = card ?: return
+        if (card.choice) {
+            slot.host.translationY = Dims.LIST_PAD.toFloat()
+            return
+        }
         // On a whole px, so that the field stays sharp in a card of an odd height.
         val lower = if (slot.shownH == 0) 0f else (PreviewCell.H - slot.shownH) * slot.shownScale
         slot.host.translationY = floor((card.rect.h.toFloat() - strip + lower) / 2)
@@ -89,6 +99,7 @@ class FieldCardView(context: Context, fieldDeps: FieldDeps) : ElementView<FieldC
         val h = height.toFloat()
         chrome.drawCard(canvas, w, h, deps.palette, card.selected, radius)
         val left = previewX + card.previewW + GAP
+        if (card.choice) return drawChoice(canvas, card, deps, left, w)
         val subBlock = if (card.sub.isEmpty()) 0f else LINES_GAP + card.sub.size * SUB_PITCH
         val tagBlock = Heights.tags(card.tags.size).toFloat()
         var top = floor((h - card.title.size * TITLE_PITCH - subBlock - tagBlock) / 2)
@@ -97,8 +108,8 @@ class FieldCardView(context: Context, fieldDeps: FieldDeps) : ElementView<FieldC
             top += TITLE_PITCH
         }
         top += LINES_GAP
-        for (line in card.sub) {
-            sub.draw(canvas, line, left, top, 0f, SUB_PITCH)
+        card.sub.forEachIndexed { i, line ->
+            drawSub(canvas, line, card.accent.getOrNull(i) ?: IntRange.EMPTY, left, top)
             top += SUB_PITCH
         }
         tags.forEachIndexed { i, tag ->
@@ -110,6 +121,43 @@ class FieldCardView(context: Context, fieldDeps: FieldDeps) : ElementView<FieldC
         val y = ((height + 1) / 2).toFloat()
         val ink = deps.palette.chevron
         Marks.draw(canvas, deps.icons, MarkIds.CHEVRON, MarkSlot.CHEVRON, x, y, ink)
+    }
+
+    /** The place and the tick in the middle of the picture's height, the order under the three. */
+    private fun drawChoice(
+        canvas: Canvas,
+        card: FieldCard,
+        deps: UiDeps,
+        left: Float,
+        w: Float,
+    ) {
+        val middle = Dims.LIST_PAD + FieldCard.CHOICE_PICTURE_H / 2f
+        var top = floor(middle - card.title.size * TITLE_PITCH / 2)
+        for (line in card.title) {
+            title.draw(canvas, line, left, top, 0f, TITLE_PITCH)
+            top += TITLE_PITCH
+        }
+        val end = w - Dims.LIST_PAD
+        val half = CardChrome.TICK / 2
+        tick.set(end - CardChrome.TICK, middle - half, end, middle + half)
+        chrome.drawTick(canvas, tick, deps.palette, deps.icons, card.selected)
+        card.sub.forEachIndexed { i, line ->
+            val y = FieldCard.CHOICE_SUB_TOP + i * SUB_PITCH
+            drawSub(canvas, line, card.accent.getOrNull(i) ?: IntRange.EMPTY, previewX, y)
+        }
+    }
+
+    /** A second line from [left], the characters [part] of it in the accent colour. */
+    private fun drawSub(canvas: Canvas, line: String, part: IntRange, left: Float, top: Float) {
+        if (part.isEmpty()) return sub.draw(canvas, line, left, top, 0f, SUB_PITCH)
+        var x = left
+        fun piece(pen: TextPen, text: String) {
+            pen.draw(canvas, text, x, top, 0f, SUB_PITCH)
+            x += pen.width(text)
+        }
+        piece(sub, line.substring(0, part.first))
+        piece(accent, line.substring(part))
+        piece(sub, line.substring(part.last + 1))
     }
 
     private companion object {

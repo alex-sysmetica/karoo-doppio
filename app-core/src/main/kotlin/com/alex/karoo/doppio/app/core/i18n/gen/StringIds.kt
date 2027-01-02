@@ -707,11 +707,13 @@ object StringIds {
     val TRIO_LEFT_SHORT = StringId("trio_left_short")
     val TRIO_MIDDLE = StringId("trio_middle")
     val TRIO_MIDDLE_SHORT = StringId("trio_middle_short")
+    val TRIO_MOVE_HINT = StringId("trio_move_hint")
     val TRIO_NAMES_HELP = StringId("trio_names_help")
     val TRIO_NAMES_SHORT = StringId("trio_names_short")
     val TRIO_NAMES_SMALLER = StringId("trio_names_smaller")
     val TRIO_NEXT_STOP = StringId("trio_next_stop")
     val TRIO_NO_POWER = StringId("trio_no_power")
+    val TRIO_POSITION = StringId("trio_position")
     val TRIO_RIGHT = StringId("trio_right")
     val TRIO_RIGHT_SHORT = StringId("trio_right_short")
     val TRIO_ROUTE = StringId("trio_route")
@@ -1433,11 +1435,13 @@ object StringIds {
         TRIO_LEFT_SHORT,
         TRIO_MIDDLE,
         TRIO_MIDDLE_SHORT,
+        TRIO_MOVE_HINT,
         TRIO_NAMES_HELP,
         TRIO_NAMES_SHORT,
         TRIO_NAMES_SMALLER,
         TRIO_NEXT_STOP,
         TRIO_NO_POWER,
+        TRIO_POSITION,
         TRIO_RIGHT,
         TRIO_RIGHT_SHORT,
         TRIO_ROUTE,

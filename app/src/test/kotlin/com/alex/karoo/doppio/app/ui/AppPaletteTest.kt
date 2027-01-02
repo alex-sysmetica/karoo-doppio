@@ -63,6 +63,23 @@ class AppPaletteTest {
         }
     }
 
+    /** On a selected card a colour is as it is, or just deep enough for words in it (KE-242). */
+    @Test
+    fun wordsInTheColourReadOnASelectedCard() {
+        val asTheyAre = setOf("forest", "cobalt", "lavender", "cherry", "doppio", "noir")
+        for (colour in offered()) for (night in listOf(false, true)) {
+            val palette = AppPalette.of(colour, night)
+            val words = contrast(palette.accentOnGrey, palette.selectedFill)
+            val at = "${colour.value} night $night"
+            assertTrue("$at: $words", words >= SEEN)
+            if (night || colour.value in asTheyAre) {
+                assertEquals(at, hex(palette.accent), hex(palette.accentOnGrey))
+            } else {
+                assertTrue("$at is deeper than it has to be: $words", words < SEEN + 0.1)
+            }
+        }
+    }
+
     @Test
     fun theBandOnATapeIsTheColourAt14PercentOnWhite() {
         assertEquals("#FFE4EAE2", hex(AppPalette.of(ColourIds.FOREST).tapeLabel))
@@ -329,6 +346,7 @@ class AppPaletteTest {
         val DOPPIO_ROLES = listOf(
             "accent" to "#FF9B5D31",
             "onAccent" to "#FFFFFFFF",
+            "accentOnGrey" to "#FF9B5D31",
             "tapeDark" to "#FF9B5D31",
             "tapeText" to "#FF9B5D31",
             "tapeLabel" to "#FFF1E8E2",
@@ -405,6 +423,7 @@ class AppPaletteTest {
         val NIGHT_DOPPIO_ROLES = listOf(
             "accent" to "#FFD89264",
             "onAccent" to "#FF000000",
+            "accentOnGrey" to "#FFD89264",
             "tapeDark" to "#FFD89264",
             "tapeText" to "#FFD89264",
             "toggleOn" to "#FFD89264",

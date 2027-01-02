@@ -70,6 +70,7 @@ internal class Reduction<C : UiCtx>(
             is ShellEvent.TapTarget -> tapTarget(event.element) { it.touch }
             is ShellEvent.Hold -> tapTarget(event.element) { it.holds }
             is ShellEvent.Swipe -> swipe(event.next)
+            is ShellEvent.Arrange -> arrange(event.from, event.to)
             is ShellEvent.StripDrag -> stripDrag(event.start, event.dx)
             is ShellEvent.PageDrag -> pageDrag(event.dy)
             ShellEvent.Refresh -> Unit
@@ -303,6 +304,14 @@ internal class Reduction<C : UiCtx>(
         (if (next) swipe.next else swipe.previous)?.invoke(page.ctx)?.let(::apply)
     }
 
+    /** A finger has put a part elsewhere: hide the ring, keep the focus, run the page's press. */
+    private fun arrange(from: Int, to: Int) {
+        val page = build()
+        val arrange = page.frame.arrange ?: return
+        hideRing()
+        arrange.press(page.ctx, from, to)?.let(::apply)
+    }
+
     /**
      * A tap on a touch-only target, or a finger held on one: hide the ring, keep the focus, run its
      * press (rule 7).
@@ -359,12 +368,12 @@ internal class Reduction<C : UiCtx>(
 
     /**
      * An outcome, in its order: focus, scroll and view on the current entry, then drop, go, pop,
-     * reset, leave, then say. The ring and the `moved` of an entry that stays are not touched
-     * (rule 6). A focus it sets is kept whole (rule 13), within a page the press made shorter
-     * too; a scroll it sets is clamped, and so is the scroll of an entry a pop comes back to: what
-     * was done above it may have made its page shorter (KE-176). It may have moved the focus there
-     * as well, as a colour of a field's own does: while the ring shows, the focus is kept whole on
-     * the way back too (KE-223).
+     * reset, leave, the view of the entry a pop comes back to, then say. The ring and the `moved`
+     * of an entry that stays are not touched (rule 6). A focus it sets is kept whole (rule 13),
+     * within a page the press made shorter too; a scroll it sets is clamped, and so is the scroll
+     * of an entry a pop comes back to: what was done above it may have made its page shorter
+     * (KE-176). It may have moved the focus there as well, as a colour of a field's own does: while
+     * the ring shows, the focus is kept whole on the way back too (KE-223).
      *
      * The press has run, so the page built here to place them, or by [go], is the one the frame
      * that follows shows, unless the rest of the outcome changes what it is built from ([keep]).
@@ -397,6 +406,7 @@ internal class Reduction<C : UiCtx>(
         }
         if (outcome.leave) left = before
         if (left == null && stack.size < before.stack.size && outcome.pop > 0) {
+            outcome.under?.let { top = top.copy(view = it) }
             val page = build().also(::keep)
             top = top.copy(scroll = page.clampPage(top.scroll))
             if (ring && page.frame.showsRing) resolve(page)?.let { keepWhole(page, it) }

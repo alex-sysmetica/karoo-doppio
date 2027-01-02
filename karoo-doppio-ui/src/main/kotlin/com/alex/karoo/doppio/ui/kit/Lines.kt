@@ -55,6 +55,23 @@ object Lines {
         }
 
     /**
+     * The part of each of [lines], those [text] was broken into, that holds the characters [part]
+     * of the text; an empty range on a line without one. For words that are drawn in a colour of
+     * their own (KE-242).
+     */
+    fun partOn(lines: List<String>, text: String, part: IntRange): List<IntRange> {
+        var at = 0
+        return lines.map { line ->
+            // A line is a piece of the text: only the space at a break is left out.
+            val start = text.indexOf(line, at)
+            at = start + line.length
+            val from = maxOf(part.first - start, 0)
+            val to = minOf(part.last - start, line.lastIndex)
+            if (from <= to) from..to else IntRange.EMPTY
+        }
+    }
+
+    /**
      * The words of [part] on balanced lines. First greedily at [w]; while that gives two to
      * [BALANCE_MAX] lines, again greedily on a line that must be narrower than the widest line of
      * two or more words so far, for as long as the count of lines stays the same. The last count

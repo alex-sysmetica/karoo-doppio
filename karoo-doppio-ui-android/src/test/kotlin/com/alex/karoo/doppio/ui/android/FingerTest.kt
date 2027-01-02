@@ -40,6 +40,17 @@ class FingerTest {
             return holds
         }
 
+        /** Whether there is something to lift under a finger that rests. */
+        var lifts = false
+
+        override fun lift(x: Int, y: Int): Boolean {
+            if (lifts) event("lift $x,$y")
+            return lifts
+        }
+
+        override fun carry(dx: Int) = event("carry $dx")
+        override fun put(keep: Boolean) = event(if (keep) "put" else "put back")
+
         override fun askHold() {
             waits = true
         }
@@ -113,6 +124,56 @@ class FingerTest {
         down()
         finger.move(200f, 340f)
         assertFalse("a drag is no hold", page.waits)
+    }
+
+    @Test
+    fun aFingerThatRestsLiftsAndCarries() {
+        page.lifts = true
+        page.holds = true
+        page.swipes = true
+        down()
+        finger.onHold()
+        finger.move(205f, 330f)
+        finger.move(90f, 300f)
+        up(300f, x = 80f, velocity = -2000)
+        val done = listOf("lift 200,400", "carry 5", "carry -110", "carry -120", "put")
+        assertEquals("no hold, no swipe, no tap", done, page.log)
+        assertFalse("the page stays", page.asked)
+    }
+
+    @Test
+    fun aFingerThatMovesFirstLiftsNothing() {
+        page.lifts = true
+        down()
+        finger.move(200f, 340f)
+        assertFalse(page.waits)
+        finger.onHold()
+        frame()
+        up(340f)
+        assertTrue("${page.log}", page.log.all { "page by" in it })
+    }
+
+    @Test
+    fun whatIsInTheAirGoesBackWhenTheTouchEnds() {
+        page.lifts = true
+        down()
+        finger.onHold()
+        finger.move(260f, 400f)
+        finger.letGo()
+        finger.move(300f, 400f)
+        up(400f, x = 300f)
+        assertEquals(listOf("lift 200,400", "carry 60", "put back"), page.log)
+    }
+
+    /** What is put down may show another page, and the page lets go of its finger then. */
+    @Test
+    fun itIsPutDownOnce() {
+        page.lifts = true
+        down()
+        finger.onHold()
+        page.onEvent = { if (page.log.last() == "put") finger.letGo() }
+        up(400f, x = 260f)
+        assertEquals(listOf("lift 200,400", "carry 60", "put"), page.log)
     }
 
     @Test

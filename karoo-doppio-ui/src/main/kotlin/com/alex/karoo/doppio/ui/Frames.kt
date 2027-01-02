@@ -61,6 +61,7 @@ interface UiCtx {
  * default the last stop that scrolls, down to its end. [touch]: what a tap presses beside the
  * stops, also around the stops of one element. [holds]: what a finger does that is held; elsewhere
  * a held finger is a tap when it leaves. [swipe]: what a finger does that goes sideways.
+ * [arrange]: the element whose parts a held finger lifts and puts elsewhere (KE-242).
  */
 data class ScreenFrame<C>(
     val id: String,
@@ -80,6 +81,7 @@ data class ScreenFrame<C>(
     val endStop: StopId? = null,
     val holds: List<TouchTarget<C>> = emptyList(),
     val swipe: Swipe<C>? = null,
+    val arrange: Arrange<C>? = null,
 )
 
 /**
@@ -127,6 +129,17 @@ data class Swipe<C>(
     val element: ElementId,
     val next: ((C) -> Outcome?)?,
     val previous: ((C) -> Outcome?)?,
+)
+
+/**
+ * A page with parts in a row, in [element], whose order the rider changes: a finger that is held on
+ * one lifts it and carries it sideways. Once it was let go at another place, [press] gets the one
+ * it was lifted from and the one it was put at, both from 0. No key does this, so the page or one
+ * it opens has a stop that does the same.
+ */
+data class Arrange<C>(
+    val element: ElementId,
+    val press: (C, from: Int, to: Int) -> Outcome?,
 )
 
 /**

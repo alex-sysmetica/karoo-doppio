@@ -15,6 +15,7 @@ import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.TapIds
+import com.alex.karoo.doppio.app.core.model.withCard
 import com.alex.karoo.doppio.app.core.values.NavKind
 import com.alex.karoo.doppio.app.core.values.NavSnapshot
 import com.alex.karoo.doppio.app.core.values.NavSnapshot.WayBack
@@ -190,6 +191,44 @@ class DebugWatchTest {
         assertEquals(lines, log.details)
     }
 
+    /** KE-240: said only where there is something to trim. */
+    @Test
+    fun aBlendsLineSaysThatItTrimsItsPeaks() = runTest {
+        backgroundScope.launch { watch.run(watch.snapshot()) }
+        runCurrent()
+        val speed = FieldConfig(main = ValueIds.SPEED, tap = TapIds.NONE, trimPeaks = true)
+        for (field in listOf(speed, speed.copy(second = ValueIds.DOPPIO_AVG_TEMPERATURE))) {
+            store.edit { field(Slot(3)) { field } }
+            runCurrent()
+        }
+        val lines = listOf(
+            "set field=3 main=SPEED second=- tap=off",
+            "set field=3 main=SPEED second=doppio:AVG_TEMPERATURE tap=off trim",
+        )
+        assertEquals(lines, log.details)
+    }
+
+    /** Each card of a Trio trims by itself, and its own pair says so. */
+    @Test
+    fun aTriosLineSaysWhichCardTrims() = runTest {
+        backgroundScope.launch { watch.run(watch.snapshot()) }
+        runCurrent()
+        val average = FieldConfig(ValueIds.DOPPIO_AVG_TEMPERATURE, trimPeaks = true)
+        val cards = listOf(
+            FieldConfig(ValueIds.SPEED, trimPeaks = true), average, FieldConfig(ValueIds.CADENCE),
+        )
+        store.edit { special(SpecialSlot(2)) { SpecialConfig(SpecialIds.TRIO, cards) } }
+        runCurrent()
+        val set = "set special=2 kind=trio SPEED+- doppio:AVG_TEMPERATURE+-"
+        assertTrue("${log.details}", log.details.single().startsWith("$set,trim CADENCE+- "))
+        assertTrue(watch.lines().any { it.startsWith("$set,trim CADENCE+- ") })
+        store.edit {
+            special(SpecialSlot(2)) { it.withCard(1) { average.copy(trimPeaks = false) } }
+        }
+        runCurrent()
+        assertTrue("${log.details}", log.details.last().startsWith("$set CADENCE+- "))
+    }
+
     /** KE-216: how a tap captures the screen, and the camera that shows it. */
     @Test
     fun aBlendsLineSaysHowItCapturesTheScreen() = runTest {
@@ -241,7 +280,8 @@ class DebugWatchTest {
         val profile = ProfileSnapshot(metric, ZoneCounts(hr = 3, power = 1), limits)
         link.profile.value = profile
         runCurrent()
-        val line = "profile distance=METRIC elevation=METRIC hrZones=3 powerZones=1"
+        val line = "profile distance=METRIC elevation=METRIC temperature=METRIC " +
+            "hrZones=3 powerZones=1"
         assertEquals(listOf(line), log.details)
         assertTrue(line in watch.lines())
         // Other limits, as many zones: nothing to say.

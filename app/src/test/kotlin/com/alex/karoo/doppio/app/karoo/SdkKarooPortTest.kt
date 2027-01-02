@@ -108,12 +108,27 @@ class SdkKarooPortTest {
         val feet = profile(UnitType.METRIC, UnitType.IMPERIAL, hr = 0, power = 3)
         assertEquals(
             ProfileSnapshot(
-                UnitPrefs(distance = UnitSystem.METRIC, elevation = UnitSystem.IMPERIAL),
+                UnitPrefs(
+                    distance = UnitSystem.METRIC,
+                    elevation = UnitSystem.IMPERIAL,
+                    temperature = UnitSystem.IMPERIAL,
+                ),
                 ZoneCounts(hr = 0, power = 3),
                 ZoneLimits(hr = emptyList(), power = listOf(0..49, 50..99, 100..149)),
             ),
             feet.toSnapshot(),
         )
+    }
+
+    /** °F with metres: the temperature has a unit of its own in the profile (KE-240). */
+    @Test
+    fun theTemperatureHasItsOwnUnit() {
+        val metric = profile(UnitType.METRIC, UnitType.METRIC, hr = 0, power = 0)
+        val fahrenheit = metric.copy(
+            preferredUnit = metric.preferredUnit.copy(temperature = UnitType.IMPERIAL),
+        )
+        val units = UnitPrefs(UnitSystem.METRIC, UnitSystem.METRIC, UnitSystem.IMPERIAL)
+        assertEquals(units, fahrenheit.toSnapshot().units)
     }
 
     /** The profile's text holds the pairs (100, 6), (150, -2.5) and (200, 5). */

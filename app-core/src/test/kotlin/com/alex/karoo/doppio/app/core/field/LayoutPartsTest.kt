@@ -52,7 +52,7 @@ class LayoutPartsTest {
         // The narrow face draws its points as glyphs; the value face as boxes.
         val glyphs = ops.filterIsInstance<DrawOp.Glyph>().count { it.ch !in PUNCTUATION }
         return if (text.count { it !in PUNCTUATION } == glyphs) text
-        else ValueRun.shorten(text)
+        else ValueRun.least(text)
     }
 
     private fun secondOps(ops: List<DrawOp>) = ops.filter {

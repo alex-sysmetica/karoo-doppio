@@ -159,6 +159,7 @@ internal fun UserProfile.toSnapshot() = ProfileSnapshot(
     units = UnitPrefs(
         distance = preferredUnit.distance.toSystem(),
         elevation = preferredUnit.elevation.toSystem(),
+        temperature = preferredUnit.temperature.toSystem(),
     ),
     zones = ZoneCounts(hr = heartRateZones.size, power = powerZones.size),
     limits = ZoneLimits(

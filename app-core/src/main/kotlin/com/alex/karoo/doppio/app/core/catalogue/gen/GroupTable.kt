@@ -48,6 +48,11 @@ object GroupTableGen : GroupTable {
             iconSlot = IconSlot("cat_navigation"),
         ),
         GroupDef(
+            id = GroupIds.TEMPERATURE,
+            name = StringIds.TEMPERATURES,
+            iconSlot = IconSlot("cat_temperature"),
+        ),
+        GroupDef(
             id = GroupIds.BATTERY,
             name = StringIds.BATTERY,
             iconSlot = IconSlot("cat_battery"),
@@ -110,6 +115,11 @@ object GroupTableGen : GroupTable {
             id = GroupIds.TIME,
             name = StringIds.TIME,
             iconSlot = IconSlot("cat_time"),
+        ),
+        GroupDef(
+            id = GroupIds.TEMPERATURE,
+            name = StringIds.TEMPERATURES,
+            iconSlot = IconSlot("cat_temperature"),
         ),
         GroupDef(
             id = GroupIds.BATTERY,

@@ -22,8 +22,12 @@ sealed interface StreamSample {
     data object Lost : StreamSample
 }
 
-/** The rider's units. Speed follows [distance]. */
-data class UnitPrefs(val distance: UnitSystem, val elevation: UnitSystem)
+/** The rider's units. Speed follows [distance]. [temperature]: °C or °F. */
+data class UnitPrefs(
+    val distance: UnitSystem,
+    val elevation: UnitSystem,
+    val temperature: UnitSystem = UnitSystem.METRIC,
+)
 
 enum class UnitSystem { METRIC, IMPERIAL }
 

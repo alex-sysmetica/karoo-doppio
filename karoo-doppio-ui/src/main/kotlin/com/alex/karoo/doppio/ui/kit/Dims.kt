@@ -145,10 +145,10 @@ object Dims {
     const val VER_H = 24
 
     /**
-     * The blurred edges of a first-run page that scrolls (KE-205): the head, from the screen's top
-     * down to [HEAD_H], and the foot, from [FOOT_Y] down to the screen's edge. A focused element is
-     * never in one: the page scrolls it clear of [INTRO_TOP] and the 16 px over a focus, which is
-     * [HEAD_H], and it ends at [BOTTOM].
+     * The blurred edges of a page that scrolls under them, a first-run page (KE-205) for one: the
+     * head, from the screen's top down to [HEAD_H], and the foot, from [FOOT_Y] down to the
+     * screen's edge. A focused element is never in one: the page scrolls it clear of [INTRO_TOP]
+     * and the 16 px over a focus, which is [HEAD_H], and it ends at [BOTTOM].
      */
     const val HEAD_H = INTRO_TOP + EngineDims.FOCUS_MARGIN
     const val FOOT_Y = BOTTOM

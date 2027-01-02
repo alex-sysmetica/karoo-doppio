@@ -78,7 +78,7 @@ class LookTest {
         fun colour(route: Route) = ShellController.look(route, read(ui, NightNow())).colour
         val blend = listOf(
             ScreenId.FIELD, ScreenId.STYLE, ScreenId.PRESETS, ScreenId.COLOUR, ScreenId.BLENDS,
-            ScreenId.PICK_VALUE, ScreenId.ON_TAP,
+            ScreenId.PICK_VALUE, ScreenId.ON_TAP, ScreenId.TRIM,
         )
         for (screen in blend) {
             val seen = (1..3).map { colour(Route(screen, slot = Slot(it))) }

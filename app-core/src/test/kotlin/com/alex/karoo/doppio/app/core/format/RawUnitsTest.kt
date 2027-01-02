@@ -66,6 +66,7 @@ class RawUnitsTest {
                     assertEquals("$where: shown unconverted", UnitFamily.NONE, row.unit)
                 }
                 Trust.SDK -> assertTrue("$where: ${unit.name}", unit == RawUnits.POWER_TO_WEIGHT)
+                Trust.UNTESTED -> assertSame(where, RawUnits.TEMPERATURE, unit)
                 Trust.REPORTED -> assertNotEquals("$where has no unit", RawUnits.AS_IT_IS, unit)
                 Trust.DEVICE -> Unit
             }

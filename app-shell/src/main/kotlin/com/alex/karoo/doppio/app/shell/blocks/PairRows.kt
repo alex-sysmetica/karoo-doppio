@@ -6,8 +6,10 @@ import com.alex.karoo.doppio.app.core.model.IconSlot
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.TapIds
+import com.alex.karoo.doppio.app.core.model.canTrim
 import com.alex.karoo.doppio.app.core.model.known
 import com.alex.karoo.doppio.app.core.model.tapOf
+import com.alex.karoo.doppio.app.core.model.trims
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Cup
 import com.alex.karoo.doppio.app.shell.Route
@@ -32,10 +34,27 @@ internal class PairShown(ctx: BuildCtx, val cup: Cup) {
 
 /**
  * The rows that fill a pair: House blend, Main value and Second value, each opening its picker for
- * [pair]'s cup. The page of a Blend and the page of a card of a specialty field have them.
+ * [pair]'s cup. The page of a Blend and the page of a card of a specialty field have them. First
+ * comes Trim the peaks while the pair has one of the temperatures it is about (KE-240).
  */
-internal fun pairRows(ctx: BuildCtx, pair: PairShown): List<PickerItem<BuildCtx>> =
-    listOf(blendRow(ctx, pair), mainRow(ctx, pair), secondRow(ctx, pair))
+internal fun pairRows(ctx: BuildCtx, pair: PairShown): List<PickerItem<BuildCtx>> = listOfNotNull(
+    trimRow(ctx, pair.cup).takeIf { pair.main != null && pair.cup.of(ctx.ui).canTrim },
+    blendRow(ctx, pair),
+    mainRow(ctx, pair),
+    secondRow(ctx, pair),
+)
+
+/** Trim the peaks: Off, or On with its tag. It opens the page that says what it does. */
+private fun trimRow(ctx: BuildCtx, cup: Cup): PickerItem<BuildCtx> {
+    val tag = FieldTag.TRIMMED.takeIf { cup.of(ctx.ui).trims }
+    val sub = ctx.t[if (tag == null) StringIds.OFF else StringIds.ON]
+    val title = ctx.t[StringIds.TRIM_PEAKS]
+    return openRow(
+        ctx, "rTrim", RowSlots.TRIM, StringIds.TRIM_PEAKS, sub,
+        ctx.texts.joinPeriod(tag?.spoken(ctx, title) ?: title, sub),
+        cup.route(ScreenId.TRIM), tag = tag,
+    )
+}
 
 /** House blend: the pair's category and line when it is one, else Pour a ready pair. */
 private fun blendRow(ctx: BuildCtx, pair: PairShown): PickerItem<BuildCtx> {

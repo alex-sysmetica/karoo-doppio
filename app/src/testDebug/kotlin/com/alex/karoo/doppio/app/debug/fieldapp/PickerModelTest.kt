@@ -14,7 +14,7 @@ class PickerModelTest {
     @Test
     fun mainListsEveryValueButTheSecondOnlyOnes() {
         val main = model.main.flatMap { it.values }
-        assertEquals(87, main.size)
+        assertEquals(101, main.size)
         assertTrue(main.none { it.role == Role.SECOND_ONLY })
         assertFalse(ValueIds.HR_ZONE in main.map { it.id })
         assertFalse(ValueIds.POWER_ZONE in main.map { it.id })
@@ -23,7 +23,7 @@ class PickerModelTest {
     @Test
     fun secondListsEveryValueButTheMain() {
         val second = model.second(ValueIds.HEART_RATE).flatMap { it.values }.map { it.id }
-        assertEquals(88, second.size)
+        assertEquals(102, second.size)
         assertFalse(ValueIds.HEART_RATE in second)
         assertTrue(ValueIds.HR_ZONE in second && ValueIds.POWER_ZONE in second)
     }
@@ -32,16 +32,16 @@ class PickerModelTest {
     fun everyValueIsInOneGroup() {
         val main = model.main.flatMap { it.values }.map { it.id }
         assertEquals(main.size, main.toSet().size)
-        assertEquals(11, model.main.size)
+        assertEquals(12, model.main.size)
         val all = catalogue.values.map { it.id }.toSet()
-        assertEquals(89, all.size)
+        assertEquals(103, all.size)
         val second = model.second(ValueIds.SPEED).flatMap { it.values }.map { it.id }
         assertEquals(all, (second + ValueIds.SPEED).toSet())
     }
 
     @Test
-    fun theHouseBlendsAreFortyEightInNineCategories() {
-        assertEquals(9, model.blends.size)
-        assertEquals(48, model.blends.sumOf { it.blends.size })
+    fun theHouseBlendsAreFiftySevenInTenCategories() {
+        assertEquals(10, model.blends.size)
+        assertEquals(57, model.blends.sumOf { it.blends.size })
     }
 }

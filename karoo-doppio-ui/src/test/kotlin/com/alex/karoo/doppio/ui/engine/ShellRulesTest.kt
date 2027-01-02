@@ -21,6 +21,7 @@ import com.alex.karoo.doppio.ui.TabMark.UP as TAB_UP
 import com.alex.karoo.doppio.ui.Tabs
 import com.alex.karoo.doppio.ui.ViewState
 import com.alex.karoo.doppio.ui.WHOLE
+import com.alex.karoo.doppio.ui.kit.Dims
 import com.alex.karoo.doppio.ui.partOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -867,6 +868,27 @@ class ShellRulesTest {
         assertEquals("not on a reset", 0, rig.top.scroll)
         rig.open("field", ring = true).top { it.copy(focus = StopId("plain")) }.press(SELECT)
         assertEquals("only where the frame asks", 0, rig.top.scroll)
+    }
+
+    /** As little as it takes: the picture over the choices stays in sight (KE-240). */
+    @Test
+    fun aGoOpensAWholeStartFrameNoFurtherDownThanItsStartNeeds() {
+        fun page(pick: String): FrameBuilder.() -> Unit = {
+            wholeStart = true
+            start = pick
+            stop("off", 500.0, h = 90.0)
+            stop("on", 600.0, h = 90.0)
+            box("tail", 900.0)
+        }
+        for ((pick, scroll) in listOf("off" to 0, "on" to 690 - Dims.BOTTOM)) {
+            val rig = Rig(
+                "field" to { stop("go", 100.0) { Outcome(go = Place("page")) } },
+                "page" to page(pick),
+            )
+            rig.open("field", ring = true).press(SELECT)
+            assertEquals(pick, rig.focus)
+            assertEquals(pick, scroll, rig.top.scroll)
+        }
     }
 
     @Test

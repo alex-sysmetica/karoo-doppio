@@ -26,6 +26,7 @@ import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.blocks.FieldTag
 import com.alex.karoo.doppio.app.shell.blocks.categoryPicker
+import com.alex.karoo.doppio.app.shell.blocks.withUntestedNote
 import com.alex.karoo.doppio.app.shell.style
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.Option
@@ -58,7 +59,8 @@ import kotlin.math.floor
  *   draws it in this role, its name and its sample. The other role's value is unavailable, and
  *   so is an auto-switch value beside a value it may show (`Catalogue.overlap`): it stays a
  *   stop, says why in its second line, and ● only says it again. An auto-switch value has its
- *   tag ([FieldTag]) after its sample.
+ *   tag ([FieldTag]) after its sample. So has one nobody could try, and a sentence stands in front
+ *   of the first of them ([withUntestedNote]).
  * - Under a filter, the groups keep their order: the filter's own group, and each other group's
  *   values tagged with it under that group's plain band; there `j` counts within the band. The
  *   own group has a band too when another one stands before it. The filter Auto-switch has no
@@ -95,7 +97,7 @@ object ValuePickerScreen : Screen<BuildCtx> {
         } else {
             own[filter.id].orEmpty() + bands.orEmpty().values.flatten()
         }
-        val current = shown.firstOrNull { (it.element as Option).selected }?.stop?.id
+        val current = shown.firstOrNull { (it.element as? Option)?.selected == true }?.stop?.id
         val home = groups.indexOfFirst { it.id == page.currentDef?.group }
         return categoryPicker(
             ctx = ctx,
@@ -143,10 +145,11 @@ object ValuePickerScreen : Screen<BuildCtx> {
         /** The options of [values], the items of [group], group [g] of the whole list. */
         fun options(g: Int, group: GroupDef, values: List<ValueDef>): List<PickerItem<BuildCtx>> {
             val name = ctx.t[group.name]
-            return values.mapIndexed { j, value ->
+            val options = values.mapIndexed { j, value ->
                 val position = ctx.texts.positionOptionGroup(j + 1, values.size, name)
                 option(StopId("v-$g-$j"), value, position)
             }
+            return withUntestedNote(ctx, group.id.value, values, options) { it.untested }
         }
 
         private fun option(stop: StopId, value: ValueDef, position: String): PickerItem<BuildCtx> {

@@ -678,6 +678,9 @@ class SpecialScreensTest {
     fun clearOnACardsPageEmptiesThatCard() {
         val editor = FakeEditor(trio)
         editor.special(first) { field -> field.withCard(0) { it.copy(tap = TapIds.RING_BELL) } }
+        for (i in 0..2) {
+            editor.special(first) { field -> field.withCard(i) { it.copy(trimPeaks = true) } }
+        }
         val before = editor.ui.specials
         for (i in 0..2) {
             assertEquals("rMain", build(editor, card(i)).start?.id)

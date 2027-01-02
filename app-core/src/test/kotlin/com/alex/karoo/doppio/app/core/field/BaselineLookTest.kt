@@ -153,28 +153,29 @@ class BaselineLookTest {
          * go, and the chip stays as it is here.
          * Then again, as Same for all measures its zone with a tenth in place of the bars: a main
          * is as large as before or larger, by up to 8 px at Secondary size +3.
+         * Re-pinned by KE-240: nine more house blends. Without them every hash is as it was.
          */
         val APPROVED: Map<String, String> = mapOf(
-            "478x200" to "60127263f853c02d",
-            "478x190" to "765baf38ce210c23",
-            "478x148" to "5752383f9beee0d9",
-            "238x148" to "3f73075511b1187c",
-            "238x126" to "ff28aa307b6cd1dd",
-            "238x126L" to "07c0c321c12f4b17",
-            "236x125" to "a68291b46dccdfd3",
-            "474x167" to "969209d0377e00f7",
-            "474x125" to "064fc17f74c103b0",
-            "478x126" to "0c253220c70bcbe1",
-            "478x228" to "d30ab67a48e6a5fc",
-            "478x216" to "887fd707505edc4d",
-            "478x168" to "2157e52e859d376a",
-            "478x142" to "4799f93fc20ec61c",
-            "238x168" to "81e9839136808919",
-            "238x142" to "9b7f0ea116f63924",
-            "238x142L" to "b90d34faa4b50e62",
-            "236x141" to "4baf68a88b39b3a1",
-            "474x188" to "1b20e6f5e79c227e",
-            "474x141" to "ba600d9c2e80749c",
+            "478x200" to "9d5bd32fe7253b16",
+            "478x190" to "0efa697faacaa6af",
+            "478x148" to "0658582ca8cae16b",
+            "238x148" to "d873c7f2111774bf",
+            "238x126" to "ce862be8f18f0760",
+            "238x126L" to "746b7ba9beb9e0ce",
+            "236x125" to "eeb44d204f5604b1",
+            "474x167" to "ea3a013938a14372",
+            "474x125" to "a2cbbf4861c53f8c",
+            "478x126" to "a9cada8ada1b143a",
+            "478x228" to "63d27c92fa27b0f5",
+            "478x216" to "0c4270a3e8f6b820",
+            "478x168" to "205a5ba7fbc34c34",
+            "478x142" to "14ff36b277f214dc",
+            "238x168" to "41abe2227e9548b4",
+            "238x142" to "1060ea0e96786fce",
+            "238x142L" to "251b42d6c77063e6",
+            "236x141" to "afb492e3277b18c1",
+            "474x188" to "88f5d2deaa415225",
+            "474x141" to "dcc5976db700ff81",
         )
     }
 }

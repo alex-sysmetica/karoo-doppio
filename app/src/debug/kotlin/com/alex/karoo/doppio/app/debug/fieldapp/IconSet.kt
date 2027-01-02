@@ -132,6 +132,7 @@ object LegendMarks {
                 listOf(MarkKind.CHECK, MarkKind.BADGE)
             name.startsWith("ls_badge_avg_") -> listOf(MarkKind.BAR, MarkKind.BADGE)
             icon == IconIds.CL_BADGE_AVG_SPEED -> listOf(MarkKind.BAR, MarkKind.CLIMB)
+            name.startsWith("tp_") -> temperature(name)
             name.startsWith("ls_badge_max_") || name.startsWith("ls_top_max_") ->
                 listOf(MarkKind.UP, MarkKind.BADGE)
             name.startsWith("ls_badge_min_") -> listOf(MarkKind.DOWN, MarkKind.BADGE)
@@ -141,6 +142,17 @@ object LegendMarks {
             else -> emptyList()
         }
     }
+
+    /** The marks of a thermometer, by its [name]: `tp_badge_max_core` has an arrow and a badge. */
+    private fun temperature(name: String): List<MarkKind> = listOfNotNull(
+        when {
+            "_avg_" in name -> MarkKind.BAR
+            "_max_" in name -> MarkKind.UP
+            "_min_" in name -> MarkKind.DOWN
+            else -> null
+        },
+        MarkKind.BADGE.takeIf { "_badge_" in name },
+    )
 
     /** How [set]'s drawing of [icon] is built, read out of the path a field is painted with. */
     fun anatomy(set: IconSet, icon: IconId): IconAnatomy {

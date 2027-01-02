@@ -10,16 +10,25 @@ import com.alex.karoo.doppio.app.core.values.StreamSample
 /**
  * One value Doppio works out. [inputs] are the streams it needs; the caller opens and collects
  * them and calls [compute]. A calculation never subscribes itself. [compute], [isGap], [isLate],
- * [goOn], [isOver], [memory], [climb] and [leftPoiM] are pure.
+ * [goOn], [isOver], [memory], [climb], [air] and [leftPoiM] are pure.
  */
 interface DerivedCalc {
     val inputs: List<SourceDef.Stream>
 
+    /** Streams it reads too, and answers without: what they say does not hold up its number. */
+    val alsoReads: List<SourceDef.Stream> get() = emptyList()
+
     /**
-     * True on the calculations that keep something of the ride: [memory] or [climb]. Their inputs
-     * stay open on every page.
+     * True on the calculations that keep something of the ride: [memory], [climb] or [air]. Their
+     * inputs stay open on every page.
      */
     val keepsMemory: Boolean get() = false
+
+    /**
+     * The same value for a field that trims its peaks (`FieldConfig.trimPeaks`): with the memory of
+     * this one. `null` on a value that has nothing to trim.
+     */
+    val trimmed: DerivedCalc? get() = null
 
     fun compute(i: DerivedInputs): Reading
 
@@ -60,6 +69,9 @@ interface DerivedCalc {
     /** Where the climb began, as the calculation wants it stored (KE-233). */
     fun climb(i: DerivedInputs): ClimbStart? = i.climb
 
+    /** The air temperatures of the ride, as the calculation wants them stored (KE-240). */
+    fun air(i: DerivedInputs): AirMemory? = i.air
+
     /**
      * The POI the rider has left by now, for [DerivedInputs.leftPoiM]. Every calculation with a
      * [wayLeft] answers alike: the caller hands the last answer to the next one that is opened.
@@ -88,7 +100,7 @@ object DerivedSdkIds {
  * number of [DerivedCalc.wayLeft] that the Karoo gave when it had worked out the way back the rider
  * is on, `null` when nobody saw it. [leftPoiM] is what [DerivedCalc.leftPoiM] said last: the POI
  * the rider has left, in m along the route. [climb]: where the climb the rider is on, or was on
- * last, began.
+ * last, began. [air]: what is known of the ride's air temperatures.
  */
 data class DerivedInputs(
     val samples: Map<String, StreamSample>,
@@ -100,6 +112,7 @@ data class DerivedInputs(
     val firstLeft: Double? = null,
     val leftPoiM: Double? = null,
     val climb: ClimbStart? = null,
+    val air: AirMemory? = null,
 )
 
 /**
@@ -128,6 +141,9 @@ object DerivedIds {
     val CLIMB_AVG_SPEED = DerivedId("climb_avg_speed")
     val ASCENT_TO_POI = DerivedId("ascent_to_poi")
     val DESCENT_TO_POI = DerivedId("descent_to_poi")
+    val MIN_TEMPERATURE = DerivedId("min_temperature")
+    val MAX_TEMPERATURE = DerivedId("max_temperature")
+    val AVG_TEMPERATURE = DerivedId("avg_temperature")
 }
 
 /** Maps the id of a `SourceDef.Derived` to its calculation. */
@@ -146,6 +162,9 @@ object DerivedTable {
         DerivedIds.CLIMB_AVG_SPEED -> ClimbSpeed
         DerivedIds.ASCENT_TO_POI -> PoiCalcs.ASCENT_TO_POI
         DerivedIds.DESCENT_TO_POI -> PoiCalcs.DESCENT_TO_POI
+        DerivedIds.MIN_TEMPERATURE -> AirCalcs.LOWEST
+        DerivedIds.MAX_TEMPERATURE -> AirCalcs.HIGHEST
+        DerivedIds.AVG_TEMPERATURE -> AirCalcs.AVERAGE
         else -> throw IllegalArgumentException("DerivedTable: unknown id ${id.value}")
     }
 }

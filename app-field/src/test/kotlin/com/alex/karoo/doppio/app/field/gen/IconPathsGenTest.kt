@@ -27,7 +27,7 @@ class IconPathsGenTest {
 
     @Test
     fun everyPlainDrawingHasAPathAndNoOtherIdHasOne() {
-        assertEquals(40, ids.count { IconPathsGen.of(it) != null })
+        assertEquals(43, ids.count { IconPathsGen.of(it) != null })
         for (id in ids) {
             assertEquals(id.value, IconInkGen.of(id) != null, IconPathsGen.of(id) != null)
         }

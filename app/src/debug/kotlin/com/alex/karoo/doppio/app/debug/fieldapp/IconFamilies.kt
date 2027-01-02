@@ -98,6 +98,16 @@ enum class IconFamily(val title: String, val icons: List<IconId>) {
             IconIds.NV_SUNRISE, IconIds.NV_SUNSET, IconIds.NV_TSR_ARR_TR, IconIds.NV_TSUN_ARR_TR,
         ),
     ),
+    TEMPERATURE(
+        "Temperature",
+        listOf(
+            IconIds.TP_AIR, IconIds.TP_MIN_AIR, IconIds.TP_MAX_AIR, IconIds.TP_AVG_AIR,
+            IconIds.TP_CORE, IconIds.TP_AVG_CORE, IconIds.TP_MAX_CORE,
+            IconIds.TP_BADGE_CORE, IconIds.TP_BADGE_AVG_CORE, IconIds.TP_BADGE_MAX_CORE,
+            IconIds.TP_SKIN, IconIds.TP_AVG_SKIN, IconIds.TP_MAX_SKIN,
+            IconIds.TP_BADGE_SKIN, IconIds.TP_BADGE_AVG_SKIN, IconIds.TP_BADGE_MAX_SKIN,
+        ),
+    ),
     BATTERY(
         "Battery",
         listOf(IconIds.BT_BAT_LEVEL, IconIds.BT_DRAIN, IconIds.BT_LEFT_WATCH),

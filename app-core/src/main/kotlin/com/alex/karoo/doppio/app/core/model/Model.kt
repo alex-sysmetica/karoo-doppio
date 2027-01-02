@@ -35,8 +35,10 @@ import com.alex.karoo.doppio.app.core.field.ZoneTint
  * icon's colour. [bellVolume]: how loud Ring the bell rings, a step of [BellVolume] (KE-196).
  * [videoLength]: how long Record a video records, in seconds, one of [VideoLength];
  * [captureBeep]: whether the Karoo beeps for a capture (KE-216). The five stay stored under
- * another [tap]. [style]: the settings this Blend has its own value for, over the
- * style of all Blends (`withOwn`, KE-199); `null`, as in every record of 1.0.0, when it has none.
+ * another [tap]. [trimPeaks]: the temperatures of the ride leave out the time the Karoo is warm
+ * from indoors (KE-240); it stays stored under a pair without one ([trims]). [style]: the settings
+ * this Blend has its own value for, over the style of all Blends (`withOwn`, KE-199); `null`, as in
+ * every record of 1.0.0, when it has none.
  *
  * The stored key `zoneDetail`, what a zone showed beside its number (KE-202), is retired: how a
  * zone looks is a setting of the style ([StyleSettings.zoneLook], KE-206), and the schema 7 step of
@@ -51,6 +53,7 @@ data class FieldConfig(
     val bellVolume: Int = BellVolume.DEFAULT,
     val videoLength: Int = VideoLength.DEFAULT,
     val captureBeep: Boolean = true,
+    val trimPeaks: Boolean = false,
     val style: StylePatch? = null,
 )
 
@@ -74,6 +77,18 @@ fun FieldConfig.tapOf(app: AppSettings): TapId = if (tap == TapIds.DEFAULT) app.
 
 /** The one test of an empty cup: no main value. A second value without a main stays empty. */
 val FieldConfig.isEmpty: Boolean get() = main == null
+
+/** The values [FieldConfig.trimPeaks] is about: what Doppio keeps of the ride's air (KE-240). */
+val TRIMMABLE: Set<ValueId> = setOf(
+    ValueIds.DOPPIO_MIN_TEMPERATURE, ValueIds.DOPPIO_MAX_TEMPERATURE,
+    ValueIds.DOPPIO_AVG_TEMPERATURE,
+)
+
+/** Whether the field has one of [TRIMMABLE], so that its page has the setting Trim the peaks. */
+val FieldConfig.canTrim: Boolean get() = main != null && (main in TRIMMABLE || second in TRIMMABLE)
+
+/** Whether the field trims its peaks now: the lists say so with a tag. */
+val FieldConfig.trims: Boolean get() = trimPeaks && canTrim
 
 /** False when a stored value id is not in this build's catalogue. Such a field draws as unset. */
 fun FieldConfig.known(catalogue: Catalogue): Boolean =

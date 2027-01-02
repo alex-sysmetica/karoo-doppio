@@ -1,6 +1,8 @@
 package com.alex.karoo.doppio.app.store
 
 import com.alex.karoo.doppio.app.core.store.KeyValue
+import com.alex.karoo.doppio.app.core.values.derived.AirMemory
+import com.alex.karoo.doppio.app.core.values.derived.AirSpan
 import com.alex.karoo.doppio.app.core.values.derived.ClimbStart
 import com.alex.karoo.doppio.app.core.values.derived.RideMemory
 import java.util.concurrent.atomic.AtomicInteger
@@ -55,6 +57,42 @@ class RuntimeStoreTest {
         next.setClimb(null)
         assertNull(next.climb)
         assertNull(RuntimeStore(kv).climb)
+        assertEquals(emptySet<String>(), kv.keys())
+    }
+
+    /** The air temperatures change all through a ride, and the file does not (KE-240). */
+    @Test
+    fun theAirIsWrittenWhenARestartWouldTellAndElseOnceAMinute() {
+        val kv = MemoryKeyValue()
+        val store = RuntimeStore(kv)
+        fun writes(air: AirMemory?): Int {
+            val before = kv.writes.size
+            store.setAir(air)
+            assertEquals(air, store.air)
+            return kv.writes.size - before
+        }
+        val first = AirMemory(0, 1_000_000, 1, 0, distanceM = 0.0, distanceMs = 0, 12.0, 12.0)
+        assertEquals("the first", 1, writes(first))
+        val second = first.copy(wallMs = 1_001_000, distanceM = 7.0, stillMs = 1_000)
+        assertEquals("a second later", 0, writes(second))
+        assertEquals("the same again", 0, writes(second))
+        val minute = second.copy(wallMs = 1_060_000, stillMs = 60_000)
+        assertEquals("a minute later", 1, writes(minute))
+        val all = AirSpan(12.0, 12.0, 12.0, 5_000)
+        val counts = minute.copy(all = all)
+        assertEquals("the first number", 1, writes(counts))
+        val average = counts.copy(all = all.copy(average = 12.1, countedMs = 10_000))
+        assertEquals("another average", 0, writes(average))
+        val lowest = average.copy(all = average.all.copy(lowest = 11.0))
+        assertEquals("a new lowest", 1, writes(lowest))
+        val trimmed = lowest.copy(trimmed = all)
+        assertEquals("the first number with the trim", 1, writes(trimmed))
+        val highest = trimmed.copy(trimmed = all.copy(highest = 13.0))
+        assertEquals("a new highest with it", 1, writes(highest))
+        assertEquals("a new wait", 1, writes(highest.copy(stillMs = 0)))
+        assertEquals(store.air, RuntimeStore(kv).air)
+        assertEquals("the end of the ride", 1, writes(null))
+        assertNull(RuntimeStore(kv).air)
         assertEquals(emptySet<String>(), kv.keys())
     }
 

@@ -100,6 +100,6 @@ class FieldRecorderTest {
         const val CELL = "238x126"
 
         /** The plain drawings, as IconInkGenTest counts them. */
-        const val DRAWINGS = 40
+        const val DRAWINGS = 43
     }
 }

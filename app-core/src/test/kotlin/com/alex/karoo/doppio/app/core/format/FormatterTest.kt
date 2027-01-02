@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.core.format
 
 import com.alex.karoo.doppio.app.core.catalogue.FormatId
+import com.alex.karoo.doppio.app.core.catalogue.UnitFamily
 import com.alex.karoo.doppio.app.core.catalogue.ValueDef
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
@@ -18,7 +19,8 @@ import org.junit.Test
 /** One raw number in, one text out: each format, in the rider's units. */
 class FormatterTest {
     private val metric = UnitPrefs(UnitSystem.METRIC, UnitSystem.METRIC)
-    private val imperial = UnitPrefs(UnitSystem.IMPERIAL, UnitSystem.IMPERIAL)
+    private val imperial =
+        UnitPrefs(UnitSystem.IMPERIAL, UnitSystem.IMPERIAL, UnitSystem.IMPERIAL)
 
     @Test
     fun speedHasOneDecimalInKmhOrMph() {
@@ -87,6 +89,36 @@ class FormatterTest {
     fun anElevationBelowTheSeaHasAMinus() {
         assertEquals("-12", text(ValueIds.PRESSURE_ELEVATION_CORRECTION, -12.0, metric))
         assertEquals("-39", text(ValueIds.PRESSURE_ELEVATION_CORRECTION, -12.0, imperial))
+    }
+
+    /** The Karoo sends °C (KE-240). The air in whole degrees, a body in tenths. */
+    @Test
+    fun aTemperatureEndsInItsDegreeSignInBothUnits() {
+        val air = listOf(
+            ValueIds.TEMPERATURE, ValueIds.DOPPIO_MIN_TEMPERATURE,
+            ValueIds.DOPPIO_MAX_TEMPERATURE, ValueIds.DOPPIO_AVG_TEMPERATURE,
+        )
+        for (id in air) {
+            assertEquals(id.value, "12°", text(id, 12.4, metric))
+            assertEquals(id.value, "54°", text(id, 12.4, imperial))
+            assertEquals(id.value, "-8°", text(id, -7.5, metric))
+            assertEquals(id.value, "0°", text(id, -0.4, metric))
+            assertEquals(id.value, "-4°", text(id, -20.0, imperial))
+        }
+        for (id in listOf(ValueIds.CORE_TEMP, ValueIds.MAX_SKIN_TEMP_LAP)) {
+            assertEquals(id.value, "38.4°", text(id, 38.4, metric))
+            assertEquals(id.value, "101.1°", text(id, 38.4, imperial))
+        }
+    }
+
+    @Test
+    fun aTemperatureFollowsItsOwnUnit() {
+        val fahrenheit =
+            UnitPrefs(UnitSystem.METRIC, UnitSystem.METRIC, temperature = UnitSystem.IMPERIAL)
+        assertEquals("68°", text(ValueIds.TEMPERATURE, 20.0, fahrenheit))
+        assertEquals("36.0", text(ValueIds.SPEED, 10.0, fahrenheit))
+        val miles = UnitPrefs(UnitSystem.IMPERIAL, UnitSystem.IMPERIAL)
+        assertEquals("20°", text(ValueIds.TEMPERATURE, 20.0, miles))
     }
 
     /** The Karoo sends metres per second. */
@@ -418,7 +450,9 @@ class FormatterTest {
             FormatId.ZONE -> "never a text"
         }
         val zero = row.restsAtZero && text == "0"
-        assertTrue("${row.id.value}: $text is not $form", zero || Regex(form).matches(text))
+        val sign = if (row.unit == UnitFamily.TEMPERATURE) "°" else ""
+        val matches = zero || Regex(form + sign).matches(text)
+        assertTrue("${row.id.value}: $text is not $form$sign", matches)
     }
 
     private fun clock12(raw: Double): String =

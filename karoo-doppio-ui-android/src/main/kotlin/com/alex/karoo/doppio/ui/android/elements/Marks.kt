@@ -91,7 +91,8 @@ object Marks {
         MarkIds.TAB_UP, MarkIds.TAB_DOWN, MarkIds.TAB_LEFT, MarkIds.TAB_RIGHT,
         MarkIds.TAB_IDLE,
         -> MarkSlot.TAB
-        MarkIds.AUTO_SWITCH, MarkIds.PAINT, MarkIds.WARNING -> MarkSlot.TAG
+        MarkIds.AUTO_SWITCH, MarkIds.UNTESTED, MarkIds.TRIMMED, MarkIds.PAINT, MarkIds.WARNING,
+        -> MarkSlot.TAG
         else -> MarkSlot.PILL
     }
 
@@ -239,6 +240,18 @@ object Marks {
             listOf(11.9f to 1.6f, 15.5f to 5.2f, 11.9f to 8.8f),
             listOf(17f to 12.8f, 2.5f to 12.8f),
             listOf(6.1f to 9.2f, 2.5f to 12.8f, 6.1f to 16.4f),
+        ),
+        MarkIds.UNTESTED to lines(
+            listOf(4.9f to 1.5f, 13.1f to 1.5f),
+            loop(
+                6.8f to 1.5f, 6.8f to 6.8f, 2f to 16f, 16f to 16f, 11.2f to 6.8f, 11.2f to 1.5f,
+            ),
+        ),
+        MarkIds.TRIMMED to lines(
+            listOf(1f to 15.6f, 5.6f to 8f, 12.4f to 8f, 17f to 15.6f),
+            listOf(1.5f to 3.4f, 5.3f to 3.4f),
+            listOf(7.1f to 3.4f, 10.9f to 3.4f),
+            listOf(12.7f to 3.4f, 16.5f to 3.4f),
         ),
         MarkIds.PAINT to lines(
             listOf(2.05f to 2.05f, 12.6f to 2.05f, 12.6f to 6.6f, 2.05f to 6.6f, 2.05f to 2.05f),

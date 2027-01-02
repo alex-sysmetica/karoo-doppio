@@ -95,6 +95,9 @@ data class ShownReading(val id: ValueId, val reading: Reading)
  * leaves it with no data until the next event, and goes to [log] once per value. It never ends
  * the value's readings.
  *
+ * A field that trims its peaks (`FieldConfig.trimPeaks`) asks for a value as [DerivedCalc.trimmed]
+ * has it: another reading, of the same memory. Any other value is the same for both.
+ *
  * One reading is shared by its collectors. It outlives its last one by [KEEP_AFTER_MS], as long
  * as its streams stay open, so a session that collects again at once finds it as it was.
  */
@@ -108,7 +111,7 @@ class ValueHub(
     private val log: RideLog,
 ) {
     private val hold = Hold()
-    private val readings = ConcurrentHashMap<ValueId, Flow<Reading>>()
+    private val readings = ConcurrentHashMap<Asked, Flow<Reading>>()
     private val autos = ConcurrentHashMap<ValueId, Flow<ShownReading>>()
     private val pins = HashMap<ValueId, Job>()
 
@@ -144,19 +147,31 @@ class ValueHub(
 
     private fun streamOf(id: ValueId) = catalogue.byId(id)?.source as? SourceDef.Stream
 
+    /** A value as a field asks for it: [trimmed] only where there is something to trim. */
+    private data class Asked(val id: ValueId, val trimmed: Boolean)
+
     /** Emits "no data yet" at once, then the stream's readings. */
-    fun reading(id: ValueId): Flow<Reading> = readings.getOrPut(id) {
-        val def = catalogue.byId(id) ?: return@getOrPut flowOf(NOT_YET)
-        if (def.auto) shown(id).map { it.reading } else readingsOf(def).shared()
+    fun reading(id: ValueId, trimmed: Boolean = false): Flow<Reading> {
+        val trims = trimmed && calcOf(id)?.trimmed != null
+        return readings.getOrPut(Asked(id, trims)) { readingOf(id, trims) }
+    }
+
+    private fun calcOf(id: ValueId): DerivedCalc? =
+        (catalogue.byId(id)?.source as? SourceDef.Derived)?.let { DerivedTable.of(it.calc) }
+
+    private fun readingOf(id: ValueId, trimmed: Boolean): Flow<Reading> {
+        val def = catalogue.byId(id) ?: return flowOf(NOT_YET)
+        return if (def.auto) shown(id).map { it.reading } else readingsOf(def, trimmed).shared()
     }
 
     /**
      * The value [id] shows and its reading: [id] itself, or the side an auto-switch value is on.
-     * Fields with the same auto-switch value are always on the same side.
+     * Fields with the same auto-switch value are always on the same side. [trimmed]: for a field
+     * that trims its peaks.
      */
-    fun shown(id: ValueId): Flow<ShownReading> {
+    fun shown(id: ValueId, trimmed: Boolean = false): Flow<ShownReading> {
         val auto = catalogue.byId(id)?.source as? SourceDef.Auto
-            ?: return reading(id).map { ShownReading(id, it) }
+            ?: return reading(id, trimmed).map { ShownReading(id, it) }
         return autos.getOrPut(id) {
             val sides = when (auto.rule) {
                 AutoRule.NEXT_EVENT, AutoRule.CLIMB_FIRST -> sidesOf(auto)
@@ -312,19 +327,22 @@ class ValueHub(
     private fun turnsByStops(id: ValueId): Boolean =
         (catalogue.byId(id)?.source as? SourceDef.Auto)?.rule == AutoRule.POI_FIRST
 
-    private fun keepsMemory(id: ValueId): Boolean {
-        val source = catalogue.byId(id)?.source as? SourceDef.Derived ?: return false
-        return DerivedTable.of(source.calc).keepsMemory
-    }
+    private fun keepsMemory(id: ValueId): Boolean = calcOf(id)?.keepsMemory == true
 
-    private fun readingsOf(def: ValueDef): Flow<Reading> =
-        loopOf(def, { stateOf(def) }) { it.reading }
+    private fun readingsOf(def: ValueDef, trimmed: Boolean): Flow<Reading> =
+        loopOf(def, { stateOf(def, trimmed) }) { it.reading }
 
-    private fun stateOf(def: ValueDef): ValueState = when (val source = def.source) {
+    private fun stateOf(
+        def: ValueDef,
+        trimmed: Boolean,
+    ): ValueState = when (val source = def.source) {
         is SourceDef.Stream -> StreamState(def, source.typeId, source.fieldId, null)
         is SourceDef.StreamPair -> StreamState(def, source.typeId, source.aId, source.bId)
         is SourceDef.ZoneStream -> StreamState(def, source.typeId, source.fieldId, null)
-        is SourceDef.Derived -> DerivedState(def, DerivedTable.of(source.calc))
+        is SourceDef.Derived -> {
+            val calc = DerivedTable.of(source.calc)
+            DerivedState(def, calc.trimmed?.takeIf { trimmed } ?: calc)
+        }
         is SourceDef.Auto -> error("${def.id.value} has no reading of its own")
     }
 
@@ -721,8 +739,9 @@ class ValueHub(
         private val calc: DerivedCalc,
     ) : ValueState(def) {
         private val inputIds: Set<String> = calc.inputs.mapTo(LinkedHashSet()) { it.typeId }
+        private val readIds = inputIds + calc.alsoReads.map { it.typeId }
         private val ridden = riddenOf(calc.wayLeft)
-        override val typeIds = inputIds + ridden?.typeIds.orEmpty()
+        override val typeIds = readIds + ridden?.typeIds.orEmpty()
         override val helpers = typeIds - inputIds
         override val readsNav = true
         private val samples = HashMap<String, StreamSample>()
@@ -792,7 +811,7 @@ class ValueHub(
                         event.sample
                     }
                     if (starting && wayLeft?.inGap == true) dropLast()
-                    if (event.typeId in inputIds) samples[event.typeId] = sample
+                    if (event.typeId in readIds) samples[event.typeId] = sample
                     ridden?.take(event.typeId, sample)
                     wayLeft?.ofWay?.let { lastLeft = it }
                     wayLeft?.trueLeft?.let { lastTrueLeft = it }
@@ -801,7 +820,7 @@ class ValueHub(
             }
             var inputs = DerivedInputs(
                 samples.toMap(), nav, phase, memory.ride.value, nowMs, sinceBoot(), firstLeft(),
-                leftPoi, memory.climb,
+                leftPoi, memory.climb, memory.air,
             )
             if (wayLeft != null) {
                 leftPoi = calc.leftPoiM(inputs)
@@ -818,6 +837,11 @@ class ValueHub(
                 if (climb != inputs.climb) {
                     memory.setClimb(climb)
                     inputs = inputs.copy(climb = climb)
+                }
+                val air = calc.air(inputs)
+                if (air != inputs.air) {
+                    memory.setAir(air)
+                    inputs = inputs.copy(air = air)
                 }
             }
             prev = next(inputs, nowMs)

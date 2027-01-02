@@ -53,8 +53,8 @@ import org.junit.Test
 class PickKeepsItsPlaceTest {
     private val empty = RecordPlan.state("fresh").ui
 
-    /** Doppio on [route] with the records [ui]. */
-    private class Run(ui: UiState, route: Route) {
+    /** Doppio on [route] with the records [ui], in [lang]. */
+    private class Run(ui: UiState, route: Route, private val lang: Lang = EN) {
         val editor = FakeEditor(ui)
         private val engine = ShellEngine(Screens)
         private var state = ShellState(listOf(Entry(Route(ScreenId.FIELDS)), Entry(route)))
@@ -68,7 +68,7 @@ class PickKeepsItsPlaceTest {
         fun send(event: ShellEvent) {
             val reduced = engine.reduce(state, event, { entry, root ->
                 val at = entry.route as Route
-                RecordCtx.build(EN, editor, at, entry.view, root, Measure, { Probe }, "")
+                RecordCtx.build(lang, editor, at, entry.view, root, Measure, { Probe }, "")
             })
             state = reduced.state
             frame = reduced.frame
@@ -76,9 +76,9 @@ class PickKeepsItsPlaceTest {
 
         fun press(vararg keys: Key) = keys.forEach { send(ShellEvent.Press(it)) }
 
-        /** ▼ until the focus is on [id]. */
-        fun downTo(id: String) {
-            repeat(MOST) { if (frame.focus?.id != id) press(Key.DOWN) }
+        /** ▼ until the focus is on [id], or another [key]. */
+        fun downTo(id: String, key: Key = Key.DOWN) {
+            repeat(MOST) { if (frame.focus?.id != id) press(key) }
             assertEquals(id, frame.focus?.id)
         }
 
@@ -281,6 +281,38 @@ class PickKeepsItsPlaceTest {
             assertTrue("t$k: $seen", seen.y >= Dims.BAR_H && seen.y + seen.h <= Dims.BOTTOM)
             if (k == 0) assertEquals(0, run.frame.scroll)
         }
+    }
+
+    /**
+     * Trim the peaks opens with its pick whole and clear of the blur at the foot (KE-240), whatever
+     * the length of its texts: at the page's top where that is so, else no further down than that.
+     */
+    @Test
+    fun trimThePeaksOpensWithItsPickInSight() {
+        val scrolled = mutableSetOf<Boolean>()
+        for (lang in RecordPlan.LANGS) for (mechanic in listOf(false, true)) {
+            for (trims in listOf(false, true)) {
+                val average = FieldConfig(ValueIds.DOPPIO_AVG_TEMPERATURE, trimPeaks = trims)
+                val ui = empty.copy(
+                    fields = listOf(average) + empty.fields.drop(1),
+                    app = empty.app.copy(language = lang, mechanicTexts = mechanic),
+                )
+                val run = Run(ui, Route(ScreenId.FIELD, slot = Slot(1)), lang)
+                // The page opens on Main value, and the row is the first of all.
+                run.downTo("rTrim", Key.UP)
+                run.press(Key.SELECT)
+                val pick = if (trims) "trim-on" else "trim-off"
+                val at = "${lang.value} mechanic $mechanic $pick"
+                assertEquals(at, pick, run.frame.focus?.id)
+                val seen = run.seen(pick)
+                assertTrue("$at: $seen", seen.y >= Dims.TEXT_TOP - Dims.CONTENT_GAP)
+                assertTrue("$at: $seen", seen.y + seen.h <= Dims.BOTTOM)
+                val under = seen.y + run.frame.scroll + seen.h - Dims.BOTTOM
+                assertEquals(at, under.coerceAtLeast(0.0), run.frame.scroll.toDouble(), 1.0)
+                scrolled += run.frame.scroll > 0
+            }
+        }
+        assertEquals("some pages are long and some are not", setOf(false, true), scrolled)
     }
 
     private object Measure : TextMeasure {

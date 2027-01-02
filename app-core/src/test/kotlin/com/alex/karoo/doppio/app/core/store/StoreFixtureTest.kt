@@ -1,5 +1,7 @@
 package com.alex.karoo.doppio.app.core.store
 
+import com.alex.karoo.doppio.app.core.field.AverageColour
+import com.alex.karoo.doppio.app.core.field.AverageTitle
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.IconOrder
 import com.alex.karoo.doppio.app.core.field.Layout
@@ -275,6 +277,38 @@ class StoreFixtureTest {
             assertFalse(key, "zoneMeter" in checkNotNull(kv.string(key)))
         }
         assertEquals(emptyList<String>(), kv.textsWith("zoneDetail"))
+    }
+
+    /** A file as 1.1.1 wrote it: a Trio has its names and its icons as before, and no average. */
+    @Test
+    fun schemaSevenDecodesWithNoAverageAsATitle() {
+        val kv = Fixture(7)
+        assertEquals(7, kv.int("schema"))
+        Migrations.run(7, kv)
+        val read = SettingsCodec(Colours).read(kv)
+        assertEquals(emptyList<String>(), read.corrupt)
+        val power = FieldConfig(ValueId("SMOOTHED_3S_AVERAGE_POWER"), ValueId("AVERAGE_POWER"))
+        assertEquals(
+            listOf(
+                SpecialConfig(
+                    SpecialIds.TRIO,
+                    listOf(
+                        power, FieldConfig(ValueId("SPEED"), ValueId("AVERAGE_SPEED")),
+                        FieldConfig(ValueId("HEART_RATE"), ValueId("HR_ZONE")),
+                    ),
+                    CardNames.SMALLER, secondIcon = true, averageTitle = AverageTitle.OFF,
+                    averageColour = AverageColour.AUTO,
+                ),
+                SpecialConfig(SpecialIds.POWER, listOf(power, FieldConfig(), FieldConfig())),
+            ),
+            read.snapshot.specials.take(2),
+        )
+        assertEquals(
+            StyleSettings(
+                colour = ColourId("forest"), zoneLook = ZoneLook.BAR, averageBar = true,
+            ),
+            read.snapshot.style,
+        )
     }
 
     /**

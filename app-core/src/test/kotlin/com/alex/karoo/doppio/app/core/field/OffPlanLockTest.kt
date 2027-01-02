@@ -186,6 +186,7 @@ class OffPlanLockTest {
         ColourRole.MainIcon -> s("MainIcon")
         ColourRole.SingleIcon -> s("SingleIcon")
         ColourRole.IdleIcon -> s("IdleIcon")
+        ColourRole.NameIcon -> s("NameIcon")
         is ColourRole.TapIcon -> s("TapIcon").s(role.colour.name)
         ColourRole.RecordDot -> s("RecordDot")
         ColourRole.Warning -> s("Warning")

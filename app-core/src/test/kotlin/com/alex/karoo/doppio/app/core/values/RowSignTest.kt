@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.core.values
 import com.alex.karoo.doppio.app.core.catalogue.Role
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.Align
+import com.alex.karoo.doppio.app.core.field.AverageTitle
 import com.alex.karoo.doppio.app.core.field.BoxRowsMetrics
 import com.alex.karoo.doppio.app.core.field.CellResolver
 import com.alex.karoo.doppio.app.core.field.ColourRole
@@ -273,6 +274,40 @@ class RowSignTest {
                 bar
             }
             assertEquals("$key $line $size", 1, boxes.distinct().size)
+        }
+    }
+
+    /**
+     * Alone under the stripe the first card is a field as any other: it has its icon back, and
+     * with the average as the title its name, and its average with no bar that could touch it.
+     */
+    @Test
+    fun aTriosOwnSettingsChangeNoCardAlone() {
+        val zone = trio(FieldConfig(ValueIds.HEART_RATE, ValueIds.HR_ZONE), speed, speed)
+        val pair = trio(FieldConfig(ValueIds.HEART_RATE, ValueIds.AVERAGE_HR), speed, speed)
+        fun plan(key: String, config: SpecialConfig, style: StyleSettings): FieldPlan {
+            val drawn = FieldAssembler.specialStyle(config, style, AppSettings())
+            val content = content(config, RowSign.Look.STRIPE)
+            return engine.plan(spec(key, content).copy(style = drawn))
+        }
+        for (key in narrow) for (line in Line.entries) for (size in SecondarySize.entries) {
+            val style = StyleSettings(secondaryLine = line, secondarySize = size)
+            val at = "$key $line $size"
+            val bare = zone.copy(secondIcon = false)
+            assertEquals(at, plan(key, zone, style), plan(key, bare, style))
+            for (title in listOf(AverageTitle.BAR_BELOW, AverageTitle.BAR_ABOVE)) {
+                val plan = plan(key, zone.copy(averageTitle = title), style)
+                assertEquals("$at $title", plan(key, pair, style), plan)
+                assertEquals("$at $title", null, ZoneBars.box(plan))
+            }
+            // The number in the colour of its zone is so here too, with every setting.
+            val coloured = style.copy(zoneMain = true)
+            val roles = listOf(zone, zone.copy(averageTitle = AverageTitle.BAR_BELOW)).map { one ->
+                plan(key, one, coloured).ops.map(::role).filterIsInstance<ColourRole.ZoneMain>()
+                    .toSet()
+            }
+            assertEquals(at, 1, roles[0].size)
+            assertEquals(at, roles[0], roles[1])
         }
     }
 

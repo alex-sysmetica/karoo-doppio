@@ -28,6 +28,14 @@ object StringsFr : Strings {
             "auto_time_to_sun" to "Coucher\u00A0/ lever du soleil dans",
             "auto_to_poi_or_dest" to "Distance au POI\u00A0/ à l’arrivée",
             "average_bar" to "Trait de la moyenne",
+            "average_bar_above" to "Jauge dessus",
+            "average_bar_below" to "Jauge dessous",
+            "average_colour" to "Couleur de la moyenne",
+            "average_colour_help" to "Le maillot que porte la moyenne.",
+            "average_colour_title" to "Titre",
+            "average_title" to "Moyenne en titre",
+            "average_title_help" to "Fréquence cardiaque et puissance troquent leur nom contre " +
+                "la moyenne, avec la jauge des zones.",
             "avg_cadence" to "Cadence moy.",
             "avg_core_temp" to "Temp. interne moy.",
             "avg_hr" to "FC moy.",
@@ -549,6 +557,7 @@ object StringsFr : Strings {
             "secondary_font" to "Police de la 2e valeur",
             "secondary_font_help" to "Même police que la principale, ou celle du nom, plus " +
                 "étroite.",
+            "secondary_icon" to "Icône de la 2e valeur",
             "secondary_line" to "Ligne de la 2e valeur",
             "secondary_size" to "Taille de la 2e valeur",
             "select" to "Choisir",
@@ -675,6 +684,7 @@ object StringsFr : Strings {
             "style_secondary_example_label" to "Exemple de champ\u00A0: vitesse 27.8, avec la " +
                 "vitesse moyenne 21.5. Taille de la deuxième valeur\u00A0: {0}. Police de la " +
                 "deuxième valeur\u00A0: {1}",
+            "style_secondary_icon_help" to "Sans icône, la jauge des zones prend ses aises.",
             "style_secondary_line_help" to "La deuxième valeur sous le nom, ou perchée dessus.",
             "style_secondary_size_help" to "Ressers la deuxième, la principale fait de la place.",
             "style_zone_bar_colour_help" to "Un seul maillot pour toute la jauge, ou un par zone.",

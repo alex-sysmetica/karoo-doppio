@@ -33,6 +33,14 @@ object StringsUkMechanic : Strings {
             "auto_time_to_sun" to "До заходу\u00A0/ сходу сонця",
             "auto_to_poi_or_dest" to "До POI\u00A0/ фінішу",
             "average_bar" to "Смужка середнього",
+            "average_bar_above" to "Шкала вище",
+            "average_bar_below" to "Шкала нижче",
+            "average_colour" to "Колір середнього",
+            "average_colour_help" to "Колір середнього на місці назви.",
+            "average_colour_title" to "Назва",
+            "average_title" to "Середнє замість назви",
+            "average_title_help" to "Пульс і потужність показують середнє замість назви, зі " +
+                "шкалою зон.",
             "avg_cadence" to "Сер. каденс",
             "avg_core_temp" to "Сер. внутр. температура",
             "avg_hr" to "Сер. пульс",
@@ -538,6 +546,7 @@ object StringsUkMechanic : Strings {
             "secondary_first" to "Друге першим",
             "secondary_font" to "Шрифт другого",
             "secondary_font_help" to "Друге значення шрифтом основного або вузьким шрифтом назви.",
+            "secondary_icon" to "Значок другого",
             "secondary_line" to "Рядок другого",
             "secondary_size" to "Розмір другого",
             "select" to "Вибрати",
@@ -659,6 +668,7 @@ object StringsUkMechanic : Strings {
             "style_same" to "Типовий стиль",
             "style_secondary_example_label" to "Приклад поля: швидкість 27.8 і середня 21.5. " +
                 "Розмір другого: {0}. Шрифт другого: {1}",
+            "style_secondary_icon_help" to "Значок другого значення. Без нього шкала зон довша.",
             "style_secondary_line_help" to "Друге під назвою або над нею.",
             "style_secondary_size_help" to "Наскільки велике друге значення. Основне " +
                 "підлаштується.",

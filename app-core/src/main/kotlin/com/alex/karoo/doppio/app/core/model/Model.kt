@@ -1,7 +1,10 @@
 package com.alex.karoo.doppio.app.core.model
 
 import com.alex.karoo.doppio.app.core.catalogue.Catalogue
+import com.alex.karoo.doppio.app.core.catalogue.SourceDef
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
+import com.alex.karoo.doppio.app.core.field.AverageColour
+import com.alex.karoo.doppio.app.core.field.AverageTitle
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.IconOrder
 import com.alex.karoo.doppio.app.core.field.Layout
@@ -106,6 +109,11 @@ fun FieldConfig.pours(catalogue: Catalogue): Boolean = !isEmpty && known(catalog
  * have none. [names]: what a name becomes that is too long for its card. [style]: the settings of
  * the style that are this field's own, for all its cards (KE-209).
  *
+ * Three settings of a Trio's cards with zones: [secondIcon], whether a zone bar has the icon of the
+ * second value beside it, or its place too; [averageTitle], whether heart rate and power have their
+ * average in the place of their name, over or under a bar of the rider's zones; and
+ * [averageColour], the colour of the average's number there ([averageAsName]).
+ *
  * A field of one value ([zoneKind], KE-206) has its pair in the first card, and what its Power
  * switch says is that card's main value ([ZoneFields]). The other two are empty. It has the icon
  * of its tap, as a Blend has; a card of a Trio has no room for one and shows none, whatever is
@@ -116,6 +124,9 @@ data class SpecialConfig(
     val cards: List<FieldConfig> = List(Specials.CARDS) { FieldConfig() },
     val names: CardNames = CardNames.SHORT,
     val style: StylePatch? = null,
+    val secondIcon: Boolean = true,
+    val averageTitle: AverageTitle = AverageTitle.OFF,
+    val averageColour: AverageColour = AverageColour.AUTO,
 ) {
     init {
         require(cards.size == Specials.CARDS) { "SpecialConfig: ${cards.size} cards" }
@@ -137,6 +148,15 @@ object ZoneFields {
         ZoneKind.HR -> pair.main == ValueIds.HEART_RATE && pair.second == ValueIds.AVERAGE_HR
         ZoneKind.POWER -> pair.main in POWERS && pair.second == ValueIds.AVERAGE_POWER
     }
+
+    /** [pair] with the average in the place of the zone of the same value; else as it is. */
+    fun withAverage(pair: FieldConfig): FieldConfig = when {
+        pair.main == ValueIds.HEART_RATE && pair.second == ValueIds.HR_ZONE ->
+            pair.copy(second = ValueIds.AVERAGE_HR)
+        pair.main in POWERS && pair.second == ValueIds.POWER_ZONE ->
+            pair.copy(second = ValueIds.AVERAGE_POWER)
+        else -> pair
+    }
 }
 
 /** The zones a field of one value is about ([ZoneFields]); `null` for any other kind. */
@@ -147,9 +167,58 @@ val SpecialConfig.zoneKind: ZoneKind?
         else -> null
     }
 
-/** The cards the field shows: the first alone in a field of one value, else all. */
+/**
+ * The cards the field shows: the first alone in a field of one value, else all. With the average as
+ * the title ([SpecialConfig.averageTitle]) a card of a value and its zone reads the average: Doppio
+ * works the zone out of the number, as in a field of one value.
+ */
 val SpecialConfig.shown: List<FieldConfig>
-    get() = if (zoneKind == null) cards else cards.take(1)
+    get() = when {
+        zoneKind != null -> cards.take(1)
+        averageTitle == AverageTitle.OFF -> cards
+        else -> cards.map(ZoneFields::withAverage)
+    }
+
+/** The zones card [i] of a Trio has a bar of, under or over its average; `null`: none. */
+fun SpecialConfig.barOf(i: Int): ZoneKind? =
+    if (zoneKind != null || averageTitle == AverageTitle.OFF) {
+        null
+    } else {
+        ZoneKind.entries.firstOrNull { ZoneFields.has(it, shown[i]) }
+    }
+
+/**
+ * Whether an average as the title is in the colour of the name it stands for in the field's
+ * [style], else in that of a second value: as picked, or as [AverageColour.AUTO] has it. So with
+ * Highlight on the second value it is in the rider's colour, in either place.
+ */
+fun SpecialConfig.averageAsName(style: StyleSettings): Boolean = when (averageColour) {
+    AverageColour.AUTO ->
+        averageTitle == AverageTitle.BAR_BELOW && style.highlight == Highlight.MAIN
+    AverageColour.NAME -> averageTitle != AverageTitle.OFF
+    AverageColour.SECOND -> false
+}
+
+/** Whether a card of a Trio has such a bar ([barOf]): its style shows whatever Zone look says. */
+val SpecialConfig.hasBars: Boolean
+    get() = cards.indices.any { barOf(it) != null }
+
+/**
+ * Whether the zones of a Trio are such bars alone ([barOf]), with no zone as the second value of
+ * another card: then Zone look changes nothing on it.
+ */
+fun SpecialConfig.onlyBars(catalogue: Catalogue): Boolean = hasBars && shown.none { card ->
+    card.second?.let(catalogue::byId)?.source is SourceDef.ZoneStream
+}
+
+/**
+ * This style as the specialty field [config] has it: as its kind does, and a Trio whose zones are
+ * bars alone ([onlyBars]) in the look of a bar.
+ */
+fun StyleSettings.asSpecial(config: SpecialConfig, catalogue: Catalogue): StyleSettings =
+    asSpecial(config.kind).let {
+        if (config.onlyBars(catalogue)) it.copy(zoneLook = ZoneLook.BAR) else it
+    }
 
 /**
  * This style as a specialty field of [kind] has it. The cards of a Trio are always laid out as

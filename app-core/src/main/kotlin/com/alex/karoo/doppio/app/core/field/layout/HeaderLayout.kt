@@ -118,7 +118,7 @@ internal object HeaderLayout : FieldLayout {
 
     /** The clear px the icons keep from the card's top, and between two rows of ink. */
     private const val TOP_CLEAR = 6
-    private const val ROW_CLEAR = 3
+    internal const val ROW_CLEAR = 3
 
     /**
      * The clear px a mark keeps from the card's top: the icons are placed by their shapes
@@ -144,6 +144,7 @@ internal object HeaderLayout : FieldLayout {
     private const val ONE_DIGIT = "0"
 
     override fun plan(spec: FieldSpec, le: LayoutEnv): FieldPlan {
+        if (AverageTitleLayout.has(spec)) return AverageTitleLayout.plan(spec, le)
         val values = spec.content
         val second = (values as? FieldContent.Values)?.second
         require(values is FieldContent.Values && second != null) {
@@ -188,9 +189,12 @@ internal object HeaderLayout : FieldLayout {
         val shown = placed?.let { shown(field, second, it) }
         val bar = values.bar?.takeIf { placed != null }
         val nameOver = fit.name.lines.first().takeUnless { fit.above }
-        val ops = headerOps(cell, values, fit, spec.style, le) + mainOps +
+        val header = headerOps(cell, values, fit, spec.style, le)
+        val ops = header + mainOps +
             placed?.let {
-                secondOps(cell, spec.style, field, second, it, checkNotNull(shown), nameOver, le)
+                val text = checkNotNull(shown)
+                val icon = header.filterIsInstance<DrawOp.Icon>().firstOrNull()
+                secondOps(cell, spec.style, field, second, it, text, nameOver, icon, le)
             }.orEmpty() +
             bar?.let {
                 val box = BarPlace.onLine(cell, checkNotNull(placed), spec.style, nameOver, le)
@@ -229,7 +233,7 @@ internal object HeaderLayout : FieldLayout {
     }
 
     /** Where icon [i] of [icons] stands in Header's icon rows ([NameLines.iconX]). */
-    private fun iconX(
+    internal fun iconX(
         cell: Cell,
         icons: List<IconId>,
         i: Int,
@@ -267,8 +271,9 @@ internal object HeaderLayout : FieldLayout {
     /**
      * The second value's icon and value. A held one keeps the place of its last value and draws
      * "--"; a missing one is "--", never a chip. A zone bar stays for both, every part empty
-     * ([BarPlace.ofZone]), clear of [nameOver], the name where that is over it. Its icon is the
-     * second value's colour unless the value is not live.
+     * ([BarPlace.ofZone]), clear of [nameOver], the name where that is over it, and with no icon
+     * of its own beside it clear of [mainIcon] too. Its icon is the second value's colour unless
+     * the value is not live.
      */
     private fun secondOps(
         cell: Cell,
@@ -278,6 +283,7 @@ internal object HeaderLayout : FieldLayout {
         placed: HeaderSecond,
         text: String,
         nameOver: NameLine?,
+        mainIcon: DrawOp.Icon?,
         le: LayoutEnv,
     ): List<DrawOp> {
         val role = when (second) {
@@ -285,7 +291,7 @@ internal object HeaderLayout : FieldLayout {
             is Second.Zone -> if (second.live) ColourRole.Secondary else ColourRole.IdleIcon
             is Second.Missing, is Second.Held -> ColourRole.Secondary
         }
-        val icon = field.secondIcon?.let {
+        val icon = field.secondIcon?.takeUnless { field.hidesIcon(style) }?.let {
             val box = cell.m.iconBox.toDouble()
             DrawOp.Icon(it, placed.iconX.toDouble(), placed.iconY, box, role)
         }
@@ -294,7 +300,11 @@ internal object HeaderLayout : FieldLayout {
         val baseline = placed.baseline.toDouble()
         val zone = field.zone
         val value = if (field.bar != null) {
-            BarDrawing.ops(BarPlace.atEnd(placed, style, nameOver, le), field.bar, style, le)
+            val line = BarPlace.atEnd(placed, style, nameOver, le)
+            val over = mainIcon?.takeIf { field.hidesIcon(style) }
+            // Under the bar the main icons stand by their boxes, over it by their shapes.
+            val box = over?.let { line.clearOf(it, le, byShape = nameOver != null) } ?: line
+            BarDrawing.ops(box, field.bar, style, le)
         } else if (zone != null && text != NO_NUMBER) {
             val chip = ChipGeometry.of(zone, placed.size, le)
             ZoneChip.ops(zone, chip, chip.at(anchor, x, baseline))
@@ -387,6 +397,14 @@ internal object HeaderLayout : FieldLayout {
     ) {
         /** Its share of the [FitKey.part]. */
         val part: Int get() = if (ownBar) OWN_BAR else 0
+
+        /**
+         * Whether the icon of the second value is left out ([FieldStyle.secondIcon]): beside a bar
+         * in place of that value. Its lines stand as with the icon, so a card without it is level
+         * with the next one: only the bar is wider.
+         */
+        fun hidesIcon(style: FieldStyle): Boolean =
+            !style.secondIcon && bar != null
 
         companion object {
             /** The field of [values] in [style], its second value as [fitSecond] has it. */
@@ -713,9 +731,12 @@ internal object HeaderLayout : FieldLayout {
 
             /**
              * Where the second value's room starts. A Header drawing's legend reaches past the
-             * box: the text keeps clear of it.
+             * box: the text keeps clear of it. Where the icon is left out the bar starts at the
+             * cell's inset, under the main icons.
              */
-            val left = if (f.secondIcon != null) {
+            val left = if (f.hidesIcon(style)) {
+                row.rightInset - BarPlace.AFTER_ICON
+            } else if (f.secondIcon != null) {
                 val legend = NameLines.legendPx(f.secondIcon, row.iconBox.toDouble(), le)
                 iconX + row.iconBox + JsMath.ceil(legend) + rules.iconGap(le.tokens)
             } else {
@@ -974,6 +995,10 @@ internal object HeaderLayout : FieldLayout {
             val mainTop = highest(t.mainShape.top)
             val secondBottom = ICON_UNITS - highest(ICON_UNITS - t.secondShape.bottom)
             lower(mainY() + mainTop * k - (iconY + secondBottom * k))
+            // Where its icon is left out a bar is over the main icons, whichever they are: the name
+            // stays where it is with the icon, as on the next card, and the bar gets lower for it
+            // ([BarBox.clearOf]).
+            if (t.f.hidesIcon(style)) return top
             val left = cell.inkRight - t.width()
             t.shapes.forEachIndexed { i, shape ->
                 val x = iconX(cell, t.f.icons, i, style, le)

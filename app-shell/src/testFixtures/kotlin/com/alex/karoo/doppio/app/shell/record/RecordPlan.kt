@@ -1,6 +1,8 @@
 package com.alex.karoo.doppio.app.shell.record
 
 import com.alex.karoo.doppio.app.core.catalogue.HouseTrios
+import com.alex.karoo.doppio.app.core.field.AverageColour
+import com.alex.karoo.doppio.app.core.field.AverageTitle
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Line
@@ -246,6 +248,30 @@ object RecordPlan {
     )
 
     /**
+     * `trio_average`: `trio` with heart rate and power on the first field, each with its average
+     * in the place of its name and the bar over it, and the second field with no icon beside the
+     * zone bar.
+     */
+    private val trioAverage: UiState = trio.copy(
+        specials = trio.specials.mapIndexed { i, special ->
+            when (i) {
+                0 -> special.copy(
+                    cards = listOf(
+                        FieldConfig(ValueId("HEART_RATE"), ValueId("HR_ZONE")),
+                        FieldConfig(ValueId("SPEED"), ValueId("AVERAGE_SPEED")),
+                        FieldConfig(ValueId("SMOOTHED_3S_AVERAGE_POWER"), ValueId("POWER_ZONE")),
+                    ),
+                    averageTitle = AverageTitle.BAR_ABOVE,
+                    averageColour = AverageColour.NAME,
+                )
+                2 -> special.copy(secondIcon = false)
+                    .withCard(0) { FieldConfig(ValueId("HEART_RATE"), ValueId("HR_ZONE")) }
+                else -> special
+            }
+        },
+    )
+
+    /**
      * `zone_fields`: Heart rate, whose tap rings and shows its bell, Power, an empty place, and
      * Power again on the power of now with a style of its own, in the other layout (KE-206).
      */
@@ -462,6 +488,12 @@ object RecordPlan {
                 ScreenId.SPECIALS, ScreenId.SPECIAL, ScreenId.STYLE, ScreenId.COLOUR,
                 ScreenId.BLENDS,
             ),
+        ),
+        // A Trio with its averages in the place of names, and one with no icon beside its bars
+        State(
+            TRIO_AVERAGE,
+            trioAverage,
+            only(ScreenId.SPECIALS, ScreenId.SPECIAL, ScreenId.STYLE, ScreenId.BLENDS),
         ),
         // Heart rate and Power (KE-206): their pages, their own styles and the pages under those
         State(
@@ -712,6 +744,15 @@ object RecordPlan {
                 else -> Unit
             }
         }
+        if (state == TRIO_AVERAGE) {
+            val both = listOf(first, SpecialSlot(3))
+            when (screen) {
+                ScreenId.SPECIAL -> return both.map { Route(screen, special = it) }
+                ScreenId.STYLE -> return listOf(Route(screen, special = first))
+                ScreenId.BLENDS -> return listOf(Route(screen, special = first, card = 0))
+                else -> Unit
+            }
+        }
         if (state == ZONE_FIELDS) {
             when (screen) {
                 ScreenId.SPECIAL -> return (1..4).map { Route(screen, special = SpecialSlot(it)) }
@@ -759,6 +800,8 @@ object RecordPlan {
     private const val TRIO = "trio"
 
     private const val TRIO_STYLE = "trio_style"
+
+    private const val TRIO_AVERAGE = "trio_average"
 
     private const val TRIO_EMPTY = "trio_empty"
 

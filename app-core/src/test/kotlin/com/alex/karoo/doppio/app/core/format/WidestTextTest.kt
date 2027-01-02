@@ -55,6 +55,44 @@ class WidestTextTest {
         }
     }
 
+    /** What a second value stands clear of: as wide as the value typically is, and no more. */
+    @Test
+    fun onlyAValueWithATypicalLengthHasARoomOfItsOwn() {
+        val rates = setOf(ValueIds.VERTICAL_SPEED, ValueIds.AVERAGE_VERTICAL_SPEED_LAP)
+        val perKg = setOf(
+            ValueIds.POWER_TO_WEIGHT, ValueIds.POWER_TO_WEIGHT_LAP,
+            ValueIds.POWER_TO_WEIGHT_LAST_LAP,
+        )
+        fun typical(units: UnitPrefs) = ValueTableGen.rows
+            .groupBy({ WidestText.typical(it, units) }, { it.id })
+            .mapValues { it.value.toSet() } - null
+        assertEquals(
+            mapOf(
+                "000" to BEATS + WATTS + rates, "00" to TURNS, "00.0" to SPEEDS, "0.0" to perKg,
+            ),
+            typical(metric),
+        )
+        assertEquals(
+            mapOf(
+                "000" to BEATS + WATTS, "0000" to rates, "00" to TURNS, "00.0" to SPEEDS,
+                "0.0" to perKg,
+            ),
+            typical(imperial),
+        )
+    }
+
+    /** The room of a value is its preview's: a sample has as many digits. */
+    @Test
+    fun aSampleIsAsLongAsItsTypicalText() {
+        for (def in ValueTableGen.rows) {
+            val typical = WidestText.typical(def, metric) ?: continue
+            // The one that is longer: a lap's most turns are over 100.
+            if (def.id == ValueIds.MAX_CADENCE_LAP) continue
+            val sample = (def.sample as Sample.Text).text
+            assertEquals(def.id.value, typical, sample.replace(Regex("[0-9]"), "0"))
+        }
+    }
+
     @Test
     fun aZoneIsNoMainValueAndHasNone() {
         val zones = ValueTableGen.rows.filter { it.format == FormatId.ZONE }
@@ -126,6 +164,16 @@ class WidestTextTest {
             ValueIds.MAX_SPEED_LAP, ValueIds.AVERAGE_SPEED_LAST_LAP, ValueIds.DOPPIO_CLIMB_AVG_SPEED,
         )
 
+        val BEATS = setOf(
+            ValueIds.HEART_RATE, ValueIds.AVERAGE_HR, ValueIds.WORKOUT_HEART_RATE_TARGET,
+            ValueIds.AVERAGE_LAP_HR, ValueIds.MAX_HR_LAP, ValueIds.AVERAGE_HR_LAST_LAP,
+        )
+
+        val TURNS = setOf(
+            ValueIds.CADENCE, ValueIds.AVERAGE_CADENCE, ValueIds.CADENCE_LAP,
+            ValueIds.MAX_CADENCE_LAP, ValueIds.AVERAGE_CADENCE_LAST_LAP,
+        )
+
         val SHAPES: Map<String, Set<ValueId>> = mapOf(
             "-00°" to setOf(
                 ValueIds.TEMPERATURE, ValueIds.DOPPIO_MIN_TEMPERATURE,
@@ -137,12 +185,7 @@ class WidestTextTest {
                 ValueIds.AVERAGE_SKIN_TEMP, ValueIds.MAX_SKIN_TEMP, ValueIds.AVERAGE_SKIN_TEMP_LAP,
                 ValueIds.MAX_SKIN_TEMP_LAP,
             ),
-            "000" to setOf(
-                ValueIds.HEART_RATE, ValueIds.AVERAGE_HR, ValueIds.WORKOUT_HEART_RATE_TARGET,
-                ValueIds.AVERAGE_LAP_HR, ValueIds.MAX_HR_LAP, ValueIds.AVERAGE_HR_LAST_LAP,
-                ValueIds.CADENCE, ValueIds.AVERAGE_CADENCE, ValueIds.CADENCE_LAP,
-                ValueIds.MAX_CADENCE_LAP, ValueIds.AVERAGE_CADENCE_LAST_LAP, ValueIds.LAP_NUMBER,
-            ),
+            "000" to BEATS + TURNS + ValueIds.LAP_NUMBER,
             "0000" to WATTS + setOf(
                 ValueIds.DOPPIO_CLIMB_HEIGHT, ValueIds.PRESSURE_ELEVATION_CORRECTION,
                 ValueIds.ELEVATION_GAIN, ValueIds.DOPPIO_AUTO_CLIMB_LEFT,

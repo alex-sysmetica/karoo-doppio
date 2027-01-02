@@ -235,6 +235,7 @@ class StateTableTest {
                 main = text("99"),
                 second = Second.Missing(IconIds.HR_HEART),
                 nameProbe = NameProbe(main = "251", second = "142"),
+                mainRoom = "000",
             ),
             contentOf(
                 FieldConfig(ValueIds.POWER, ValueIds.HEART_RATE),
@@ -246,6 +247,26 @@ class StateTableTest {
         assertEquals(NameProbe(main = "142", second = "zOnE 2"), zone.nameProbe)
         val single = contentOf(FieldConfig(ValueIds.SUNSET), Reading.NoSensor)
         assertEquals(NameProbe(main = "19:42", second = null), single.nameProbe)
+    }
+
+    /** The main's typical length, in the rider's units, with a second value and without. */
+    @Test
+    fun aFieldHasTheRoomOfItsMainAPairAndASingleAlike() {
+        fun room(main: ValueId, second: ValueId?, units: UnitSystem = UnitSystem.METRIC) =
+            contentOf(
+                FieldConfig(main, second), Reading.Live(0.0), Reading.Live(1.0),
+                assembleCtx(units = UnitPrefs(units, units)),
+            ).mainRoom
+        assertEquals("000", room(ValueIds.HEART_RATE, ValueIds.AVERAGE_HR))
+        assertEquals("000", room(ValueIds.HEART_RATE, ValueIds.HR_ZONE))
+        assertEquals("00", room(ValueIds.CADENCE, ValueIds.POWER))
+        assertEquals("00.0", room(ValueIds.SPEED, ValueIds.AVERAGE_SPEED))
+        assertEquals("000", room(ValueIds.VERTICAL_SPEED, ValueIds.ELEVATION_GAIN))
+        val feet = UnitSystem.IMPERIAL
+        assertEquals("0000", room(ValueIds.VERTICAL_SPEED, ValueIds.ELEVATION_GAIN, feet))
+        assertEquals(null, room(ValueIds.ELEVATION_GAIN, ValueIds.VERTICAL_SPEED))
+        assertEquals("000", room(ValueIds.POWER, second = null))
+        assertEquals("00.0", room(ValueIds.SPEED, second = null))
     }
 
     @Test

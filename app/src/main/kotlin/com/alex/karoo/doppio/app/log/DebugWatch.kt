@@ -1,9 +1,11 @@
 package com.alex.karoo.doppio.app.log
 
+import com.alex.karoo.doppio.app.core.field.AverageTitle
 import com.alex.karoo.doppio.app.core.field.TapIcon
 import com.alex.karoo.doppio.app.core.field.TapMark
 import com.alex.karoo.doppio.app.core.i18n.LangRule
 import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.SpecialConfig
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.shown
@@ -74,6 +76,7 @@ class DebugWatch(
                         volume(field.cards.first()).orEmpty() +
                         capture(field.cards.first()).orEmpty() +
                         TapMark.of(field)?.let { " ${it.word}=${it.colour}" }.orEmpty() +
+                        averages(field).orEmpty() +
                         ownStyle(field.style)
                 }
             },
@@ -153,6 +156,14 @@ class DebugWatch(
             if (field.tap !in TapIds.CAPTURES) return null
             val seconds = " seconds=${field.videoLength}".takeIf { field.tap == TapIds.RECORD_VIDEO }
             return seconds.orEmpty() + " beep=${field.captureBeep}"
+        }
+
+        /** What a Trio shows of its averages and its second icon, `null` with all as it starts. */
+        private fun averages(field: SpecialConfig): String? {
+            val title = " title=${field.averageTitle} colour=${field.averageColour}"
+                .takeIf { field.averageTitle != AverageTitle.OFF }
+            val icon = " icon=off".takeIf { !field.secondIcon }
+            return listOfNotNull(title, icon).joinToString("").ifEmpty { null }
         }
 
         /** The style settings that are the field's [own] (KE-199), and nothing without one. */

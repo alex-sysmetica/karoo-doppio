@@ -76,8 +76,7 @@ class UnitTrustTest {
          * from the ride's distance and time, whose units are measured.
          */
         val ACCEPTED: Set<String> = setOf(
-            ValueIds.POWER_ZONE, ValueIds.HR_ZONE, ValueIds.DOPPIO_CLIMB_HEIGHT,
-            ValueIds.WORKOUT_REMAINING_INTERVAL_DURATION, ValueIds.MIN_ELEVATION_LAP,
+            ValueIds.DOPPIO_CLIMB_HEIGHT, ValueIds.WORKOUT_REMAINING_INTERVAL_DURATION,
             ValueIds.DOPPIO_CLIMB_AVG_SPEED,
         ).map { it.value }.toSet()
     }

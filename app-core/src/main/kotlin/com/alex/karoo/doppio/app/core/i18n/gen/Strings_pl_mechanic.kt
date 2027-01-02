@@ -33,6 +33,13 @@ object StringsPlMechanic : Strings {
             "auto_time_to_sun" to "Do zachodu\u00A0/ wschodu",
             "auto_to_poi_or_dest" to "Do POI\u00A0/ celu",
             "average_bar" to "Pasek średniej",
+            "average_bar_above" to "Pasek wyżej",
+            "average_bar_below" to "Pasek niżej",
+            "average_colour" to "Kolor średniej",
+            "average_colour_help" to "Kolor średniej w miejscu nazwy.",
+            "average_colour_title" to "Tytuł",
+            "average_title" to "Średnia jako tytuł",
+            "average_title_help" to "Tętno i moc pokazują średnią zamiast nazwy, z paskiem stref.",
             "avg_cadence" to "Śr. kadencja",
             "avg_core_temp" to "Śr. temp. wewnętrzna",
             "avg_hr" to "Śr. tętno",
@@ -549,6 +556,7 @@ object StringsPlMechanic : Strings {
             "secondary_first" to "Najpierw druga",
             "secondary_font" to "Czcionka drugiej",
             "secondary_font_help" to "Druga wartość czcionką głównej albo wąską czcionką nazwy.",
+            "secondary_icon" to "Ikona drugiej",
             "secondary_line" to "Wiersz drugiej",
             "secondary_size" to "Rozmiar drugiej",
             "select" to "Wybierz",
@@ -672,6 +680,8 @@ object StringsPlMechanic : Strings {
             "style_same" to "Styl domyślny",
             "style_secondary_example_label" to "Przykładowe pole: prędkość 27.8 i średnia " +
                 "prędkość 21.5. Rozmiar drugiej: {0}. Czcionka drugiej: {1}",
+            "style_secondary_icon_help" to "Ikona drugiej wartości. Bez niej pasek stref jest " +
+                "dłuższy.",
             "style_secondary_line_help" to "Druga wartość pod nazwą albo nad nią.",
             "style_secondary_size_help" to "Jak duża jest druga wartość. Główna się dopasuje.",
             "style_zone_bar_colour_help" to "Cały pasek w kolorze twojej strefy albo każda w " +

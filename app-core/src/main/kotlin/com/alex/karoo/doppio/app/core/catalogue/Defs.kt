@@ -27,9 +27,10 @@ import com.alex.karoo.doppio.app.core.model.ValueId
  *   `0`. The speed was seen to do both on the Karoo's own field; power and cadence follow it. Only
  *   for a value that is 0 when the rider stops: never the heart rate.
  * - [warmsUp]: the value takes some data before its first number, as Normalized Power takes 30 s
- *   of power. Until then its points come without it: that says nothing of the sensor, so the
- *   field shows `--`. The last lap's do so as well after a lap without a sensor. Once there was a
- *   number this ride, [keepsLast] goes first.
+ *   of power. Until then its points come without it, or with the Karoo's sign for none yet
+ *   (`Hold`): that says nothing of the sensor, so the field shows `--`. The last lap's do so as
+ *   well after a lap without a sensor. That sign also ends a number the value had, as on a new
+ *   lap; in any other gap [keepsLast] goes first.
  */
 data class ValueDef(
     val id: ValueId,

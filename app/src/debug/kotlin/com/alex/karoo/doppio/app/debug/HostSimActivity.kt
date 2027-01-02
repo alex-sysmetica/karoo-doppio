@@ -63,6 +63,9 @@ import io.hammerhead.karooext.models.ViewConfig
  * `power` with `--es main POWER`: a number that moves through the zones, its average, one over
  * 1000 W, which the averages of 3 and 10 seconds do not reach, and none.
  *
+ * `trio` shows specialty field 1, a Trio, in the row of a page with three fields and in that of one
+ * with four, and `high` in the first row of a page with two.
+ *
  * The run lives in the process, not in the activity: a configuration change (`cmd uimode night`)
  * recreates the activity, which shows the latest frames again and goes on.
  */
@@ -325,6 +328,10 @@ class HostSimActivity : Activity() {
         /** As high in full width: 478 × 126, text 55 sp. */
         fun wide(row: Int, place: FieldPlace) = ViewSpec(row, place, 478, 126, 55, 60 to 15)
 
+        /** Specialty field 1 in a row of the page, [h] px high, text [sp]. */
+        fun row(row: Int, h: Int, sp: Int) =
+            ViewSpec(row, SpecialSlot(1), 478, h, sp, 60 to h * 60 / 642)
+
         /** The largest cell: 478 × 228, text 96 sp. */
         fun largest(row: Int, place: FieldPlace) = ViewSpec(row, place, 478, 228, 96, 60 to 26)
 
@@ -335,6 +342,7 @@ class HostSimActivity : Activity() {
          * - `large`, 40 s: slot 1 in the largest cell, slot 2 in a half cell.
          * - `zones`, 190 s, the whole demo trace: specialty fields 1 and 2, each in a half cell and
          *   in full width.
+         * - `trio` and `high`, 190 s: specialty field 1 in rows of 202 and 148 px, and of 237 px.
          */
         val SCRIPTS = mapOf(
             "ride" to Script(
@@ -357,6 +365,16 @@ class HostSimActivity : Activity() {
                     val row = 2 * (place.n - 1)
                     listOf(half(row, place), wide(row + 1, place))
                 },
+                steps = emptyList(),
+                endMs = 190_000,
+            ),
+            "trio" to Script(
+                views = listOf(row(row = 0, h = 202, sp = 90), row(row = 1, h = 148, sp = 68)),
+                steps = emptyList(),
+                endMs = 190_000,
+            ),
+            "high" to Script(
+                views = listOf(row(row = 0, h = 237, sp = 96)),
                 steps = emptyList(),
                 endMs = 190_000,
             ),

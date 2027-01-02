@@ -95,12 +95,14 @@ object OwnStyle {
      * - Once the Blend draws as [shared] does, nothing is its own: `null`.
      *
      * With [zonesApart], for a field whose zones are no part of its Style page (`hasOwnStyle`), the
-     * last rule is about the rest of the style, and the zones stay as the rider set them.
+     * last rule is about the rest of the style, and the zones stay as the rider set them. [bars]: a
+     * zone is a bar on it whatever Zone look says ([hasBars]), so the settings of a bar count.
      */
     fun changed(
         shared: StyleSettings,
         own: StylePatch?,
         zonesApart: Boolean = false,
+        bars: Boolean = false,
         change: (StyleSettings) -> StyleSettings,
     ): StylePatch? {
         val before = shared.withOwn(own)
@@ -142,7 +144,7 @@ object OwnStyle {
             },
             zoneMain = kept(StylePatch::zoneMain, StyleSettings::zoneMain),
         )
-        return now.backFrom(before, after, shared).orNone(shared, zonesApart)
+        return now.backFrom(before, after, shared).orNone(shared, zonesApart, bars)
     }
 
     /**
@@ -150,13 +152,14 @@ object OwnStyle {
      * also those [shared] has the same value for: the preset stays the Blend's when the style of
      * all Blends changes. A pick of the preset [shared] itself matches gives them back. No preset
      * has a font, but the way back to the layout of [shared] takes it along, as in [changed], and
-     * [zonesApart] is as there.
+     * [zonesApart] and [bars] are as there.
      */
     fun poured(
         shared: StyleSettings,
         own: StylePatch?,
         id: PresetId,
         zonesApart: Boolean = false,
+        bars: Boolean = false,
     ): StylePatch? {
         val before = shared.withOwn(own)
         val after = Presets.apply(before, id)
@@ -165,13 +168,13 @@ object OwnStyle {
         if (Presets.apply(shared, id) == shared) {
             return was
                 .copy(layout = null, highlight = null, iconOrder = null, secondaryLine = null)
-                .orNone(shared, zonesApart)
+                .orNone(shared, zonesApart, bars)
         }
         val laid = was.copy(layout = after.layout, highlight = after.highlight)
         return when (after.layout) {
             Layout.HEADER -> laid.copy(secondaryLine = after.secondaryLine)
             Layout.BASELINE -> laid.copy(iconOrder = after.iconOrder)
-        }.orNone(shared, zonesApart)
+        }.orNone(shared, zonesApart, bars)
     }
 
     /**
@@ -189,7 +192,9 @@ object OwnStyle {
         val base = if (reach.layout) shared else shared.copy(layout = own.layout ?: shared.layout)
         for (without in WITHOUT) {
             val less = without(kept)
-            if (base.withOwn(less).drawnAsPicked() == base.withOwn(kept).drawnAsPicked()) {
+            val same = base.withOwn(less).drawnAsPicked(reach.bars) ==
+                base.withOwn(kept).drawnAsPicked(reach.bars)
+            if (same) {
                 kept = less
             }
         }
@@ -208,8 +213,8 @@ object OwnStyle {
      * As [drawn], but a Bar colour the rider picked is not the same as one that only follows the
      * zone colours, also where both draw alike now: the picked one stays under other zone colours.
      */
-    private fun StyleSettings.drawnAsPicked(): StyleSettings =
-        drawn().let { if (it.barOneColour == null) it else it.copy(barOneColour = barOneColour) }
+    private fun StyleSettings.drawnAsPicked(bars: Boolean): StyleSettings = drawn(bars)
+        .let { if (it.barOneColour == null) it else it.copy(barOneColour = barOneColour) }
 
     /** The settings of this style that are on the Style page of a field with this [reach]. */
     private fun StylePatch.shownBy(reach: StyleReach): StylePatch {
@@ -220,7 +225,7 @@ object OwnStyle {
             secondarySize = secondarySize.takeIf { reach.second },
             // Without a second value to see it on, only with the layout that started it.
             secondaryFont = secondaryFont.takeIf { reach.text || reach.layout && layout != null },
-            secondaryLine = secondaryLine.takeIf { reach.second },
+            secondaryLine = secondaryLine.takeIf { reach.line },
             longNames = longNames.takeIf { reach.longNames },
             colour = colour,
             highlight = highlight.takeIf { reach.second },
@@ -230,6 +235,7 @@ object OwnStyle {
             secondBold = secondBold.takeIf { reach.text },
             headerLapAvgBar = headerLapAvgBar.takeIf { reach.lapAvgBar },
         ).let { if (zones) it.withZonesOf(this) else it }
+            .let { if (reach.barAlone) it.copy(zoneLook = null) else it }
     }
 
     /** Without the font a layout started, once [after] is back at the layout of [shared]. */
@@ -244,19 +250,24 @@ object OwnStyle {
 
     /**
      * `null` when a Blend with these settings draws as [shared] does. With [zonesApart] the zones
-     * are all that is left when the rest draws as [shared] does.
+     * are all that is left when the rest draws as [shared] does. [bars]: as in [changed].
      */
-    private fun StylePatch.orNone(shared: StyleSettings, zonesApart: Boolean): StylePatch? {
+    private fun StylePatch.orNone(
+        shared: StyleSettings,
+        zonesApart: Boolean,
+        bars: Boolean,
+    ): StylePatch? {
         val asked = if (zonesApart) withZonesOf(StylePatch()) else this
-        val differs = shared.withOwn(asked).drawn() != shared.drawn()
+        val differs = shared.withOwn(asked).drawn(bars) != shared.drawn(bars)
         return if (differs) this else takeIf { zonesApart }?.zonesAlone()
     }
 
     /**
      * This style with every setting the others leave without effect at its default: two styles
      * that are equal here draw every field alike. The Style page leaves the same settings out.
+     * [bars]: the field has a zone bar whatever Zone look says, beside what that decides.
      */
-    private fun StyleSettings.drawn(): StyleSettings {
+    private fun StyleSettings.drawn(bars: Boolean): StyleSettings {
         val header = layout == Layout.HEADER
         val onMain = highlight == Highlight.MAIN
         val ofLayout = if (header) {
@@ -280,10 +291,11 @@ object OwnStyle {
         val bar = zoneLook == ZoneLook.BAR
         return ofLayout.copy(
             lastZones = if (bar && !zoneNumber) FRESH.lastZones else lastZones,
-            barOneColour = barInOneColour.takeIf { bar && zoneColours != ZoneColours.ONE },
+            barOneColour = barInOneColour
+                .takeIf { (bar || bars) && zoneColours != ZoneColours.ONE },
             mainTone = if (onMain) FRESH.mainTone else mainTone,
             zoneTint = if (tinted) zoneTint else FRESH.zoneTint,
-            zoneNumber = if (zoneLook == ZoneLook.BAR) zoneNumber else FRESH.zoneNumber,
+            zoneNumber = if (bar || bars) zoneNumber else FRESH.zoneNumber,
         )
     }
 

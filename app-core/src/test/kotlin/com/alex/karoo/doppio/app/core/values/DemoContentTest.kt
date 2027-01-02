@@ -41,6 +41,7 @@ class DemoContentTest {
                 main = MainText.Text("31.0", live = true),
                 second = Second.Text("22.0", IconIds.AC_AVG_TIPS_SPEED, live = true),
                 nameProbe = NameProbe("31.0", "22.0"),
+                mainRoom = "00.0",
             ),
             demo(speed),
         )
@@ -58,6 +59,7 @@ class DemoContentTest {
         val single = demo(speed.copy(second = null, secondIcon = null, secondText = null))
         assertEquals(null, single.second)
         assertEquals(NameProbe("31.0", null), single.nameProbe)
+        assertEquals(null, single.mainRoom)
     }
 
     @Test

@@ -35,9 +35,10 @@ import kotlin.math.max
  * The page of all Blends has them all, whatever the look: Heart rate and Power are a bar under
  * each, so Zone number and Average bar always change something there. The page of one field has
  * what changes that field: Zone number while its zone is a bar, Average bar for a bar with an
- * average, and no Zone look for a field that is a bar in any case ([StyleReach.bar]). Such a field
- * has the section on its own page, under Layout, without a title. Any other has it on its Style
- * page. A pick is written to the style the page is about.
+ * average, and no Zone look for a field that is a bar in any case ([StyleReach.bar],
+ * [StyleReach.barAlone]). One of the first kind has the section on its own page, under Layout,
+ * without a title. Any other has it on its Style page. A pick is written to the style the page is
+ * about.
  *
  * Over 1000 W is on the page of a Power field in Baseline alone: nothing else changes with it.
  * Colour of numbers is there while a zone has its number, on a bar or on a chip, and Bar colour for
@@ -55,11 +56,12 @@ internal fun zoneSettings(
 ) {
     val style = ctx.style
     val bar = style.zoneLook == ZoneLook.BAR
+    val aBar = bar || reach == null || reach.bars
     if (reach == null || !reach.bar) {
         if (onGrey) sectionHeading(col, ctx, "zones", StringIds.ZONES)
-        zoneLook(col, ctx, style)
+        if (reach?.barAlone != true) zoneLook(col, ctx, style)
     }
-    if (reach == null || bar) zoneNumber(col, ctx, style)
+    if (aBar) zoneNumber(col, ctx, style)
     if (reach == null || reach.bar) averageBar(col, ctx, style)
     val power = reach != null && reach.bar && ZoneKind.POWER in reach.zones
     if (power && style.layout == Layout.BASELINE) over1000(col, ctx, style)
@@ -82,7 +84,7 @@ internal fun zoneSettings(
     } else {
         zones(col, ctx, reach?.zones, bar, AFTER_ZONES)
     }
-    if ((reach == null || bar) && style.zoneColours != ZoneColours.ONE) barColour(col, ctx, style)
+    if (aBar && style.zoneColours != ZoneColours.ONE) barColour(col, ctx, style)
     if (style.zoneColours != ZoneColours.KAROO && style.highlight == Highlight.MAIN) {
         styleChoice(
             col, ctx, "zt", StringIds.ZONE_TINT, StringIds.STYLE_ZONE_TINT_HELP,
@@ -105,8 +107,13 @@ private fun zoneLook(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings)
     ZONE_LOOKS,
     style.zoneLook,
     { StylePatch(zoneLook = it) },
-    on = { it.zones.isNotEmpty() },
+    // A bar over or under an average is one in every look.
+    on = { it.zones.isNotEmpty() && !it.bars },
 ) { s, v -> s.copy(zoneLook = v) }
+
+/** Whether the zone of a card with this reach is a bar in [style]. */
+private fun StyleReach.isABar(style: StyleSettings): Boolean =
+    zones.isNotEmpty() && (bars || style.zoneLook == ZoneLook.BAR)
 
 /** Zone number, in every bar: On first, the default. */
 private fun zoneNumber(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings) = styleChoice(
@@ -116,7 +123,7 @@ private fun zoneNumber(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSetting
     { StylePatch(zoneNumber = it) },
     // A Blend with a zone, or while that is a text a field that is a bar all the same.
     example = if (style.zoneLook == ZoneLook.BAR) null else zoneField(ctx),
-    on = { it.zones.isNotEmpty() },
+    on = { it.isABar(style) },
 ) { s, v -> s.copy(zoneNumber = v) }
 
 /**
@@ -152,7 +159,7 @@ private fun barColour(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings
     style.barInOneColour,
     { StylePatch(barOneColour = it) },
     example = zoneField(ctx),
-    on = { it.zones.isNotEmpty() },
+    on = { it.isABar(style) },
     state = Samples::inALastZone,
 ) { s, v -> if (v == s.barInOneColour) s else s.copy(barOneColour = v) }
 

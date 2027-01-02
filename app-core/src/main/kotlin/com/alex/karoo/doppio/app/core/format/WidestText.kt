@@ -33,8 +33,31 @@ object WidestText {
         FormatId.ZONE -> null
     }
 
+    /**
+     * The text [def] typically has on a ride, every digit a 0, in the rider's [units]. A second
+     * value stands clear of it from the start, so it keeps still while the rider stops pedalling
+     * or rides off: `000` for beats and watts, `00` for turns, `00.0` for a speed. A number with
+     * more digits takes its room when it comes. `null`: a height, a distance, a time, a grade or a
+     * temperature has no typical length, and the room of its text.
+     */
+    fun typical(def: ValueDef, units: UnitPrefs): String? = when {
+        def.id in TURNS -> "00"
+        def.id in BEATS || isWatts(def) -> "000"
+        // Metres an hour on a climb. In feet they are over 1000 on most.
+        def.id in CLIMB_RATES -> if (units.elevation == UnitSystem.METRIC) "000" else "0000"
+        def.id in WATTS_PER_KG -> "0.0"
+        def.format == FormatId.DEC_1 && def.unit == UnitFamily.SPEED -> "00.0"
+        else -> null
+    }
+
+    /** The whole numbers without a unit of their own that are no beats, no turns and no laps. */
+    private fun isWatts(def: ValueDef): Boolean =
+        def.format == FormatId.INT && def.unit != UnitFamily.ELEVATION &&
+            def.unit != UnitFamily.TEMPERATURE && def.id !in BEATS && def.id !in TURNS &&
+            def.id != ValueIds.LAP_NUMBER
+
     private fun whole(def: ValueDef, units: UnitPrefs): String = when {
-        def.id in UNDER_1000 -> "000"
+        def.id in BEATS || def.id in TURNS || def.id == ValueIds.LAP_NUMBER -> "000"
         // A hard frost in °C, a hot day in °F.
         def.unit == UnitFamily.TEMPERATURE ->
             if (units.temperature == UnitSystem.METRIC) "-00°" else "000°"
@@ -63,12 +86,21 @@ object WidestText {
         else -> "00.0"
     }
 
-    /** Beats and turns per minute, and laps. */
-    private val UNDER_1000 = setOf(
+    /** Beats per minute. */
+    private val BEATS = setOf(
         ValueIds.HEART_RATE, ValueIds.AVERAGE_HR, ValueIds.WORKOUT_HEART_RATE_TARGET,
         ValueIds.AVERAGE_LAP_HR, ValueIds.MAX_HR_LAP, ValueIds.AVERAGE_HR_LAST_LAP,
+    )
+
+    /** Turns per minute. */
+    private val TURNS = setOf(
         ValueIds.CADENCE, ValueIds.AVERAGE_CADENCE, ValueIds.CADENCE_LAP,
-        ValueIds.MAX_CADENCE_LAP, ValueIds.AVERAGE_CADENCE_LAST_LAP, ValueIds.LAP_NUMBER,
+        ValueIds.MAX_CADENCE_LAP, ValueIds.AVERAGE_CADENCE_LAST_LAP,
+    )
+
+    /** Watts per kilogram: "0" at rest, else with its tenth. */
+    private val WATTS_PER_KG = setOf(
+        ValueIds.POWER_TO_WEIGHT, ValueIds.POWER_TO_WEIGHT_LAP, ValueIds.POWER_TO_WEIGHT_LAST_LAP,
     )
 
     private val CLIMB_RATES = setOf(ValueIds.VERTICAL_SPEED, ValueIds.AVERAGE_VERTICAL_SPEED_LAP)

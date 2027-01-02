@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.shell.record
 
+import com.alex.karoo.doppio.app.core.field.AverageTitle
 import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.FieldShot
@@ -69,7 +70,8 @@ class ShotJsonTest {
             .copy(zoneBar = false, averageBar = true, barOneColour = true)
         val style = chips.copy(
             zoneBar = true, zoneNumber = false, averageBar = false, over1000 = true,
-            barOneColour = false, zoneMain = true,
+            barOneColour = false, zoneMain = true, secondIcon = false, zonesAlike = true,
+            averageTitle = AverageTitle.BAR_BELOW, averageAsName = true,
         )
         val plain = FieldShot(card("HR", "142"), chips, palette)
         val spot = ZoneSpot(3, 9)
@@ -82,7 +84,8 @@ class ShotJsonTest {
         val written = ShotJson.write(plain).toString()
         val keys = listOf(
             "widest", "bar", "zones", "zoneBar", "zoneNumber", "averageBar", "over1000",
-            "barOneColour", "zoneMain",
+            "barOneColour", "zoneMain", "secondIcon", "zonesAlike",
+            "averageTitle", "averageAsName",
         )
         for (key in keys) assertFalse(key, "\"$key\"" in written)
     }

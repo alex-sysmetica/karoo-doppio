@@ -45,9 +45,12 @@ import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.asSpecial
+import com.alex.karoo.doppio.app.core.model.averageAsName
+import com.alex.karoo.doppio.app.core.model.barOf
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import com.alex.karoo.doppio.app.core.model.pours
 import com.alex.karoo.doppio.app.core.model.shown
+import com.alex.karoo.doppio.app.core.model.withCard
 import com.alex.karoo.doppio.app.core.model.zoneKind
 import com.alex.karoo.doppio.app.core.values.PairUnit.Length
 import java.time.ZoneId
@@ -124,6 +127,7 @@ object FieldAssembler {
         return FieldContent.Cards(
             cards.mapIndexed { i, pair ->
                 pair?.let { live(it, readings[2 * i], readings[2 * i + 1], on, units[i], look) }
+                    ?.withBarOf(config, i, ctx.limits, pair, on)
             },
             sign = signOf(ctx, RowSign.Look.STRIPE),
         )
@@ -154,7 +158,10 @@ object FieldAssembler {
         val names = if (sign == RowSign.Look.STRIPE) config.names else CardNames.SHORT
         val on = ctx.copy(names = CardFieldNames(ctx.names, names))
         return FieldContent.Cards(
-            cards.mapIndexed { i, pair -> pair?.let { sampled(config.cards[i], it, on, look) } },
+            cards.mapIndexed { i, pair ->
+                pair?.let { sampled(config.shown[i], it, on, look) }
+                    ?.withBarOf(config, i, SAMPLE_LIMITS, pair, on)
+            },
             focus = focus,
             sign = signOf(ctx, sign),
         )
@@ -177,6 +184,24 @@ object FieldAssembler {
         val pair = pairOf(config, ctx.catalogue)
             ?: return unset(ctx.names.blend(slot.n), ctx, taps = false)
         return sampled(config, pair, ctx, look)
+    }
+
+    /**
+     * [sample] of [card] as the Trio [config] has it on a card: with the average as the title it
+     * reads that and has its bar.
+     */
+    fun cardSample(
+        config: SpecialConfig,
+        card: FieldConfig,
+        slot: Slot,
+        ctx: AssembleCtx,
+        look: ZoneLook,
+    ): FieldContent {
+        val made = config.withCard(0) { card }
+        val shown = made.shown.first()
+        val drawn = sample(slot, shown, ctx, look)
+        if (drawn !is FieldContent.Values) return drawn
+        return drawn.withBarOf(made, 0, SAMPLE_LIMITS, pairOf(shown, ctx.catalogue), ctx)
     }
 
     /**
@@ -205,6 +230,8 @@ object FieldAssembler {
             widest = d.main?.let(ctx.catalogue::byId)
                 ?.takeIf { zone != null && look == ZoneLook.BAR }
                 ?.let { WidestText.of(it, ctx.units) },
+            mainRoom = d.main?.let(ctx.catalogue::byId)
+                ?.takeIf { d.second != null }?.let { WidestText.typical(it, ctx.units) },
         )
     }
 
@@ -290,6 +317,9 @@ object FieldAssembler {
      * A Trio is laid out as Header (KE-201). In a field so high that each card is a row of its
      * own, a row is as a Blend there: it has [style] as it is ([FieldStyle.inRows]). A field of one
      * value is as a Blend in every cell, and its zones are always a bar (KE-206).
+     *
+     * In the bars of these fields the rider's zone is as wide for power as for heart rate
+     * ([FieldStyle.zonesAlike]): [style] above has it not.
      */
     fun specialStyle(
         style: StyleSettings,
@@ -297,11 +327,30 @@ object FieldAssembler {
         all: StyleSettings = style,
         kind: SpecialId? = SpecialIds.TRIO,
     ): FieldStyle = when (kind) {
-        SpecialIds.HEART_RATE, SpecialIds.POWER -> style(style.asSpecial(kind), app, all)
+        SpecialIds.HEART_RATE, SpecialIds.POWER ->
+            style(style.asSpecial(kind), app, all).copy(zonesAlike = true)
         else -> {
-            val cards = style(style.asSpecial(kind), app)
-            cards.copy(inRows = style(style, app, all).takeIf { it != cards })
+            val cards = style(style.asSpecial(kind), app).copy(zonesAlike = true)
+            val rows = style(style, app, all).copy(zonesAlike = true)
+            cards.copy(inRows = rows.takeIf { it != cards })
         }
+    }
+
+    /** [specialStyle] of the field [config], with the settings a Trio has beside its style. */
+    fun specialStyle(
+        config: SpecialConfig,
+        style: StyleSettings,
+        app: AppSettings,
+        all: StyleSettings = style,
+    ): FieldStyle {
+        val drawn = specialStyle(style, app, all, config.kind)
+        if (config.zoneKind != null) return drawn
+        fun FieldStyle.own() = copy(
+            secondIcon = config.secondIcon,
+            averageTitle = config.averageTitle,
+            averageAsName = config.averageAsName(style),
+        )
+        return drawn.own().copy(inRows = drawn.inRows?.own())
     }
 
     /**
@@ -318,9 +367,13 @@ object FieldAssembler {
         lastZones = style.lastZones && (style.zoneLook != ZoneLook.BAR || style.zoneNumber),
     )
 
-    /** [palette] of a specialty field of [kind], whose zones may look as [asSpecial] has it. */
-    fun specialPalette(style: StyleSettings, theme: Theme, kind: SpecialId?): PaletteSpec =
-        palette(style.asSpecial(kind), theme)
+    /** [palette] of the specialty field [config], whose zones look as [asSpecial] has it. */
+    fun specialPalette(
+        config: SpecialConfig,
+        style: StyleSettings,
+        theme: Theme,
+        catalogue: Catalogue,
+    ): PaletteSpec = palette(style.asSpecial(config, catalogue), theme)
 }
 
 /**
@@ -484,6 +537,7 @@ private fun values(
         main = probeText(pair.main.sample, ctx),
         second = pair.second?.let { probeText(it.sample, ctx) },
     ),
+    mainRoom = WidestText.typical(pair.main, ctx.units),
 ).let { if (pair.hasABar(look)) it.besideABar(pair, ctx) else it }
 
 /** These values with the room their main may need, which a zone bar keeps clear of (KE-206). */
@@ -491,6 +545,18 @@ private fun FieldContent.Values.besideABar(
     pair: ValuePair,
     ctx: AssembleCtx,
 ): FieldContent.Values = copy(widest = WidestText.of(pair.main, ctx.units))
+
+/** These values of card [i] of a Trio, with a bar of its own where [config] has it there. */
+private fun FieldContent.Values.withBarOf(
+    config: SpecialConfig,
+    i: Int,
+    limits: ZoneLimits?,
+    pair: ValuePair?,
+    ctx: AssembleCtx,
+): FieldContent.Values {
+    val kind = config.barOf(i) ?: return this
+    return withZones(kind, limits, checkNotNull(pair), ctx)
+}
 
 /**
  * These values with the bar of the rider's zones [kind] (KE-206): where the number stands, and

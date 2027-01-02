@@ -107,8 +107,8 @@ object Samples {
         style: StyleSettings = ctx.ui.style.withOwn(config.style),
     ): FieldShot = FieldShot(
         content = contentOf(ctx, slot, config, focus, RowSign.Look.STRIPE, style.zoneLook),
-        style = FieldAssembler.specialStyle(style, ctx.ui.app, all = ctx.ui.style, config.kind),
-        palette = palette(ctx, style.asSpecial(config.kind)),
+        style = FieldAssembler.specialStyle(config, style, ctx.ui.app, all = ctx.ui.style),
+        palette = palette(ctx, style.asSpecial(config, ctx.catalogue)),
         cellKey = if (config.zoneKind == null) SpecialCell.KEY else PreviewCell.KEY,
         emptyWords = ctx.t[StringIds.EMPTY_CUP].takeIf {
             config.zoneKind == null && config.cards.any { !it.pours(ctx.catalogue) }
@@ -171,16 +171,17 @@ object Samples {
      * A house blend with the blend's own samples, for its card: as a pick of it draws, for a card
      * of a specialty field in the style of its cards.
      */
-    fun ofBlend(ctx: BuildCtx, blend: HouseBlend): FieldShot = shot(
-        ctx,
-        FieldAssembler.sample(
-            ctx.route.slot ?: Slot(1),
-            FieldConfig(main = blend.main, second = blend.second),
-            assemble(ctx),
-            ctx.style.zoneLook,
-        ),
-        ctx.style,
-    )
+    fun ofBlend(ctx: BuildCtx, blend: HouseBlend): FieldShot {
+        val pair = FieldConfig(main = blend.main, second = blend.second)
+        val slot = ctx.route.slot ?: Slot(1)
+        val look = ctx.style.zoneLook
+        val config = ctx.route.special?.let { ctx.ui.specials[it.n - 1] } ?: return shot(
+            ctx, FieldAssembler.sample(slot, pair, assemble(ctx), look), ctx.style,
+        )
+        val content = FieldAssembler.cardSample(config, pair, slot, assemble(ctx), look)
+        val style = FieldAssembler.specialStyle(config, ctx.style, ctx.ui.app, all = ctx.ui.style)
+        return shot(ctx, content, ctx.style).copy(style = style.copy(inRows = null))
+    }
 
     /**
      * A Blend's field of [config] with its samples, whatever the rider's fields are (KE-214): in

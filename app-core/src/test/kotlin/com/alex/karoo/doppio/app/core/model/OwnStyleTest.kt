@@ -114,8 +114,8 @@ class OwnStyleTest {
     @Test
     fun onlyWhatThePageShowsBecomesTheDefault() {
         val all = StyleReach(
-            layout = true, second = true, text = true, zones = setOf(ZoneKind.HR),
-            longNames = true, lapAvgBar = true,
+            layout = true, second = true, line = true, text = true,
+            zones = setOf(ZoneKind.HR), longNames = true, lapAvgBar = true,
         )
         val shared = StyleSettings(secondaryLine = Line.BELOW)
         fun saved(own: StylePatch, reach: StyleReach = all) = OwnStyle.toShare(shared, own, reach)
@@ -276,6 +276,26 @@ class OwnStyleTest {
         for (kind in listOf(SpecialIds.HEART_RATE, SpecialIds.POWER)) {
             val own = OwnStyle.changed(plain.asSpecial(kind), null) { it.copy(zoneNumber = false) }
             assertEquals(StylePatch(zoneNumber = false), own)
+        }
+    }
+
+    /** On a Trio with a bar over an average, Zone number and Bar colour count in every look. */
+    @Test
+    fun theSettingsOfABarCountWhereThereIsOneInEveryLook() {
+        val picks = mapOf<StylePatch, (StyleSettings) -> StyleSettings>(
+            StylePatch(zoneNumber = false) to { it.copy(zoneNumber = false) },
+            StylePatch(barOneColour = true) to { it.copy(barOneColour = true) },
+        )
+        for (look in ZoneLook.entries) for ((own, pick) in picks) {
+            val all = shared.copy(zoneLook = look, zoneColours = ZoneColours.SHADES)
+            val reach = StyleReach(second = true, zones = setOf(ZoneKind.HR), bars = true)
+            assertEquals("$look", own, OwnStyle.changed(all, null, bars = true, change = pick))
+            assertEquals("$look", own, OwnStyle.toShare(all, own, reach))
+            if (look == ZoneLook.BAR) continue
+            assertNull(OwnStyle.changed(all, null, change = pick))
+            // With bars alone the page has no Zone look, so one left from before stays behind.
+            val left = own.copy(zoneLook = ZoneLook.entries.first { it != look })
+            assertEquals(own, OwnStyle.toShare(all, left, reach.copy(barAlone = true)))
         }
     }
 

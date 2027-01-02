@@ -1,5 +1,7 @@
 package com.alex.karoo.doppio.app.core.store
 
+import com.alex.karoo.doppio.app.core.field.AverageColour
+import com.alex.karoo.doppio.app.core.field.AverageTitle
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.IconOrder
 import com.alex.karoo.doppio.app.core.field.Layout
@@ -245,6 +247,17 @@ internal fun specialShape(colours: ColourTable) = RecordShape(
             )
         }
         add(JsonKey("names", enumOf<CardNames>(), SpecialConfig::names) { copy(names = it) })
+        add(JsonKey("secondIcon", boolean, SpecialConfig::secondIcon) { copy(secondIcon = it) })
+        add(
+            JsonKey("averageTitle", enumOf<AverageTitle>(), SpecialConfig::averageTitle) {
+                copy(averageTitle = it)
+            },
+        )
+        add(
+            JsonKey("averageColour", enumOf<AverageColour>(), SpecialConfig::averageColour) {
+                copy(averageColour = it)
+            },
+        )
         add(
             JsonKey("tap", tapId, { r: SpecialConfig -> r.cards[0].tap }) { tap ->
                 withCard(0) { it.copy(tap = tap) }

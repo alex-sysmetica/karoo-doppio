@@ -775,10 +775,12 @@ object StringsEnMechanic : Strings {
             "tone_muted" to "Muted",
             "top_button_arrows" to "Top button arrows",
             "total_time" to "Total time",
+            "trim_cafe" to "Café",
             "trim_guess" to "It can guess wrong. If the air changes fast after a stop, as on " +
                 "the way down into a warm valley, real degrees are left out too.",
-            "trim_off_sub" to "Everything the Karoo records counts",
-            "trim_on_sub" to "Warm minutes indoors stay out",
+            "trim_home" to "Home",
+            "trim_off_sub" to "Everything counts",
+            "trim_on_sub" to "Warm minutes stay out",
             "trim_peaks" to "Trim the peaks",
             "trim_when" to "For winter rides when you forget to pause at home or in a warm " +
                 "café. Min, max and average then count only while you ride, once the " +

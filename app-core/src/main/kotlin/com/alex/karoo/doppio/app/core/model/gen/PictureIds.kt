@@ -22,4 +22,5 @@ object PictureIds {
     val VOICE_CAFE = PictureId("voice_cafe")
     val VOICE_MECHANIC = PictureId("voice_mechanic")
     val NEW_LANGUAGES = PictureId("new_languages")
+    val TRIM_PEAKS = PictureId("trim_peaks")
 }

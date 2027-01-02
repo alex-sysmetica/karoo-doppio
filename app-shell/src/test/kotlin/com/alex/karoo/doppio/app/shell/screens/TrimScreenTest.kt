@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.app.shell.screens
 
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Slot
@@ -15,16 +16,21 @@ import com.alex.karoo.doppio.app.shell.FieldCard
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.RowSlots
 import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.TrimGeometry
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
 import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ScreenParity
 import com.alex.karoo.doppio.app.shell.harness.ctx
 import com.alex.karoo.doppio.app.shell.ref
+import com.alex.karoo.doppio.ui.ColourRef
 import com.alex.karoo.doppio.ui.Option
 import com.alex.karoo.doppio.ui.Outcome
+import com.alex.karoo.doppio.ui.Picture
+import com.alex.karoo.doppio.ui.PictureRef
 import com.alex.karoo.doppio.ui.Row
 import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.Text
+import com.alex.karoo.doppio.ui.kit.Dims
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -111,6 +117,27 @@ class TrimScreenTest {
         assertEquals(Route(ScreenId.TRIM, slot = blend), go)
     }
 
+    /** The ride on top from edge to edge, in the field's own colour, with the names of its peaks. */
+    @Test
+    fun theChartIsOnTopInTheColourOfTheField() {
+        val cherry = average.copy(style = StylePatch(colour = ColourId("cherry")))
+        val route = Route(ScreenId.TRIM, slot = blend)
+        val shared = line.ui.style.colour.value
+        for ((field, colour) in listOf(average to shared, cherry to "cherry")) {
+            val frame = build(editor(field), route)
+            val chart = frame.elements.filterIsInstance<Picture>().single()
+            assertEquals(PictureRef("trim_peaks", ColourRef(colour)), chart.picture)
+            val size = TrimGeometry.W.toDouble() to TrimGeometry.H.toDouble()
+            assertEquals(size, chart.rect.w to chart.rect.h)
+            assertEquals(Dims.BAR_H.toDouble() to 0.0, chart.rect.y to chart.rect.x)
+            val names = frame.elements.filterIsInstance<Text>()
+                .filter { it.rect.y + it.rect.h <= chart.rect.y + chart.rect.h }
+            assertEquals(listOf("Home", "Café"), names.map { it.lines.single() })
+            assertEquals(frame.contentHeight > Dims.SCREEN_H, frame.blursEdges)
+            assertTrue(frame.wholeStart)
+        }
+    }
+
     /** Both texts, over Off and On with the stored one ticked. ● stores the other and goes back. */
     @Test
     fun aPickIsStoredAndGoesBack() {
@@ -121,7 +148,8 @@ class TrimScreenTest {
         val texts = build(editor, route).elements.filterIsInstance<Text>()
         assertEquals(
             listOf(StringIds.TRIM_WHEN, StringIds.TRIM_GUESS).map { ctx.t[it] },
-            texts.map { it.lines.joinToString(" ") },
+            texts.filter { it.id.id in setOf("when", "guess") }
+                .map { it.lines.joinToString(" ") },
         )
         assertEquals(listOf("Off", "On"), options().map { it.title.single() })
         assertEquals(listOf(true, false), options().map { it.selected })

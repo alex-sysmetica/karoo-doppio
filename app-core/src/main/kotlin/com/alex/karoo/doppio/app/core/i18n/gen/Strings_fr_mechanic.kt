@@ -788,10 +788,12 @@ object StringsFrMechanic : Strings {
             "tone_muted" to "En gris",
             "top_button_arrows" to "Flèches des boutons",
             "total_time" to "Temps total",
+            "trim_cafe" to "Café",
             "trim_guess" to "Ça peut se tromper. Si l’air change vite après un arrêt, comme en " +
                 "descendant dans une vallée chaude, de vrais degrés sont écartés aussi.",
-            "trim_off_sub" to "Tout ce que le Karoo enregistre compte",
-            "trim_on_sub" to "Les minutes au chaud ne comptent pas",
+            "trim_home" to "Maison",
+            "trim_off_sub" to "Tout compte",
+            "trim_on_sub" to "Sans les minutes au chaud",
             "trim_peaks" to "Couper les pics",
             "trim_when" to "Pour les sorties d’hiver, quand tu oublies la pause à la maison ou " +
                 "dans un café chauffé. Min, max et moyenne ne comptent alors que quand tu " +

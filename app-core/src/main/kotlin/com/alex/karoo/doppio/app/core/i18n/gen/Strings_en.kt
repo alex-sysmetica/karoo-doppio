@@ -772,10 +772,12 @@ object StringsEn : Strings {
             "tone_muted" to "Muted",
             "top_button_arrows" to "Top button arrows",
             "total_time" to "Total time",
+            "trim_cafe" to "Café",
             "trim_guess" to "It’s a guess, though. If the air changes fast after a stop, say on " +
                 "the way down into a warm valley, real degrees can go missing too.",
-            "trim_off_sub" to "Everything the Karoo records counts",
-            "trim_on_sub" to "Warm minutes indoors stay out",
+            "trim_home" to "Home",
+            "trim_off_sub" to "Everything counts",
+            "trim_on_sub" to "Warm minutes stay out",
             "trim_peaks" to "Trim the peaks",
             "trim_when" to "Forgot to pause at home, or in a warm café? In winter that pulls " +
                 "the average up. Switch this on and Doppio leaves the warm minutes out: it " +

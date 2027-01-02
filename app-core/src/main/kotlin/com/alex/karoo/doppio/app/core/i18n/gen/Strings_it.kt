@@ -774,10 +774,12 @@ object StringsIt : Strings {
             "tone_muted" to "Attenuato",
             "top_button_arrows" to "Frecce dei pulsanti in alto",
             "total_time" to "Tempo totale",
+            "trim_cafe" to "Bar",
             "trim_guess" to "Resta una stima, però. Se l’aria cambia in fretta dopo una sosta, " +
                 "per esempio scendendo in una valle calda, possono mancare anche gradi veri.",
-            "trim_off_sub" to "Conta tutto quello che il Karoo registra",
-            "trim_on_sub" to "I minuti al caldo non contano",
+            "trim_home" to "Casa",
+            "trim_off_sub" to "Conta tutto",
+            "trim_on_sub" to "Senza i minuti al caldo",
             "trim_peaks" to "Taglia i picchi",
             "trim_when" to "Pausa dimenticata a casa, o in un bar caldo? D’inverno fa salire la " +
                 "media. Attiva questa opzione e Doppio lascia fuori quei minuti: conta solo " +

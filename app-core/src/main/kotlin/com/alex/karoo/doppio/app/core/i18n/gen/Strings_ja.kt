@@ -704,10 +704,12 @@ object StringsJa : Strings {
             "tone_muted" to "控えめ",
             "top_button_arrows" to "上部ボタンの矢印",
             "total_time" to "経過時間",
+            "trim_cafe" to "カフェ",
             "trim_guess" to "ただし、これは推測です。休憩のあとに気温が急に変わると、たとえば暖かい谷" +
                 "へ下るときなど、本当の気温も抜けることがあります。",
-            "trim_off_sub" to "Karooが記録したすべてを数えます",
-            "trim_on_sub" to "室内の暖かい時間は数えません",
+            "trim_home" to "家",
+            "trim_off_sub" to "すべて数えます",
+            "trim_on_sub" to "暖かい時間は数えません",
             "trim_peaks" to "ピークをカット",
             "trim_when" to "家や暖かいカフェで、一時停止を忘れませんでしたか？冬はそれで平均が上がり" +
                 "ます。オンにすると、Doppioが暖かい時間を除きます。Karooが冷えてから、走っ" +

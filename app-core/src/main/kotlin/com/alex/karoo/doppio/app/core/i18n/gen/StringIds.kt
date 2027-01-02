@@ -686,7 +686,9 @@ object StringIds {
     val TONE_MUTED = StringId("tone_muted")
     val TOP_BUTTON_ARROWS = StringId("top_button_arrows")
     val TOTAL_TIME = StringId("total_time")
+    val TRIM_CAFE = StringId("trim_cafe")
     val TRIM_GUESS = StringId("trim_guess")
+    val TRIM_HOME = StringId("trim_home")
     val TRIM_OFF_SUB = StringId("trim_off_sub")
     val TRIM_ON_SUB = StringId("trim_on_sub")
     val TRIM_PEAKS = StringId("trim_peaks")
@@ -1411,7 +1413,9 @@ object StringIds {
         TOP_BUTTON_ARROWS,
         TOTAL_TIME,
         TRIMMED,
+        TRIM_CAFE,
         TRIM_GUESS,
+        TRIM_HOME,
         TRIM_OFF_SUB,
         TRIM_ON_SUB,
         TRIM_PEAKS,

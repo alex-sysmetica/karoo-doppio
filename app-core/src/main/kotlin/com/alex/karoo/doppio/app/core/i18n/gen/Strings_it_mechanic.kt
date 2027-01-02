@@ -782,10 +782,12 @@ object StringsItMechanic : Strings {
             "tone_muted" to "Attenuato",
             "top_button_arrows" to "Frecce dei pulsanti in alto",
             "total_time" to "Tempo totale",
+            "trim_cafe" to "Bar",
             "trim_guess" to "Può sbagliare. Se l’aria cambia in fretta dopo una sosta, come " +
                 "scendendo in una valle calda, restano fuori anche gradi veri.",
-            "trim_off_sub" to "Conta tutto quello che il Karoo registra",
-            "trim_on_sub" to "I minuti al caldo non contano",
+            "trim_home" to "Casa",
+            "trim_off_sub" to "Conta tutto",
+            "trim_on_sub" to "Senza i minuti al caldo",
             "trim_peaks" to "Taglia i picchi",
             "trim_when" to "Per le uscite d’inverno, quando dimentichi la pausa a casa o in un " +
                 "bar caldo. Min, max e media contano allora solo mentre pedali, quando la " +

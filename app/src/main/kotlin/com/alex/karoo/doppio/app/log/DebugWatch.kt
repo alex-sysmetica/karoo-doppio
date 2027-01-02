@@ -69,7 +69,8 @@ class DebugWatch(
             Part(config.specials) {
                 config.specials.value.mapIndexed { i, field ->
                     val cards = field.shown.joinToString(" ") { card ->
-                        "${card.main?.value ?: "-"}+${card.second?.value ?: "-"}"
+                        "${card.main?.value ?: "-"}+${card.second?.value ?: "-"}" +
+                            ",trim".takeIf { card.trims }.orEmpty()
                     }
                     "set special=${i + 1} kind=${field.kind?.value ?: "-"} $cards " +
                         "names=${field.names} tap=${field.cards.first().tap.value}" +

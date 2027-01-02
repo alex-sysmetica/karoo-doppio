@@ -602,6 +602,7 @@ class ShellController(
             register(PictureIds.LOOK_AUTO.value, looks)
             register(PictureIds.LOOK_LIGHT.value, looks)
             register(PictureIds.LOOK_DARK.value, looks)
+            register(PictureIds.TRIM_PEAKS.value, TrimChart())
         }.also { shared = it }
 
         /**

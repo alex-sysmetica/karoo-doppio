@@ -710,10 +710,12 @@ object StringsJaMechanic : Strings {
             "tone_muted" to "控えめ",
             "top_button_arrows" to "上部ボタンの矢印",
             "total_time" to "経過時間",
+            "trim_cafe" to "カフェ",
             "trim_guess" to "間違えることもあります。休憩のあとに気温が急に変わると、暖かい谷への下り" +
                 "のように、本当の気温も除かれます。",
-            "trim_off_sub" to "Karooが記録したすべてを数えます",
-            "trim_on_sub" to "室内の暖かい時間は数えません",
+            "trim_home" to "家",
+            "trim_off_sub" to "すべて数えます",
+            "trim_on_sub" to "暖かい時間は数えません",
             "trim_peaks" to "ピークをカット",
             "trim_when" to "家や暖かいカフェで一時停止を忘れたときの、冬のライド用です。最低・最高・" +
                 "平均は、気温が落ち着いてから（早くて5分後）、走っている間だけ数えます。5分以上止ま" +

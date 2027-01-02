@@ -764,10 +764,12 @@ object StringsPl : Strings {
             "tone_muted" to "Przygaszone",
             "top_button_arrows" to "Górne strzałki",
             "total_time" to "Czas całkowity",
+            "trim_cafe" to "Kawiarnia",
             "trim_guess" to "To jednak szacunek. Gdy powietrze szybko się zmienia po postoju, " +
                 "na przykład na zjeździe do ciepłej doliny, mogą zniknąć też prawdziwe stopnie.",
-            "trim_off_sub" to "Liczy się wszystko, co zapisuje Karoo",
-            "trim_on_sub" to "Ciepłe minuty pod dachem się nie liczą",
+            "trim_home" to "Dom",
+            "trim_off_sub" to "Liczy się wszystko",
+            "trim_on_sub" to "Ciepłe minuty się nie liczą",
             "trim_peaks" to "Przytnij szczyty",
             "trim_when" to "Zapomniana pauza w domu albo w ciepłej kawiarni? Zimą podnosi to " +
                 "średnią. Włącz tę opcję, a Doppio pominie ciepłe minuty: liczy tylko w czasie " +

@@ -778,10 +778,12 @@ object StringsDeMechanic : Strings {
             "tone_muted" to "Gedämpft",
             "top_button_arrows" to "Pfeile an oberen Tasten",
             "total_time" to "Gesamtzeit",
+            "trim_cafe" to "Café",
             "trim_guess" to "Das kann danebenliegen. Ändert sich die Luft nach einem Stopp " +
                 "schnell, etwa auf der Abfahrt in ein warmes Tal, fehlen auch echte Grade.",
-            "trim_off_sub" to "Alles zählt, was der Karoo aufzeichnet",
-            "trim_on_sub" to "Warme Minuten drinnen zählen nicht",
+            "trim_home" to "Zuhause",
+            "trim_off_sub" to "Alles zählt",
+            "trim_on_sub" to "Warme Minuten zählen nicht",
             "trim_peaks" to "Spitzen kappen",
             "trim_when" to "Für Winterfahrten, bei denen du zu Hause oder im warmen Café die " +
                 "Pause vergisst. Minimum, Maximum und Schnitt zählen dann nur, während du " +

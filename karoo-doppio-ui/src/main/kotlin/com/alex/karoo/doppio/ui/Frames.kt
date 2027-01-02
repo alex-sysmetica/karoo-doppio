@@ -51,7 +51,8 @@ interface UiCtx {
  * where the engine keeps the focused element whole; [hasBar]: the screen has a title bar.
  * [onBack] is the screen's own ◀ action; `null` pops, or leaves on a one-entry stack. [touch]
  * holds the touch-only targets. [centreStart] opens the page with the start stop about halfway
- * down, read on a `go` to this frame only. [showsRing] `false`: the page never shows the focus
+ * down, read on a `go` to this frame only; [wholeStart] opens it no further down than the start stop
+ * needs to be whole on the screen, so what is over it stays in sight. [showsRing] `false`: the page never shows the focus
  * ring, as the Karoo's own pages whose only stops are pills (rule 25). [onGrey]: the page lies
  * on the light grey the Karoo has under the white cards of its own lists (KE-146).
  * [blursEdges]: the page scrolls under a blur at the top of the screen, down to `Dims.HEAD_H`, and
@@ -72,6 +73,7 @@ data class ScreenFrame<C>(
     val onBack: ((C) -> Outcome)?,
     val touch: List<TouchTarget<C>> = emptyList(),
     val centreStart: Boolean = false,
+    val wholeStart: Boolean = false,
     val showsRing: Boolean = true,
     val onGrey: Boolean = false,
     val blursEdges: Boolean = false,

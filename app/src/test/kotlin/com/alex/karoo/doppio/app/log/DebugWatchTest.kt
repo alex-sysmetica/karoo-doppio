@@ -15,6 +15,7 @@ import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.TapIds
+import com.alex.karoo.doppio.app.core.model.withCard
 import com.alex.karoo.doppio.app.core.values.NavKind
 import com.alex.karoo.doppio.app.core.values.NavSnapshot
 import com.alex.karoo.doppio.app.core.values.NavSnapshot.WayBack
@@ -205,6 +206,27 @@ class DebugWatchTest {
             "set field=3 main=SPEED second=doppio:AVG_TEMPERATURE tap=off trim",
         )
         assertEquals(lines, log.details)
+    }
+
+    /** Each card of a Trio trims by itself, and its own pair says so. */
+    @Test
+    fun aTriosLineSaysWhichCardTrims() = runTest {
+        backgroundScope.launch { watch.run(watch.snapshot()) }
+        runCurrent()
+        val average = FieldConfig(ValueIds.DOPPIO_AVG_TEMPERATURE, trimPeaks = true)
+        val cards = listOf(
+            FieldConfig(ValueIds.SPEED, trimPeaks = true), average, FieldConfig(ValueIds.CADENCE),
+        )
+        store.edit { special(SpecialSlot(2)) { SpecialConfig(SpecialIds.TRIO, cards) } }
+        runCurrent()
+        val set = "set special=2 kind=trio SPEED+- doppio:AVG_TEMPERATURE+-"
+        assertTrue("${log.details}", log.details.single().startsWith("$set,trim CADENCE+- "))
+        assertTrue(watch.lines().any { it.startsWith("$set,trim CADENCE+- ") })
+        store.edit {
+            special(SpecialSlot(2)) { it.withCard(1) { average.copy(trimPeaks = false) } }
+        }
+        runCurrent()
+        assertTrue("${log.details}", log.details.last().startsWith("$set CADENCE+- "))
     }
 
     /** KE-216: how a tap captures the screen, and the camera that shows it. */

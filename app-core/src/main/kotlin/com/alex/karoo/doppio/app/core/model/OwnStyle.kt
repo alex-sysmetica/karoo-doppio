@@ -225,7 +225,7 @@ object OwnStyle {
             secondarySize = secondarySize.takeIf { reach.second },
             // Without a second value to see it on, only with the layout that started it.
             secondaryFont = secondaryFont.takeIf { reach.text || reach.layout && layout != null },
-            secondaryLine = secondaryLine.takeIf { reach.second },
+            secondaryLine = secondaryLine.takeIf { reach.line },
             longNames = longNames.takeIf { reach.longNames },
             colour = colour,
             highlight = highlight.takeIf { reach.second },

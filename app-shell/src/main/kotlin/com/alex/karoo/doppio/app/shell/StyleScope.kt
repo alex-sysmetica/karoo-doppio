@@ -50,9 +50,12 @@ val BuildCtx.style: StyleSettings
     get() = route.special?.let { styleOf(it).asSpecial(ui.specials[it.n - 1], catalogue) }
         ?: styleOf(route.slot)
 
-/** The style of all Blends as the specialty field in [slot] follows it. */
+/**
+ * The style of all Blends as the specialty field in [slot] follows it. Zone look is theirs also
+ * where a Trio shows bars alone: so one of its own is kept for the day it shows again.
+ */
 private fun BuildCtx.sharedBy(slot: SpecialSlot): StyleSettings =
-    ui.style.asSpecial(ui.specials[slot.n - 1], catalogue)
+    ui.style.asSpecial(ui.specials[slot.n - 1].kind)
 
 /**
  * Whether the zones of the field in the route are no part of its Style page: those of Heart rate
@@ -93,7 +96,8 @@ internal fun BuildCtx.saveAsSharedStyle() {
     val shared = when {
         special != null -> {
             val own = ui.specials[special.n - 1].style
-            OwnStyle.toShare(sharedBy(special), own, reachOf(special))
+            val shown = ui.style.asSpecial(ui.specials[special.n - 1], catalogue)
+            OwnStyle.toShare(shown, own, reachOf(special))
         }
         slot != null -> OwnStyle.toShare(ui.style, ui.fields[slot.n - 1].style, reachOf(slot))
         else -> return

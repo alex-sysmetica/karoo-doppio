@@ -77,9 +77,9 @@ import com.alex.karoo.doppio.ui.kit.Dims
  * there, and the page becomes that field's.
  *
  * A Trio starts with three empty cards (KE-221). Its page has the field on the drafting panel, the
- * row House blend, a row for each card, Style, On tap and the settings Long names, Average as title
- * with Average colour, and Secondary icon, each while a card shows it, and at its end Clear and
- * Delete side by side. Clear empties the field as a Blend's does: the page stays. Without
+ * row House blend, a row for each card, Style, On tap and the setting Long names, then Average as
+ * title with Average colour, and Secondary icon, these while a card shows them, and at its end
+ * Clear and Delete side by side. Clear empties the field as a Blend's does: the page stays. Without
  * any value there is no Style row and no Clear. That of Heart rate and of Power (KE-206) has the
  * field in the sizes of a Blend, Style, On tap, Layout ([layoutChoice]), the settings of its zones
  * ([zoneSettings]) and Delete, and Power's, over them, the strip `span`: whether it shows the power

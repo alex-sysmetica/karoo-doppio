@@ -114,8 +114,8 @@ class OwnStyleTest {
     @Test
     fun onlyWhatThePageShowsBecomesTheDefault() {
         val all = StyleReach(
-            layout = true, second = true, text = true, zones = setOf(ZoneKind.HR),
-            longNames = true, lapAvgBar = true,
+            layout = true, second = true, line = true, text = true,
+            zones = setOf(ZoneKind.HR), longNames = true, lapAvgBar = true,
         )
         val shared = StyleSettings(secondaryLine = Line.BELOW)
         fun saved(own: StylePatch, reach: StyleReach = all) = OwnStyle.toShare(shared, own, reach)

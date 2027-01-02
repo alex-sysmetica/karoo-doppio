@@ -192,6 +192,39 @@ class OwnTrioStyleTest {
         }
     }
 
+    /**
+     * A Secondary line that the page does not show is not saved for all fields: with every average
+     * as the title no card has one. The colour beside it is.
+     */
+    @Test
+    fun aHiddenSecondaryLineIsNotSavedForAllFields() {
+        val own = StylePatch(secondaryLine = Line.ABOVE, colour = ColourIds.CHERRY)
+        for (title in AverageTitle.entries) {
+            val page = Page(listOf(heart, power, cadence), own = own, title = title)
+            val shown = title == AverageTitle.OFF
+            assertEquals("$title", shown, "sl" in page.settings())
+            page.press("save")
+            val all = page.editor.ui.style
+            assertEquals(ColourIds.CHERRY, all.colour)
+            assertEquals("$title", if (shown) Line.ABOVE else Line.BELOW, all.secondaryLine)
+        }
+    }
+
+    /** A Zone look of the Trio's own outlives the time in which its averages hide it. */
+    @Test
+    fun theZoneLookOfATrioIsKeptWhileNothingShowsIt() {
+        val own = StylePatch(zoneLook = ZoneLook.BAR)
+        val shared = StyleSettings(zoneLook = ZoneLook.TEXT)
+        val page = Page(
+            listOf(heart, speed, cadence), own = own, shared = shared,
+            title = AverageTitle.BAR_BELOW,
+        )
+        assertEquals(false, "zl" in page.settings())
+        page.press("hl-1")
+        page.press("hl-0")
+        assertEquals(own, page.config.style)
+    }
+
     /** All that changes one of its cards, and neither a preset, a layout nor an icon order. */
     @Test
     fun thePageHasWhatChangesTheTrio() {

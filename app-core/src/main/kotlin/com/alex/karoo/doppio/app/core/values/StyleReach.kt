@@ -35,6 +35,7 @@ import com.alex.karoo.doppio.app.core.model.shown
  * - [bars]: a zone of it is a bar whatever Zone look says: of a Trio with an average as a title. So
  *   Zone number and Bar colour are always there.
  * - [barAlone]: all its zones are such bars. So it has no Zone look to pick.
+ * - [line]: a second value of it stands on a line to pick, which an average as a title does not.
  * - [longNames]: its name is too long for a narrow field, so Long names decides how it is drawn.
  * - [lapAvgBar]: it has an icon of a lap average, the only ones with a bar.
  *
@@ -50,6 +51,7 @@ data class StyleReach(
     val lapAvgBar: Boolean = false,
     val bars: Boolean = false,
     val barAlone: Boolean = false,
+    val line: Boolean = false,
 ) {
     companion object {
         /**
@@ -58,6 +60,7 @@ data class StyleReach(
          */
         fun ofCards(cards: List<StyleReach>): StyleReach = StyleReach(
             second = cards.any { it.second },
+            line = cards.any { it.line },
             text = cards.any { it.text },
             zones = cards.flatMap { it.zones }.toSet(),
             lapAvgBar = cards.any { it.lapAvgBar },
@@ -74,7 +77,7 @@ data class StyleReach(
             config.shown.mapIndexed { i, card ->
                 val reach = of(card)
                 val zones = config.barOf(i) ?: return@mapIndexed reach
-                reach.copy(zones = setOf(zones), bars = true, barAlone = true)
+                reach.copy(zones = setOf(zones), bars = true, barAlone = true, line = false)
             }
 
         /** Of a specialty field of one value, whose pair has this [reach], in the zones [kind]. */
@@ -104,6 +107,7 @@ data class StyleReach(
             return StyleReach(
                 layout = second != null,
                 second = second != null,
+                line = second != null,
                 text = second != null && zone == null,
                 zones = setOfNotNull(zone),
                 longNames = mains.any {

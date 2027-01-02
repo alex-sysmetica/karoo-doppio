@@ -1,6 +1,5 @@
 package com.alex.karoo.doppio.app.shell.record
 
-import com.alex.karoo.doppio.app.core.field.TapIconColour
 import com.alex.karoo.doppio.app.core.field.AverageTitle
 import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldExtra

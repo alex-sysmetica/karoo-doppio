@@ -62,8 +62,8 @@ internal object CardRow {
 
     /**
      * Whether [count] cards stand one under the other in [cell]: each is then at least as high as
-     * the lowest full-width field of a page. Side by side they would have their names at the top
-     * of a high field and their numbers at the bottom, with nothing between.
+     * the lowest full-width field of a page. Side by side their numbers, no larger than a card is
+     * wide, would leave most of so high a field empty.
      */
     fun stacked(cell: CellMetrics, count: Int, le: LayoutEnv): Boolean {
         if (!hasRoom(cell) || count < 2) return false
@@ -172,8 +172,9 @@ internal object CardRow {
 
     /**
      * [plan] of the card of [values] in [cell] as [raise] has the numbers of its row. A number is
-     * measured as one of three digits, so 0, 89 and 142 have one size in every card and never
-     * change it, and only a longer text is smaller. Words keep theirs.
+     * measured as one of three digits, so it never changes its size from 0 to 999, and only a
+     * longer text is smaller. Every card with a second value has that size, and a card without one
+     * a larger, where a large second value takes its share of the main. Words keep theirs.
      */
     fun raised(
         plan: FieldPlan,

@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.shell.screens
 
+import com.alex.karoo.doppio.app.core.catalogue.HouseTrios
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.Highlight
@@ -261,6 +262,24 @@ class PickKeepsItsPlaceTest {
             val covered = seen.y + run.frame.scroll + seen.h > Dims.BOTTOM
             assertEquals(tap.value, covered, run.frame.scroll > 0)
             if (tap == TapIds.RECORD_VIDEO) assertTrue(covered)
+        }
+    }
+
+    /** House blends of a Trio opens with the card of the Trio the field holds whole in sight. */
+    @Test
+    fun houseBlendsOfATrioOpensWithItsPickInSight() {
+        HouseTrios.all.forEachIndexed { k, trio ->
+            val field = trio.pouredInto(SpecialConfig(SpecialIds.TRIO))
+            val ui = empty.copy(specials = listOf(field) + empty.specials.drop(1))
+            val run = Run(ui, Route(ScreenId.SPECIAL, special = SpecialSlot(1)))
+            // The page's first row: a key press shows the ring, and ▲ goes back to the row.
+            run.press(Key.DOWN, Key.UP)
+            assertEquals("rTrio", run.frame.focus?.id)
+            run.press(Key.SELECT)
+            assertEquals("t$k", run.frame.focus?.id)
+            val seen = run.seen("t$k")
+            assertTrue("t$k: $seen", seen.y >= Dims.BAR_H && seen.y + seen.h <= Dims.BOTTOM)
+            if (k == 0) assertEquals(0, run.frame.scroll)
         }
     }
 

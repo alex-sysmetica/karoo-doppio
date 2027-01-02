@@ -64,6 +64,26 @@ class MainRoomTest {
             it is DrawOp.Box && it.role == ColourRole.Text
     }
 
+    /** So it does in a field of one value, whose average stands beside the bar of its zones. */
+    @Test
+    fun anAverageBesideItsBarKeepsItsPlaceToo() {
+        val bar = ZoneBar(ZoneKind.POWER, 7, ZoneSpot(3, 4), ZoneSpot(2, 6))
+        val average = Second.Text("128", IconIds.AC_AVG_TIPS_BOLT, live = true)
+        var drawn = 0
+        inEveryCell { where, plan ->
+            fun of(main: MainText) =
+                plan(values(main, average, "000").copy(bar = bar, widest = "0000"))
+            val most = of(number("245"))
+            for (main in listOf(number("0"), number("88"), MainText.Dashes)) {
+                val less = of(main)
+                if (most.fit.second == 0 || less.fit.second == 0) continue
+                assertEquals("$where $main", second(most), second(less))
+                drawn++
+            }
+        }
+        assertTrue("$drawn", drawn > 0)
+    }
+
     private fun checkRoom(room: String, few: List<String>, full: String) {
         var drawn = 0
         inEveryCell { where, plan ->

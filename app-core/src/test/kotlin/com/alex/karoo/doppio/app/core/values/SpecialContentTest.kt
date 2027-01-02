@@ -380,7 +380,12 @@ class SpecialContentTest {
             val averages = cards.map { ZoneFields.withAverage(it) }
             assertEquals(averages, on.copy(cards = averages).shown)
         }
-        val one = SpecialConfig(SpecialIds.POWER, averageTitle = AverageTitle.BAR_ABOVE)
+        // A field of one value has its own bar, whatever is stored with it.
+        val pair = FieldConfig(ValueIds.POWER, ValueIds.AVERAGE_POWER)
+        val one = SpecialConfig(
+            SpecialIds.POWER, listOf(pair, FieldConfig(), FieldConfig()),
+            averageTitle = AverageTitle.BAR_ABOVE,
+        )
         assertNull(one.barOf(0))
     }
 

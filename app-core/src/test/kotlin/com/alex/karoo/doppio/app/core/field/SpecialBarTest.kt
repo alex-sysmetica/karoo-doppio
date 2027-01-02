@@ -90,6 +90,26 @@ class SpecialBarTest {
         }
     }
 
+    /** So it is in the fields of one value, in both layouts and in every cell, at any width. */
+    @Test
+    fun inAFieldOfOneValueTheRidersZoneIsAsWideToo() {
+        for (cell in CellTableGen.all.map { it.key }) for (layout in Layout.entries) {
+            val drawn = header.copy(layout = layout, averageBar = true)
+            fun bar(kind: ZoneKind, of: Int): List<Double>? {
+                val average = Second.Text("136", icon("HR"), live = true)
+                val spot = ZoneBar(kind, of, ZoneSpot(3, 6), ZoneSpot(2, 4))
+                val one = card("HR", "142", average, "000").copy(bar = spot, mainRoom = "000")
+                val parts = ZoneBars.parts(plan(cell, one, drawn))
+                return parts.map { it.r - it.l }.ifEmpty { null }
+            }
+            val hr = bar(ZoneKind.HR, 5) ?: continue
+            val power = checkNotNull(bar(ZoneKind.POWER, 7)) { "$cell $layout" }
+            assertEquals("$cell $layout", hr[2], power[2], 1.5)
+            val others = power.filterIndexed { i, _ -> i != 2 }
+            assertTrue("$cell $layout $power", others.all { it < power[2] })
+        }
+    }
+
     /** A Trio whose middle card has a "/" in its second value, which lowers every name. */
     private val withSlash = trio().let { row ->
         val climbs = speed.copy(second = Second.Text("4/8", IconIds.SPEED, live = true))
@@ -312,6 +332,37 @@ class SpecialBarTest {
                 low(key, plan(key, trio(), drawn).cards.first().plan)
             if (high) assertEquals("$key ${style.secondarySize} $bold", 1, sizes.toSet().size)
         }
+    }
+
+    /** Secondary icon is about a bar: a zone as text keeps its icon, and everything its place. */
+    @Test
+    fun aZoneAsTextKeepsItsIcon() {
+        for (key in full) for (style in styles) {
+            val text = style.copy(zoneBar = false)
+            val off = plan(key, trio(), text.copy(secondIcon = false))
+            assertEquals(key, plan(key, trio(), text), off)
+        }
+    }
+
+    /** Under a "/" the numbers of a high row stand in the middle of the room it leaves them. */
+    @Test
+    fun aSlashTakesItsFootFromTheRoomOfTheNumbers() {
+        var high = 0
+        for (key in full) for (style in styles) {
+            val cell = engine.cell(key)
+            val cards = plan(key, withSlash, style).cards.map { it.plan }
+            if (main(cards.first()).first().baseline >= low(key, cards.first())) continue
+            high++
+            val slash = cards[1].fit.second.toDouble()
+            val foot = metrics.text(Face.VALUE, slash, "/").descent
+            val name = cards.first().ops.filterIsInstance<DrawOp.Line>().first().baseline
+            val head = maxOf(name, checkNotNull(cards.first().fit.secondBaseline) + foot)
+            val line = main(cards.first()).first().baseline
+            val over = line - cards.first().fit.main * digit - head
+            val under = cell.m.h - line
+            assertTrue("$key ${style.line}: $over over, $under under", abs(over - under) <= 4)
+        }
+        assertTrue("$high", high > 0)
     }
 
     /** With no icon of its own the bar of power is as high as that of heart rate, on both lines. */

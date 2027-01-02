@@ -195,6 +195,12 @@ class AverageTitleTest {
             val clear = first.x - ink - first.stroke / 2 - end
             assertTrue("$at $font $text: $clear px", clear >= 3)
             assertEquals(text, digits(card).joinToString("") { "${it.ch}" })
+            // It ends where the next card's second value does.
+            val last = digits(card).last()
+            val right = last.x + metrics.text(last.face, last.size, "${last.ch}").inkRight +
+                last.stroke / 2
+            val m = engine.cell(key).m
+            assertEquals(at, (card.w - m.rightInset).toDouble(), right, 0.01)
             assertTrue(at, card.fit.second <= three.fit.second)
             val next = speed.copy(second = null)
             val usual = plan(key, FieldContent.Cards(listOf(next, speed, heart)), drawn)

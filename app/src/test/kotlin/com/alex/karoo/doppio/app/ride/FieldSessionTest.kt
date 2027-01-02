@@ -3146,15 +3146,18 @@ class FieldSessionTest(private val measured: Measured) {
     @Test
     fun aTriosAverageAsTheTitleIsDrawnInTheRidersZones() = runTest {
         val zone = FieldConfig(ValueIds.HEART_RATE, ValueIds.HR_ZONE)
+        val watts = FieldConfig(ValueIds.POWER, ValueIds.POWER_ZONE)
         val rig = special(
             SpecialConfig(
-                SpecialIds.TRIO, listOf(zone, FieldConfig(ValueIds.CADENCE), FieldConfig()),
+                SpecialIds.TRIO, listOf(zone, FieldConfig(ValueIds.CADENCE), watts),
                 averageTitle = AverageTitle.BAR_BELOW, averageColour = AverageColour.NAME,
             ),
         )
         rig.start()
         rig.send(ValueIds.HEART_RATE, 122.0)
         rig.send(ValueIds.AVERAGE_HR, 160.0)
+        rig.send(ValueIds.POWER, 205.0)
+        rig.send(ValueIds.AVERAGE_POWER, 198.0)
         advance(1_000)
         val card = rig.sink.last.plan.cards.first().plan
         val title = card.ops.filterIsInstance<DrawOp.Glyph>()
@@ -3162,6 +3165,8 @@ class FieldSessionTest(private val measured: Measured) {
         assertEquals("160", title.joinToString("") { it.ch.toString() })
         // 122 is in zone 2 of PROFILE and in zone 1 of a sample.
         assertEquals("2", ZoneBars.number(card)?.text)
+        // And 205 W in zone 3, which a sample has in zone 2.
+        assertEquals("3", ZoneBars.number(rig.sink.last.plan.cards[2].plan)?.text)
         rig.assertHappy()
     }
 

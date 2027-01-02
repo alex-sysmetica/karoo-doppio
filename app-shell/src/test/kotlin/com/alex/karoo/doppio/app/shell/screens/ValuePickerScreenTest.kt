@@ -40,6 +40,7 @@ import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ScreenParity
 import com.alex.karoo.doppio.app.shell.harness.ctx
 import com.alex.karoo.doppio.app.shell.ref
+import com.alex.karoo.doppio.ui.Element
 import com.alex.karoo.doppio.ui.Entry
 import com.alex.karoo.doppio.ui.Key
 import com.alex.karoo.doppio.ui.Option
@@ -53,6 +54,7 @@ import com.alex.karoo.doppio.ui.ShellEvent
 import com.alex.karoo.doppio.ui.ShellFrame
 import com.alex.karoo.doppio.ui.ShellState
 import com.alex.karoo.doppio.ui.StopId
+import com.alex.karoo.doppio.ui.Text
 import com.alex.karoo.doppio.ui.TextMeasure
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.ViewState
@@ -150,7 +152,7 @@ class ValuePickerScreenTest {
         val frame = ValuePickerScreen.build(line.ctx(view = ViewState(GroupIds.DISTANCE.value)))
         val list = frame.elements.filter { it is Option || it is Row }
         assertEquals(
-            listOf("v-5-0", "h7", "v-7-0", "v-7-1", "v-7-2", "h10", "v-10-0", "v-10-1"),
+            listOf("v-5-0", "h7", "v-7-0", "v-7-1", "v-7-2", "h11", "v-11-0", "v-11-1"),
             list.map { it.id.id },
         )
         assertEquals(
@@ -163,15 +165,15 @@ class ValuePickerScreenTest {
         val bands = list.filterIsInstance<Row>()
         assertTrue(bands.all { it.kind == RowKind.SECTION && it.open == null })
         val groups = line.ctx().catalogue.groups
-        assertEquals(listOf(groups[7], groups[10]).map { it.iconSlot.ref() }, bands.map { it.icon })
+        assertEquals(listOf(groups[7], groups[11]).map { it.iconSlot.ref() }, bands.map { it.icon })
         assertEquals(listOf("3 values", "2 values"), bands.map { it.count })
         assertEquals(
             listOf("Navigation, 3 values", "Lap, 2 values"),
             bands.map { it.spoken?.label },
         )
         val stops = frame.stops.filterNot { it.inStrip }.map { it.id.id }
-        assertEquals(listOf("v-5-0", "v-7-0", "v-7-1", "v-7-2", "v-10-0", "v-10-1"), stops)
-        val spoken = frame.stops.single { it.id.id == "v-10-1" }.spoken
+        assertEquals(listOf("v-5-0", "v-7-0", "v-7-1", "v-7-2", "v-11-0", "v-11-1"), stops)
+        val spoken = frame.stops.single { it.id.id == "v-11-1" }.spoken
         assertEquals("option 2 of 2, Lap", spoken.position)
         assertNull(list.firstOrNull { it.id.id == "note" })
     }
@@ -206,8 +208,8 @@ class ValuePickerScreenTest {
         val line = ScreenFixtures.line(en, "pickValue-1-main__filter")
         val editor = FakeEditor(line.ui.withBlend1(FieldConfig(ValueIds.POWER_LAP)))
         val frame = ValuePickerScreen.build(line.ctx(editor))
-        assertEquals("v-10-0", frame.start?.id)
-        assertTrue(frame.elements.single { it.id.id == "v-10-0" }.let { it as Option }.selected)
+        assertEquals("v-11-0", frame.start?.id)
+        assertTrue(frame.elements.single { it.id.id == "v-11-0" }.let { it as Option }.selected)
     }
 
     /** The icon is the field's: placed by the style, in the colour of the role it would fill. */
@@ -434,14 +436,44 @@ class ValuePickerScreenTest {
         }
     }
 
-    /** Only the values that switch have the tag, each in front of its two sides. */
+    /** Only the values that switch have this tag, each in front of its two sides. */
     @Test
     fun theTagIsOnTheValuesThatSwitchAlone() {
         val options = build("pickValue-1-main__fresh").elements.filterIsInstance<Option>()
         assertEquals(
             listOf("v-4-7", "v-6-4", "v-6-5", "v-7-0", "v-7-7", "v-7-8"),
-            options.filter { it.tag != null }.map { it.id.id },
+            options.filter { it.tag?.text == "Auto-switch" }.map { it.id.id },
         )
+    }
+
+    /**
+     * The values nobody could try (KE-240) have their own tag, and one sentence in front of the
+     * first says why: in the whole list, and under each filter that finds them. It is no stop, and
+     * no count counts it.
+     */
+    @Test
+    fun theUntestedValuesSaySoAndWhy() {
+        val line = ScreenFixtures.line(en, "pickValue-1-main__fresh")
+        val lists = listOf(
+            Triple(null, "h8", (4..13).map { "v-8-$it" }),
+            Triple(GroupIds.TEMPERATURE, null, (4..13).map { "v-8-$it" }),
+            Triple(GroupIds.LAP, "h8", (0..3).map { "v-8-$it" }),
+        )
+        for ((filter, header, ids) in lists) {
+            val ctx = line.ctx(view = ViewState(filter?.value))
+            val frame = ValuePickerScreen.build(ctx)
+            val options = frame.elements.filterIsInstance<Option>()
+            val tagged = options.filter { it.tag?.text == "Untested" }
+            assertEquals("$filter", ids, tagged.map { it.id.id })
+            val note = frame.elements.filterIsInstance<Text>().single { "untested" in it.id.id }
+            assertEquals(ctx.t[StringIds.UNTESTED_NOTE], note.lines.joinToString(" "))
+            val first = frame.elements.indexOf(tagged.first() as Element)
+            assertEquals("$filter", first - 1, frame.elements.indexOf(note as Element))
+            assertTrue("$filter", frame.stops.none { it.element == note.id })
+            val count = frame.elements.filterIsInstance<Row>().singleOrNull { it.id.id == header }
+            val all = options.count { it.id.id.startsWith("v-8-") }
+            if (header != null) assertEquals("$filter", "$all values", count?.count)
+        }
     }
 
     /**

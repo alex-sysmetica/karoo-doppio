@@ -19,7 +19,7 @@ import com.alex.karoo.doppio.ui.blocks.chipPicker
 /**
  * Doppio's category picker, for `blends` and `pickValue`, over the kit's [chipPicker]: one section
  * per group of [categories], in order, with the group's id, its name, its icon and the count of
- * its [items] in the plural [noun].
+ * its [items] that are stops, a note being none, in the plural [noun].
  *
  * Under a filter, [tagged] gives another group's values tagged with the filter's group, each group
  * under its plain band with its own count. The catalogue's filter Auto-switch is the first chip and
@@ -59,7 +59,7 @@ fun categoryPicker(
                 id = it.id.value,
                 name = ctx.t[it.name],
                 icon = it.iconSlot.ref(),
-                count = ctx.t.plural(noun, itemsOf.getValue(it.id.value).size),
+                count = ctx.t.plural(noun, itemsOf.getValue(it.id.value).stops()),
             )
         },
         lead = lead,
@@ -68,7 +68,7 @@ fun categoryPicker(
         itemGap = itemGap,
         tagged = { filter, other ->
             tagged(group(filter), group(other)).takeIf { it.isNotEmpty() }
-                ?.let { PickerBand(ctx.t.plural(noun, it.size), it) }
+                ?.let { PickerBand(ctx.t.plural(noun, it.stops()), it) }
         },
         closing = closing,
         start = start,
@@ -90,3 +90,5 @@ fun categoryPicker(
         after = filters.map(::chip),
     )
 }
+
+private fun List<PickerItem<BuildCtx>>.stops(): Int = count { it.stop != null }

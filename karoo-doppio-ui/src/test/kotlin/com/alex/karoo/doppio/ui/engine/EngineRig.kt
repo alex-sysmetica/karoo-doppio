@@ -138,6 +138,7 @@ class FrameBuilder(private val id: String, val ctx: TestCtx) {
     var topInset: Int? = null
     var hasBar = false
     var centreStart = false
+    var wholeStart = false
     var showsRing = true
     var blursEdges = false
     var endStop: String? = null
@@ -278,6 +279,7 @@ class FrameBuilder(private val id: String, val ctx: TestCtx) {
             onBack = onBack,
             touch = touch.toList(),
             centreStart = centreStart,
+            wholeStart = wholeStart,
             showsRing = showsRing,
             blursEdges = blursEdges,
             endStop = endStop?.let(::StopId),

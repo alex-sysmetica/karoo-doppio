@@ -86,6 +86,12 @@ object MarkIds {
     /** ⇄ Something that switches by itself: the mark of a [Tag]. */
     val AUTO_SWITCH = MarkId("auto_switch")
 
+    /** A flask: something nobody could try yet, the mark of a [Tag]. */
+    val UNTESTED = MarkId("untested")
+
+    /** A peak with its top cut off: numbers that leave something out, the mark of a [Tag]. */
+    val TRIMMED = MarkId("trimmed")
+
     /** A paint roller: something with a look of its own, the mark of a [Tag]. */
     val PAINT = MarkId("paint")
 

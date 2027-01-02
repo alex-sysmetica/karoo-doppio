@@ -25,7 +25,8 @@ import org.junit.Test
  */
 class SampleFormatTest {
     private val metric = UnitPrefs(UnitSystem.METRIC, UnitSystem.METRIC)
-    private val imperial = UnitPrefs(UnitSystem.IMPERIAL, UnitSystem.IMPERIAL)
+    private val imperial =
+        UnitPrefs(UnitSystem.IMPERIAL, UnitSystem.IMPERIAL, UnitSystem.IMPERIAL)
 
     @Test
     fun everySampleOfAnOfferedValueIsATextOfItsFormatter() {
@@ -94,6 +95,10 @@ class SampleFormatTest {
             ValueIds.SPEED to "27.80",
             ValueIds.POWER to "251.0",
             ValueIds.POWER to "Z3",
+            ValueIds.TEMPERATURE to "12",
+            ValueIds.TEMPERATURE to "12.0°",
+            ValueIds.CORE_TEMP to "38.4",
+            ValueIds.CORE_TEMP to "38°",
             ValueIds.DOPPIO_DRAIN to "9%/h",
             ValueIds.DOPPIO_DRAIN to "−9%/h",
             ValueIds.BATTERY_PERCENT to "64",
@@ -149,7 +154,7 @@ class SampleFormatTest {
 
     /** Base units in one of the unit that a metric rider reads: m/s in a km/h, m in a km. */
     private fun perShown(family: UnitFamily): Double = when (family) {
-        UnitFamily.NONE, UnitFamily.ELEVATION -> 1.0
+        UnitFamily.NONE, UnitFamily.ELEVATION, UnitFamily.TEMPERATURE -> 1.0
         UnitFamily.SPEED -> 1 / 3.6
         UnitFamily.DISTANCE -> 1_000.0
     }

@@ -314,9 +314,13 @@ class DoppioBlocksTest {
                 ctx, StringIds.BAR_HOUSE_BLENDS, ctx.catalogue.blendCategories, PluralIds.N_BLENDS,
                 lead, leadGap = 14,
                 items = { g ->
-                    ctx.catalogue.blends.withIndex()
+                    val blends = ctx.catalogue.blends.withIndex()
                         .filter { it.value.category == g.id }
-                        .map { item("b${it.index}") }
+                    val cards = blends.map { item("b${it.index}") }
+                    withUntestedNote(ctx, g.id.value, blends, cards) { (_, blend) ->
+                        listOf(blend.main, blend.second)
+                            .any { ctx.catalogue.byId(it)?.untested == true }
+                    }
                 },
                 itemGap = 12,
                 tagged = { filter, g ->
@@ -337,12 +341,16 @@ class DoppioBlocksTest {
                 if (role == PickRole.MAIN) StringIds.BAR_MAIN_VALUE else StringIds.BAR_SECOND_VALUE,
                 groups, PluralIds.N_VALUES, lead, leadGap = 16,
                 items = { g ->
-                    ctx.catalogue.inGroup(g.id, role).indices.map { item("v-${k(g)}-$it") }
+                    val values = ctx.catalogue.inGroup(g.id, role)
+                    val options = values.indices.map { item("v-${k(g)}-$it") }
+                    withUntestedNote(ctx, g.id.value, values, options) { it.untested }
                 },
                 itemGap = 12,
                 tagged = { filter, other ->
-                    ctx.catalogue.tagged(filter.id, role).filter { it.group == other.id }.indices
-                        .map { item("v-${k(other)}-$it") }
+                    val values =
+                        ctx.catalogue.tagged(filter.id, role).filter { it.group == other.id }
+                    val options = values.indices.map { item("v-${k(other)}-$it") }
+                    withUntestedNote(ctx, other.id.value, values, options) { it.untested }
                 },
                 closing = replayed.elements["note"],
                 start = listOf(line.start),

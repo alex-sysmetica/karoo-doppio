@@ -135,6 +135,10 @@ class TableCatalogueTest {
                 ValueIds.DOPPIO_TIME_TO_POI, ValueIds.DOPPIO_ETA_AT_POI, ValueIds.ELAPSED_TIME_LAP,
                 ValueIds.ELAPSED_TIME_LAST_LAP,
             ),
+            GroupIds.LAP to listOf(
+                ValueIds.AVERAGE_CORE_TEMP_LAP, ValueIds.MAX_CORE_TEMP_LAP,
+                ValueIds.AVERAGE_SKIN_TEMP_LAP, ValueIds.MAX_SKIN_TEMP_LAP,
+            ),
         )
         for (group in shipped.groups) {
             assertEquals(

@@ -51,6 +51,12 @@ object RawUnits {
     /** The loss of the battery, positive while it empties. Base: percent per hour. */
     val DRAIN = RawUnit("percent per hour", perBase = 1.0)
 
+    /**
+     * Base: °C, whatever the rider's own unit is: the SDK's maintainer says so of the air and of
+     * the core temperature.
+     */
+    val TEMPERATURE = RawUnit("°C", perBase = 1.0)
+
     /** Base: W/kg. */
     val POWER_TO_WEIGHT = RawUnit("W/kg", perBase = 1.0)
 
@@ -107,6 +113,7 @@ object RawUnits {
             UnitFamily.SPEED -> SPEED
             UnitFamily.DISTANCE -> DISTANCE
             UnitFamily.ELEVATION -> ELEVATION
+            UnitFamily.TEMPERATURE -> TEMPERATURE
             UnitFamily.NONE -> AS_IT_IS
         }
     }

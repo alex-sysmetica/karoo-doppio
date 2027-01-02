@@ -185,6 +185,13 @@ internal class Page<C>(val ctx: C, val frame: ScreenFrame<C>) {
     }
 
     /**
+     * The page scroll a [ScreenFrame.wholeStart] frame opens at: the least that shows the start
+     * stop whole ([scrollFor]). `null` when the start is no stop, or sits on a fixed element.
+     */
+    fun whole(): Int? = order.firstOrNull { it.id == frame.start }
+        ?.takeUnless { element(it).fixed }?.let { scrollFor(rectOf(it), scroll = 0) }
+
+    /**
      * What the two top buttons do now (rule 19). While the ring is hidden they stay ▲ ▼, except
      * on a frame without stops. Then, from [focus]: a sideways arrow while the next stop that way
      * is in the same strip, ▼ for ▲ on a chip whose next stop up is out of the strip, idle when

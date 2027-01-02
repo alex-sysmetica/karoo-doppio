@@ -410,11 +410,19 @@ internal class Reduction<C : UiCtx>(
         said = outcome.say
     }
 
-    /** A fresh entry on top; a `centreStart` frame opens centred (rules 3, 24). */
+    /**
+     * A fresh entry on top; a `centreStart` frame opens centred (rules 3, 24), a `wholeStart` one
+     * with its start stop whole.
+     */
     private fun go(route: Destination) {
         stack += Entry(route)
         val page = build().also(::keep)
-        if (page.frame.centreStart) page.centred()?.let { top = top.copy(scroll = it) }
+        val scroll = when {
+            page.frame.centreStart -> page.centred()
+            page.frame.wholeStart -> page.whole()
+            else -> null
+        }
+        if (scroll != null) top = top.copy(scroll = scroll)
     }
 
     /**

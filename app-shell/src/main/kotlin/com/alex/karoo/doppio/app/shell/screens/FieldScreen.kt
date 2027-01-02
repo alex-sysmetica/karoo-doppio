@@ -33,8 +33,8 @@ import com.alex.karoo.doppio.ui.kit.Dims
 /**
  * The screen `field`: one Blend, the slot of its route. Its field on the drafting panel, at the
  * Karoo's own size first and at its other sizes after a tap; the rows House blend, Main value,
- * Second value, Style and On tap, each opening its page; and Clear while a main value is stored.
- * Opened alone (a tap on the field set to Open this Blend), its back pill closes Doppio and draws
+ * Second value, Style and On tap, each opening its page, and over them Trim the peaks while a
+ * value has any; and Clear while a main value is stored. Opened alone (a tap on the field set to Open this Blend), its back pill closes Doppio and draws
  * the exit mark.
  *
  * A Blend without a main value, or with a value this build does not know, is an empty cup: the

@@ -24,7 +24,7 @@ class LegendMarksTest {
             assertEquals(icon.value, header != null, LegendMarks.kinds(icon).isNotEmpty())
             assertEquals(icon.value, header != null, baseline != null)
         }
-        assertEquals(49 + 2, marked.size)
+        assertEquals(62 + 2, marked.size)
     }
 
     /** Reading a path fails unless it holds the marks its icon is known to carry. */
@@ -58,7 +58,7 @@ class LegendMarksTest {
                 arrows++
             }
         }
-        assertEquals(32, arrows)
+        assertEquals(44, arrows)
     }
 
     /** Every mark stands on the line its kind shares, but for the few with a line of their own. */
@@ -102,16 +102,16 @@ class LegendMarksTest {
         fun strip(set: IconSet) = LegendMarks.groups(set).map { "${it.label} ${it.icons}" }
         assertEquals(
             listOf(
-                "Average 4", "Lap average, climb average 6", "Max, to sunrise 10",
-                "Min, to sunset 6", "Last lap 9", "Lap 29", "Lap distance 2", "Climb 1", "Target 2",
+                "Average 7", "Lap average, climb average 8", "Max, to sunrise 15",
+                "Min, to sunset 7", "Last lap 9", "Lap 35", "Lap distance 2", "Climb 1", "Target 2",
                 "Lap number 1", "Zone 2",
             ),
             strip(IconSet.BASELINE),
         )
         assertEquals(
             listOf(
-                "Average 4", "Lap average, climb average 6", "Max 9", "To sunrise 1", "Min 5",
-                "To sunset 1", "Last lap 9", "Lap 31", "Climb 1", "Target 2", "Lap number 1",
+                "Average 7", "Lap average, climb average 8", "Max 14", "To sunrise 1", "Min 6",
+                "To sunset 1", "Last lap 9", "Lap 37", "Climb 1", "Target 2", "Lap number 1",
                 "Zone 2",
             ),
             strip(IconSet.HEADER),

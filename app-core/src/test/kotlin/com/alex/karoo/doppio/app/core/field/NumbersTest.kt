@@ -46,6 +46,16 @@ class NumbersTest {
         assertEquals("3", ValueRun.shorten("3.4"))
     }
 
+    /** A temperature of the body keeps its tenth, and gives it up before it goes (KE-240). */
+    @Test
+    fun theLeastOfATemperatureIsInWholeDegrees() {
+        assertEquals("38.9°", ValueRun.shorten("38.9°"))
+        assertEquals("39°", ValueRun.least("38.9°"))
+        assertEquals("-1°", ValueRun.least("-0.6°"))
+        assertEquals("the least of a number is the short one", "9", ValueRun.least("9.4"))
+        for (text in listOf("18°", "--", "12:34", "82%")) assertEquals(text, ValueRun.least(text))
+    }
+
     @Test
     fun shortenLeavesEveryOtherTextAsItIs() {
         for (text in listOf("142", "12:34", "1:05:09", "-6%/h", "82%", "--", "-", "", "1.", ".5")) {

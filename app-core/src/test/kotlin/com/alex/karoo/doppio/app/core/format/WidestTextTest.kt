@@ -20,7 +20,8 @@ import org.junit.Test
 /** The room a zone bar keeps free for each main value (KE-206), and that a ride fits in it. */
 class WidestTextTest {
     private val metric = UnitPrefs(UnitSystem.METRIC, UnitSystem.METRIC)
-    private val imperial = UnitPrefs(UnitSystem.IMPERIAL, UnitSystem.IMPERIAL)
+    private val imperial =
+        UnitPrefs(UnitSystem.IMPERIAL, UnitSystem.IMPERIAL, UnitSystem.IMPERIAL)
 
     private fun row(id: ValueId) = ValueTableGen.rows.first { it.id == id }
 
@@ -35,13 +36,18 @@ class WidestTextTest {
         assertEquals(mains.size, SHAPES.values.sumOf { it.size })
     }
 
-    /** A height has one digit more in feet, and a speed one fewer in miles an hour. */
+    /**
+     * A height has one digit more in feet, and a speed one fewer in miles an hour. A temperature in
+     * °F has three digits, and the air needs no minus.
+     */
     @Test
-    fun onlyAHeightAndASpeedAreAsWideAsTheirUnits() {
+    fun onlyAHeightASpeedAndATemperatureAreAsWideAsTheirUnits() {
         for (def in ValueTableGen.rows) {
             val expected = when (val shape = WidestText.of(def, metric)) {
                 "0000" -> if (def.id in WATTS) shape else "00000"
                 "-0000" -> "-00000"
+                "-00°" -> "000°"
+                "00.0°" -> "000.0°"
                 "000.0" -> if (def.id in SPEEDS) "00.0" else shape
                 else -> shape
             }
@@ -114,6 +120,8 @@ class WidestTextTest {
             ValueIds.POWER_TO_WEIGHT to 14.6, ValueIds.BATTERY_PERCENT to 100.0,
             ValueIds.DOPPIO_DRAIN to 12.0, ValueIds.RIDE_TIME to 43_260_000.0,
             ValueIds.PAUSED_TIME to 3_599_000.0, ValueIds.CLOCK_TIME to 83_940_000.0,
+            ValueIds.TEMPERATURE to 43.0, ValueIds.DOPPIO_MIN_TEMPERATURE to -16.0,
+            ValueIds.MAX_CORE_TEMP to 39.9,
         )
         for ((id, raw) in ride) for (units in listOf(metric, imperial)) {
             val def = row(id)
@@ -167,6 +175,16 @@ class WidestTextTest {
         )
 
         val SHAPES: Map<String, Set<ValueId>> = mapOf(
+            "-00°" to setOf(
+                ValueIds.TEMPERATURE, ValueIds.DOPPIO_MIN_TEMPERATURE,
+                ValueIds.DOPPIO_MAX_TEMPERATURE, ValueIds.DOPPIO_AVG_TEMPERATURE,
+            ),
+            "00.0°" to setOf(
+                ValueIds.CORE_TEMP, ValueIds.AVERAGE_CORE_TEMP, ValueIds.MAX_CORE_TEMP,
+                ValueIds.AVERAGE_CORE_TEMP_LAP, ValueIds.MAX_CORE_TEMP_LAP, ValueIds.SKIN_TEMP,
+                ValueIds.AVERAGE_SKIN_TEMP, ValueIds.MAX_SKIN_TEMP, ValueIds.AVERAGE_SKIN_TEMP_LAP,
+                ValueIds.MAX_SKIN_TEMP_LAP,
+            ),
             "000" to BEATS + TURNS + ValueIds.LAP_NUMBER,
             "0000" to WATTS + setOf(
                 ValueIds.DOPPIO_CLIMB_HEIGHT, ValueIds.PRESSURE_ELEVATION_CORRECTION,

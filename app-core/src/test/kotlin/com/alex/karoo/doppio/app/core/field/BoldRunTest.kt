@@ -129,7 +129,9 @@ class BoldRunTest {
         assertEquals(RunBold.OFF, RunBold.of(0, 88))
         // An edge at -0.0 stays at -0.0: no +0.0 is added where there is no outline.
         val box = TextBox(0.0, inkLeft = 0.0, inkRight = -0.0, ascent = 0.0, descent = 0.0)
-        val letter = ValueRun.Part.Letter('8', box, -0.0, k = 1.0, lift = 0.0, up = -0.0, 0.0)
+        val letter = ValueRun.Part.Letter(
+            '8', box, -0.0, k = 1.0, lift = 0.0, up = -0.0, grow = 0.0, size = 88.0,
+        )
         for (edge in listOf(letter.l, letter.r, letter.up)) {
             assertEquals((-0.0).toRawBits(), edge.toRawBits())
         }

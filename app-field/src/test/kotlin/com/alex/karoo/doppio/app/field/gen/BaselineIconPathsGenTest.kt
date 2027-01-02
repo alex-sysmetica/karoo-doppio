@@ -23,7 +23,7 @@ class BaselineIconPathsGenTest {
 
     @Test
     fun everyBaselineDrawingHasOneEvenOddPathAndNoOtherIdHasOne() {
-        assertEquals(51, BaselineIconsGen.all.size)
+        assertEquals(64, BaselineIconsGen.all.size)
         for (icon in BaselineIconsGen.all) {
             val path = checkNotNull(BaselineIconPathsGen.of(icon.id)) { icon.id.value }
             assertTrue(icon.id.value, flat.matches(path.d))
@@ -48,7 +48,7 @@ class BaselineIconPathsGenTest {
             assertEquals(name, icon.ink.top, points.minOf { it.second }, 0.01)
             assertEquals(name, icon.ink.bottom, points.maxOf { it.second }, 0.01)
             val right = points.maxOf { it.first }
-            if (name.startsWith("baseline_ac_avg_")) {
+            if (name.startsWith("baseline_ac_avg_") || name.startsWith("baseline_tp_avg_")) {
                 assertTrue("$name ends at $right", right < 38.0)
             } else {
                 assertEquals(name, 41.121, right, 1e-9)

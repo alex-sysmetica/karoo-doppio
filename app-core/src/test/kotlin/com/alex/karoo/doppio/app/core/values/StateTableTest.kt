@@ -355,7 +355,7 @@ class StateTableTest {
     @Test
     fun everyValueWithoutANumberFollowsItsRow() {
         val values = shipped.values.filter { it.role != Role.SECOND_ONLY }
-        assertEquals("values that may be the main", 87, values.size)
+        assertEquals("values that may be the main", 101, values.size)
         for (def in values) {
             val last = Reading.Live(3.0, extra = 8.0)
             val shown = mainOf(def.id, last)

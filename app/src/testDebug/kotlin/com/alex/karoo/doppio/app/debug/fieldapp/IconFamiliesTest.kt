@@ -25,8 +25,8 @@ class IconFamiliesTest {
     @Test
     fun everyIconStandsInExactlyOneFamily() {
         val icons = ids.filter { IconChoicesGen.of(it) == null }.toSet()
-        assertEquals(89, icons.size)
-        assertEquals(91, IconFamilies.icons.size)
+        assertEquals(105, icons.size)
+        assertEquals(107, IconFamilies.icons.size)
         assertEquals(icons + IconFamily.ZONES.keys, IconFamilies.icons.toSet())
     }
 
@@ -34,7 +34,7 @@ class IconFamiliesTest {
     @Test
     fun theDrawingsAreTheStylesOwnAndThePlainOnes() {
         val plain = ids.filter { IconPathsGen.of(it) != null }.toSet()
-        assertEquals(40, plain.size)
+        assertEquals(43, plain.size)
         assertEquals(
             plain + HeaderIconsGen.all.map { it.id },
             IconFamilies.icons.map(IconSet.HEADER::drawing).toSet(),
@@ -46,17 +46,17 @@ class IconFamiliesTest {
     }
 
     @Test
-    fun twelveFamiliesInThePickersOrder() {
+    fun thirteenFamiliesInThePickersOrder() {
         assertEquals(
             listOf(
                 "Speed", "Power", "Heart rate", "Cadence", "Elevation", "Climb",
-                "Distance and places", "Time", "Sun", "Battery", "Workout and lap number",
-                "Placeholder and wind",
+                "Distance and places", "Time", "Sun", "Temperature", "Battery",
+                "Workout and lap number", "Placeholder and wind",
             ),
             IconFamily.entries.map { it.title },
         )
         assertEquals(
-            listOf(9, 13, 10, 8, 5, 16, 6, 12, 4, 3, 3, 2),
+            listOf(9, 13, 10, 8, 5, 16, 6, 12, 4, 16, 3, 3, 2),
             IconFamily.entries.map { it.icons.size },
         )
     }
@@ -75,11 +75,11 @@ class IconFamiliesTest {
 
     @Test
     fun theIconsAreNumberedFromOneInPageOrder() {
-        assertEquals((1..91).toList(), IconFamilies.icons.map { IconFamilies.number(it) })
+        assertEquals((1..107).toList(), IconFamilies.icons.map { IconFamilies.number(it) })
         assertEquals(1, IconFamilies.number(IconIds.SPEED))
         assertEquals(10, IconFamilies.number(IconIds.BOLT))
         assertEquals(11, IconFamilies.number(HeaderIconIds.ZONE_BOLT))
-        assertEquals(91, IconFamilies.number(IconIds.WIND))
+        assertEquals(107, IconFamilies.number(IconIds.WIND))
     }
 
     @Test

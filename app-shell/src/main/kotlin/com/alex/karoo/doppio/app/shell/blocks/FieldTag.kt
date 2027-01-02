@@ -7,6 +7,8 @@ import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.TapId
 import com.alex.karoo.doppio.app.core.model.TapIds
+import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.model.trims
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.ui.MarkId
@@ -25,6 +27,18 @@ enum class FieldTag(private val mark: MarkId, private val word: StringId) {
      * of a Trio's card, on the house blends, and on the card of the field that has it.
      */
     AUTO_SWITCH(MarkIds.AUTO_SWITCH, StringIds.AUTO_SWITCH),
+
+    /**
+     * A value nobody could try, for want of its sensor (KE-240): wherever [AUTO_SWITCH] stands for
+     * one that switches.
+     */
+    UNTESTED(MarkIds.UNTESTED, StringIds.UNTESTED),
+
+    /**
+     * A field whose temperatures leave the warm time indoors out (KE-240): on its row Trim the
+     * peaks and on its card.
+     */
+    TRIMMED(MarkIds.TRIMMED, StringIds.TRIMMED),
 
     /** A field with a style of its own (KE-199, KE-209): on its Style row and on its card. */
     CUSTOM_STYLE(MarkIds.PAINT, StringIds.CUSTOM_STYLE),
@@ -68,19 +82,34 @@ enum class FieldTag(private val mark: MarkId, private val word: StringId) {
             tap: TapId = TapIds.NONE,
         ): List<FieldTag> {
             val all = values.flatMap { listOfNotNull(it.main, it.second) }
-            return listOfNotNull(
-                all.firstNotNullOfOrNull { of(ctx.catalogue.byId(it)) },
+            return ofValues(ctx, all) + listOfNotNull(
+                TRIMMED.takeIf { values.any { it.trims } },
                 CUSTOM_STYLE.takeIf { own },
                 of(ctx, tap),
             )
         }
 
+        /** The tags of a pair of values, each once, in their order. */
+        fun ofPair(ctx: BuildCtx, main: ValueId, second: ValueId): List<FieldTag> =
+            ofValues(ctx, listOf(main, second))
+
+        private fun ofValues(ctx: BuildCtx, values: List<ValueId>): List<FieldTag> =
+            values.mapNotNull { of(ctx.catalogue.byId(it)) }.distinct().sorted()
+
         /** The tag of a field's [tap]: [NEEDS_OK] while the capture it asks for is not allowed. */
         fun of(ctx: BuildCtx, tap: TapId): FieldTag? =
             NEEDS_OK.takeIf { ctx.env.captureDeclined && tap in TapIds.CAPTURES }
 
-        /** The tag of [value]: [AUTO_SWITCH] for one that switches by itself, else none. */
-        fun of(value: ValueDef?): FieldTag? = AUTO_SWITCH.takeIf { value?.auto == true }
+        /**
+         * The tag of [value]: [AUTO_SWITCH] for one that switches by itself, [UNTESTED] for one
+         * nobody could try, else none.
+         */
+        fun of(value: ValueDef?): FieldTag? = when {
+            value == null -> null
+            value.auto -> AUTO_SWITCH
+            value.untested -> UNTESTED
+            else -> null
+        }
 
         /** [name], the name of [value], as a screen reader says it. */
         fun spoken(ctx: BuildCtx, value: ValueDef, name: String): String =

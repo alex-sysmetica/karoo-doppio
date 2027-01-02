@@ -416,7 +416,8 @@ class FieldSession(
             val drawn = drawnCards(record)
             val pair = pairOf(record, drawn)
             val readings = record.values.mapIndexed { i, id ->
-                reading(id.takeIf { i / VALUES_PER_CARD in drawn })
+                val card = i / VALUES_PER_CARD
+                reading(id.takeIf { card in drawn }, record.cards[card].trimPeaks)
             }
             // Only a field whose tap captures the screen is drawn again for a capture.
             val taps = record.cards.first().tap in TapIds.CAPTURES
@@ -477,8 +478,8 @@ class FieldSession(
     ) { style, app, profile, system, _ -> Ambient(style, app, profile, system) }
 
     /** A value that is not configured has no flow: the assembler gets `null`. */
-    private fun reading(id: ValueId?): Flow<ShownReading?> =
-        if (id == null) flowOf(null) else deps.values.shown(id)
+    private fun reading(id: ValueId?, trimmed: Boolean): Flow<ShownReading?> =
+        if (id == null) flowOf(null) else deps.values.shown(id, trimmed)
 
     /** What changes the frame hard when it changes. */
     private data class Facts(

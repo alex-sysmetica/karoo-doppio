@@ -11,6 +11,7 @@ object GroupIds {
     val DISTANCE = GroupId("distance")
     val TIME = GroupId("time")
     val NAVIGATION = GroupId("navigation")
+    val TEMPERATURE = GroupId("temperature")
     val BATTERY = GroupId("battery")
     val WORKOUT = GroupId("workout")
     val LAP = GroupId("lap")

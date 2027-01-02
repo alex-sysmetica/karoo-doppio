@@ -22,6 +22,7 @@ import kotlin.math.floor
  * - Decimals round half up by the magnitude, so `28.45` is `28.5` and `-2.35` is `-2.4`. A number
  *   that rounds to zero has no minus.
  * - A duration, a clock time and a zone are cut to the shown unit, never ahead.
+ * - A temperature ends in its degree sign, without a C or an F.
  * - A clock value is an instant. It shows as the time of day in the rider's zone at that instant,
  *   so a change to or from summer time counts on the day it happens.
  */
@@ -48,12 +49,12 @@ object Formatter {
         val raw = RawUnits.of(def)
         val base = raw.toBase(live.value)
         return when (def.format) {
-            FormatId.INT -> Shown.Text(decimal(inRidersUnit(base, def.unit, units), 0))
+            FormatId.INT -> Shown.Text(inRidersUnit(base, def.unit, units, 0))
             FormatId.DEC_1 -> {
-                val text = decimal(inRidersUnit(base, def.unit, units), 1)
+                val text = inRidersUnit(base, def.unit, units, 1)
                 Shown.Text(if (def.restsAtZero && text == ZERO_DEC_1) ZERO else text)
             }
-            FormatId.DEC_2 -> Shown.Text(decimal(inRidersUnit(base, def.unit, units), 2))
+            FormatId.DEC_2 -> Shown.Text(inRidersUnit(base, def.unit, units, 2))
             FormatId.DURATION -> Shown.Text(durationText(base, hours))
             FormatId.CLOCK -> Shown.Text(clock(base, clock24h, zone))
             FormatId.PERCENT -> Shown.Text("${decimal(base, 0)}%")
@@ -104,6 +105,11 @@ private const val METRES_PER_KM = 1_000.0
 private const val METRES_PER_MILE = 1_609.344
 private const val METRES_PER_FOOT = 0.3048
 
+/** What stands after a temperature, in °C and in °F alike. */
+private const val DEGREE = "°"
+private const val FAHRENHEIT_PER_CELSIUS = 1.8
+private const val FAHRENHEIT_AT_ZERO = 32.0
+
 private const val MINUTE = 60
 private const val HOUR = RawUnits.SECONDS_PER_HOUR
 private const val DAY = RawUnits.SECONDS_PER_DAY
@@ -116,6 +122,11 @@ private const val LIMIT = 1e12
 
 private val CLOCK_TEXT = Regex("([01]?[0-9]|2[0-3]):([0-5][0-9])")
 
+/** [base] in the rider's unit as a text, with the sign of its unit where the field shows one. */
+private fun inRidersUnit(base: Double, family: UnitFamily, units: UnitPrefs, decimals: Int) =
+    decimal(inRidersUnit(base, family, units), decimals) +
+        if (family == UnitFamily.TEMPERATURE) DEGREE else ""
+
 /** The profile has no unit for speed: it follows the distance. */
 private fun inRidersUnit(base: Double, family: UnitFamily, units: UnitPrefs): Double =
     when (family) {
@@ -125,6 +136,10 @@ private fun inRidersUnit(base: Double, family: UnitFamily, units: UnitPrefs): Do
         UnitFamily.ELEVATION -> when (units.elevation) {
             UnitSystem.METRIC -> base
             UnitSystem.IMPERIAL -> base / METRES_PER_FOOT
+        }
+        UnitFamily.TEMPERATURE -> when (units.temperature) {
+            UnitSystem.METRIC -> base
+            UnitSystem.IMPERIAL -> base * FAHRENHEIT_PER_CELSIUS + FAHRENHEIT_AT_ZERO
         }
     }
 

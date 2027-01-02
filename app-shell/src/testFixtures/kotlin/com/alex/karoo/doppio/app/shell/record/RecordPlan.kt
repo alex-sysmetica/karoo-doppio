@@ -151,6 +151,29 @@ object RecordPlan {
         ) + filledFields.drop(5),
     )
 
+    /**
+     * `trim` (KE-240): two Blends with a temperature of the ride, one that trims its peaks and one
+     * that does not, and a Trio with such a card.
+     */
+    private val trim: UiState = filled.copy(
+        fields = listOf(
+            FieldConfig(
+                ValueId("doppio:AVG_TEMPERATURE"), ValueId("TEMPERATURE"), trimPeaks = true,
+            ),
+            FieldConfig(ValueId("doppio:MIN_TEMPERATURE"), ValueId("doppio:MAX_TEMPERATURE")),
+        ) + filledFields.drop(2),
+        specials = listOf(
+            SpecialConfig(
+                SpecialIds.TRIO,
+                listOf(
+                    FieldConfig(ValueId("SPEED"), ValueId("AVERAGE_SPEED")),
+                    FieldConfig(ValueId("doppio:AVG_TEMPERATURE"), trimPeaks = true),
+                    FieldConfig(ValueId("CADENCE")),
+                ),
+            ),
+        ).let { it + fresh.specials.drop(it.size) },
+    )
+
     /** Blend 1 with a zone, every field in [layout] and with a zone that looks so (KE-206). */
     private fun zoneLook(look: ZoneLook, layout: Layout, zone: String): UiState = filled.copy(
         fields = listOf(FieldConfig(ValueId("HEART_RATE"), ValueId(zone))) + filledFields.drop(1),
@@ -389,6 +412,15 @@ object RecordPlan {
             only(
                 ScreenId.FIELDS, ScreenId.FIELD, ScreenId.BLENDS, ScreenId.PICK_VALUE,
                 ScreenId.ON_TAP,
+            ),
+        ),
+        // Trim the peaks (KE-240): its tag in the lists, its row, and its page
+        State(
+            TRIM,
+            trim,
+            only(
+                ScreenId.FIELDS, ScreenId.FIELD, ScreenId.TRIM, ScreenId.SPECIALS,
+                ScreenId.SPECIAL, ScreenId.SPECIAL_CARD,
             ),
         ),
         State(
@@ -674,6 +706,7 @@ object RecordPlan {
      * same pages are those of the middle card of a specialty field, and in `trio_style` the style
      * pages those of its two fields. In `zone_fields` they are those of its three. In `shots` the
      * page of one capture and the question are about a screenshot, in `shots_marked` about two.
+     * `trim` has a Blend that trims its peaks and one that does not, and the card that does.
      */
     fun routes(state: String, screen: ScreenId): List<Route> {
         val first = SpecialSlot(1)
@@ -731,6 +764,9 @@ object RecordPlan {
                 else -> Unit
             }
         }
+        if (state == TRIM && screen == ScreenId.SPECIAL_CARD) {
+            return listOf(Route(screen, special = first, card = 1))
+        }
         if (state == SHOTS && screen == ScreenId.SHOT) {
             return listOf(Route(screen, link = PhoneLinks.shot("s12")))
         }
@@ -742,11 +778,11 @@ object RecordPlan {
         val slots = when (state) {
             "filled" -> (1..4).map(::Slot)
             OWN_STYLE -> (1..5).map(::Slot)
-            TAP_ALL -> (1..2).map(::Slot)
+            TAP_ALL, TRIM -> (1..2).map(::Slot)
             else -> listOf(Slot(1))
         }
         return when (screen) {
-            ScreenId.FIELD, ScreenId.ON_TAP -> slots.map { Route(screen, it) }
+            ScreenId.FIELD, ScreenId.ON_TAP, ScreenId.TRIM -> slots.map { Route(screen, it) }
             ScreenId.BLENDS -> slots.map { Route(screen, it) }
             ScreenId.PICK_VALUE ->
                 (if (state in BOTH_ROLES) PickRole.entries else listOf(PickRole.MAIN))
@@ -772,6 +808,7 @@ object RecordPlan {
     private const val ZONE_FIELDS = "zone_fields"
 
     private const val TAP_ALL = "tap_all"
+    private const val TRIM = "trim"
 
     private const val SHOTS = "shots"
 

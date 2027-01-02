@@ -325,7 +325,7 @@ internal object HeaderLayout : FieldLayout {
     private fun shown(field: Field, second: Second, placed: HeaderSecond): String {
         if (second is Second.Held || second is Second.Missing) return NO_NUMBER
         val live = field.second ?: NO_NUMBER
-        return if (placed.step == 1) live else ValueRun.shorten(live)
+        return if (placed.step == 1) live else ValueRun.least(live)
     }
 
     /**
@@ -592,8 +592,10 @@ internal object HeaderLayout : FieldLayout {
          */
         fun fitC(f: Field, step: Int): HeaderFit {
             val plain = fitOne(f, step, step, own = false)
-            // Above the name the plain fit drops what has no room; a card tries smaller ones first.
-            val lost = plain.second == null && rules.leastStep < 0
+            // Above the name the plain fit drops what has no room, or the tenth of a temperature; a
+            // card tries smaller ones first.
+            val whole = plain.second?.text?.let { it != f.second && it.endsWith('°') } == true
+            val lost = (plain.second == null || whole) && rules.leastStep < 0
             if (half && !plain.beside && !lost) return plain
             val r = if (half) fitOne(f, step, step, own = true) else plain
             val txt = f.second ?: NO_NUMBER
@@ -614,6 +616,8 @@ internal object HeaderLayout : FieldLayout {
                     ?: downs.firstOrNull { ok(at(it)) } ?: -1
             var i = first(0..last)
             if (i < 0 && (f.ownBar || reachesUnder(f))) i = first(last + 1..smallest)
+            val noTenth = i < 0 || at(i).second?.text != txt
+            if (whole && !plain.beside && noTenth) return plain
             if (i > 0) return at(i).copy(stepDown = i)
             if (i == 0) return r
             // Dropped: the name on the first line, the main as it would be without the second.
@@ -1036,7 +1040,7 @@ internal object HeaderLayout : FieldLayout {
                 name = name,
                 options = options,
             )
-            for (text in listOf(t.text, ValueRun.shorten(t.text))) {
+            for (text in listOf(t.text, ValueRun.least(t.text))) {
                 for (b in spots) {
                     val right = t.right(m, b)
                     if (t.width(text) + t.stroke > right - t.left) continue

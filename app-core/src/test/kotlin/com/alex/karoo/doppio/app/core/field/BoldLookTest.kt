@@ -442,28 +442,29 @@ class BoldLookTest {
          * go, and the chip stays as it is here.
          * Then again, as Same for all measures its zone with a tenth in place of the bars: a main
          * is as large as before or larger, by up to 8 px at Secondary size +3.
+         * Re-pinned by KE-240: nine more house blends. Without them every hash is as it was.
          */
         val PINNED: Map<String, String> = mapOf(
-            "478x200" to "cc925d47d9ca26e3",
-            "478x190" to "af8fe743284c207e",
-            "478x148" to "d2cdd229fd7875d5",
-            "238x148" to "ebfec1c754649b60",
-            "238x126" to "2540442bc6e8fb93",
-            "238x126L" to "a2aff4719010288a",
-            "236x125" to "627b5a185f3322ae",
-            "474x167" to "a441cc86ceb98c44",
-            "474x125" to "8ad120c7e0074033",
-            "478x126" to "2794f16681d92211",
-            "478x228" to "aa1892c4b04b8263",
-            "478x216" to "56e369d52b909a8f",
-            "478x168" to "de5b18b55b8aba06",
-            "478x142" to "ea7979309e7bc474",
-            "238x168" to "0affda813d3d1b29",
-            "238x142" to "38e18b9ed9f12ae7",
-            "238x142L" to "e385ac897d6f9d24",
-            "236x141" to "275a7ef8916b841e",
-            "474x188" to "e3206aa279a34745",
-            "474x141" to "64bbab54fa39e95c",
+            "478x200" to "96f5ab1f23a7e2a8",
+            "478x190" to "75862693b1e282de",
+            "478x148" to "8b34183d5c8bd59c",
+            "238x148" to "a34ba67c5f405f6f",
+            "238x126" to "ea1307058e61ad25",
+            "238x126L" to "b7e3be4899668f50",
+            "236x125" to "e500bb022b035746",
+            "474x167" to "61f6cd6a79901dec",
+            "474x125" to "0230f0b5fbbd470d",
+            "478x126" to "92568ec5d2ac6b71",
+            "478x228" to "9e500a3956c92474",
+            "478x216" to "297281890c36417e",
+            "478x168" to "e43e622308c0fbbe",
+            "478x142" to "e01a49813e86aa5e",
+            "238x168" to "4dbbe7edeb22ba95",
+            "238x142" to "978f0955a1481462",
+            "238x142L" to "db38f122e88cec46",
+            "236x141" to "d69faa02bc00a7ed",
+            "474x188" to "7630e6872106c01c",
+            "474x141" to "2069704f0bee2681",
         )
     }
 }

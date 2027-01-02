@@ -24,12 +24,12 @@ class IconInkGenTest {
 
     @Test
     fun iconIdsHoldThePlainIconsTheMarkedOnesAndTheChoiceIds() {
-        assertEquals(105, ids.size)
-        assertEquals(105, ids.toSet().size)
-        assertEquals(40, drawings.size)
+        assertEquals(123, ids.size)
+        assertEquals(123, ids.toSet().size)
+        assertEquals(43, drawings.size)
         val marked = ids.filter { HeaderIconsGen.of(it) != null }
-        assertEquals(49, marked.size)
-        assertEquals(16, ids.count { IconChoicesGen.of(it) != null })
+        assertEquals(62, marked.size)
+        assertEquals(18, ids.count { IconChoicesGen.of(it) != null })
         assertTrue(marked.none { it in drawings || IconChoicesGen.of(it) != null })
         assertTrue(IconIds.DP_GLYPH in drawings)
     }

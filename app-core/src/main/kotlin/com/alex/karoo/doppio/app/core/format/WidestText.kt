@@ -37,8 +37,8 @@ object WidestText {
      * The text [def] typically has on a ride, every digit a 0, in the rider's [units]. A second
      * value stands clear of it from the start, so it keeps still while the rider stops pedalling
      * or rides off: `000` for beats and watts, `00` for turns, `00.0` for a speed. A number with
-     * more digits takes its room when it comes. `null`: a height, a distance, a time or a grade
-     * has no typical length, and the room of its text.
+     * more digits takes its room when it comes. `null`: a height, a distance, a time, a grade or a
+     * temperature has no typical length, and the room of its text.
      */
     fun typical(def: ValueDef, units: UnitPrefs): String? = when {
         def.id in TURNS -> "00"
@@ -53,10 +53,14 @@ object WidestText {
     /** The whole numbers without a unit of their own that are no beats, no turns and no laps. */
     private fun isWatts(def: ValueDef): Boolean =
         def.format == FormatId.INT && def.unit != UnitFamily.ELEVATION &&
-            def.id !in BEATS && def.id !in TURNS && def.id != ValueIds.LAP_NUMBER
+            def.unit != UnitFamily.TEMPERATURE && def.id !in BEATS && def.id !in TURNS &&
+            def.id != ValueIds.LAP_NUMBER
 
     private fun whole(def: ValueDef, units: UnitPrefs): String = when {
         def.id in BEATS || def.id in TURNS || def.id == ValueIds.LAP_NUMBER -> "000"
+        // A hard frost in °C, a hot day in °F.
+        def.unit == UnitFamily.TEMPERATURE ->
+            if (units.temperature == UnitSystem.METRIC) "-00°" else "000°"
         // Watts: a sprint has four digits.
         def.unit != UnitFamily.ELEVATION -> "0000"
         else -> {
@@ -68,6 +72,9 @@ object WidestText {
     }
 
     private fun tenths(def: ValueDef, units: UnitPrefs): String = when {
+        // A body is never at 100 °C, and always near 100 °F.
+        def.unit == UnitFamily.TEMPERATURE ->
+            if (units.temperature == UnitSystem.METRIC) "00.0°" else "000.0°"
         // A ride of 100 km or miles is a usual one.
         def.unit == UnitFamily.DISTANCE -> "000.0"
         // A fast descent goes over 100 km/h, and the bar must not move there. No ride's does 100

@@ -118,6 +118,7 @@ class SavedStackTest {
                 Entry(Route(ScreenId.ON_TAP, special = place)),
                 Entry(Route(ScreenId.SPECIAL_CARD, special = place, card = 1)),
                 Entry(Route(ScreenId.BLENDS, special = place, card = 1)),
+                Entry(Route(ScreenId.TRIM, special = place, card = 1)),
                 Entry(Route(ScreenId.PICK_VALUE, null, PickRole.SECOND, place, card = 1)),
             ),
         )
@@ -381,7 +382,9 @@ class SavedStackTest {
         val WITH_SPECIAL =
             setOf(ScreenId.SPECIAL, ScreenId.SPECIAL_CARD, ScreenId.HOUSE_TRIOS)
 
-        val WITH_SLOT = setOf(ScreenId.FIELD, ScreenId.BLENDS, ScreenId.PICK_VALUE, ScreenId.ON_TAP)
+        val WITH_SLOT = setOf(
+            ScreenId.FIELD, ScreenId.BLENDS, ScreenId.PICK_VALUE, ScreenId.ON_TAP, ScreenId.TRIM,
+        )
 
         /** The repository root: the test runs in the module's folder. */
         val root: File = checkNotNull(File("").absoluteFile.parentFile).also { root ->

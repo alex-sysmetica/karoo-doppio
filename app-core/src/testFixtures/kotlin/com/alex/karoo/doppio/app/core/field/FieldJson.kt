@@ -27,6 +27,12 @@ object FieldJson {
             if (s.over1000) put("over1000", true)
             if (!s.barOneColour) put("barOneColour", false)
             if (s.zoneMain) put("zoneMain", true)
+            if (!s.secondIcon) put("secondIcon", false)
+            if (s.zonesAlike) put("zonesAlike", true)
+            if (s.averageTitle != AverageTitle.OFF) {
+                put("averageTitle", s.averageTitle.written)
+                if (s.averageAsName) put("averageAsName", true)
+            }
             put("dataIcons", s.dataIcons)
             put("lapAvgBar", s.lapAvgBar)
             put("secondaryFit", s.secondaryFit.written)
@@ -85,6 +91,7 @@ object FieldJson {
                 )
                 c.widest?.let { put("widest", it) }
                 c.bar?.let { put("bar", bar(it)) }
+                c.mainRoom?.let { put("mainRoom", it) }
             }
             is FieldContent.Cards -> {
                 put("type", "Cards")

@@ -287,12 +287,13 @@ class ZoneBarDrawingTest {
         for (env in listOf(le, real)) for (h in listOf(14.0, 20.0, 24.0, 25.0)) {
             for (tenth in 600..1_300) {
                 val w = tenth / 10.0
-                fun of(zones: Int, small: Boolean) = BarGeometry.of(w, h, zones, env, small)
-                val (power, heart) = of(7, small = true) to of(5, small = true)
+                fun of(zones: Int, asHeartRate: Boolean) =
+                    BarGeometry.of(w, h, zones, env, asHeartRate)
+                val (power, heart) = of(7, asHeartRate = true) to of(5, asHeartRate = true)
                 val at = "$tenth x $h: ${power.own} ${power.caps}"
-                assertEquals(at, of(5, small = false).own, heart.own, 0.0)
+                assertEquals(at, of(5, asHeartRate = false).own, heart.own, 0.0)
                 if (tenth < 773) {
-                    assertEquals(at, of(7, small = false).own, power.own, 0.0)
+                    assertEquals(at, of(7, asHeartRate = false).own, power.own, 0.0)
                 } else {
                     assertEquals(at, heart.part to heart.caps, power.own to power.caps)
                     assertTrue(at, power.part >= 7.7 && power.gap == 3.0)

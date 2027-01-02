@@ -1,0 +1,7 @@
+{
+  "schema": 7,
+  "special.1": "{\"kind\":\"trio\",\"main\":\"SMOOTHED_3S_AVERAGE_POWER\",\"second\":\"AVERAGE_POWER\",\"main2\":\"SPEED\",\"second2\":\"AVERAGE_SPEED\",\"main3\":\"HEART_RATE\",\"second3\":\"HR_ZONE\",\"names\":\"smaller\"}",
+  "special.2": "{\"kind\":\"power\",\"main\":\"SMOOTHED_3S_AVERAGE_POWER\",\"second\":\"AVERAGE_POWER\"}",
+  "style": "{\"colour\":\"forest\",\"zoneLook\":\"bar\",\"averageBar\":true}",
+  "state": "{\"introDone\":true,\"whatsNewSeen\":\"1.1.1\",\"voiceAsked\":true}"
+}

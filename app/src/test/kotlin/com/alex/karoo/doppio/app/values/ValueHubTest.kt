@@ -168,6 +168,20 @@ class ValueHubTest {
         assertEquals(Reading.Stopped(IDLE), seen.last())
     }
 
+    /** As a Karoo 3 sent it on a trainer: the placeholder for 30 s, then the number, each lap. */
+    @Test
+    fun lapNormalizedPowerHasNoNumberInTheFirstHalfMinuteOfEveryLap() = runTest {
+        link.ride.value = RidePhase.RECORDING
+        val seen = watch(hub(), ValueIds.NORMALIZED_POWER_LAP)
+        val none = Reading.NoData(Why.NO_KEY)
+        send(ValueIds.NORMALIZED_POWER_LAP, Double.MIN_VALUE)
+        assertEquals(none, seen.last())
+        send(ValueIds.NORMALIZED_POWER_LAP, 180.5)
+        assertEquals(Reading.Live(180.5), seen.last())
+        send(ValueIds.NORMALIZED_POWER_LAP, Double.MIN_VALUE)
+        assertEquals("the lap before is over", none, seen.last())
+    }
+
     @Test
     fun aPairReadsItsSecondKeyAsTheTotal() = runTest {
         val seen = watch(hub(), ValueIds.WORKOUT_INTERVAL_COUNT)

@@ -33,6 +33,14 @@ object StringsFrMechanic : Strings {
             "auto_time_to_sun" to "Coucher\u00A0/ lever du soleil dans",
             "auto_to_poi_or_dest" to "Distance au POI\u00A0/ à l’arrivée",
             "average_bar" to "Trait de la moyenne",
+            "average_bar_above" to "Jauge dessus",
+            "average_bar_below" to "Jauge dessous",
+            "average_colour" to "Couleur de la moyenne",
+            "average_colour_help" to "La couleur de la moyenne à la place du nom.",
+            "average_colour_title" to "Titre",
+            "average_title" to "Moyenne en titre",
+            "average_title_help" to "Fréquence cardiaque et puissance affichent la moyenne à la " +
+                "place du nom, avec la jauge des zones.",
             "avg_cadence" to "Cadence moy.",
             "avg_hr" to "FC moy.",
             "avg_power" to "Puissance moy.",
@@ -535,6 +543,7 @@ object StringsFrMechanic : Strings {
             "secondary_font" to "Police de la 2e valeur",
             "secondary_font_help" to "Même police que la principale, ou celle du nom, plus " +
                 "étroite.",
+            "secondary_icon" to "Icône de la 2e valeur",
             "secondary_line" to "Ligne de la 2e valeur",
             "secondary_size" to "Taille de la 2e valeur",
             "select" to "Choisir",
@@ -658,6 +667,8 @@ object StringsFrMechanic : Strings {
             "style_secondary_example_label" to "Exemple de champ\u00A0: vitesse 27.8, avec la " +
                 "vitesse moyenne 21.5. Taille de la deuxième valeur\u00A0: {0}. Police de la " +
                 "deuxième valeur\u00A0: {1}",
+            "style_secondary_icon_help" to "L’icône de la deuxième valeur. Sans elle, la jauge " +
+                "des zones est plus longue.",
             "style_secondary_line_help" to "La deuxième valeur sous le nom, ou au-dessus.",
             "style_secondary_size_help" to "La taille de la deuxième valeur. La principale " +
                 "s’adapte.",

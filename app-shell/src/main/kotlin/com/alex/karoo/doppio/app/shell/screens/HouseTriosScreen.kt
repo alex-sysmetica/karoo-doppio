@@ -32,7 +32,8 @@ import com.alex.karoo.doppio.ui.kit.Speak
  * field its route names, a card `t<k>` each. A card shows the Trio in small in the field's own
  * style, beside its name and the names of its three main values, with the tag
  * [FieldTag.AUTO_SWITCH] when one of its values switches by itself. The card of the one the field
- * holds now is selected, and the page opens on it, else on the first.
+ * holds now is selected, and the page opens on it, about in the middle of the screen, else on the
+ * first at the page's top.
  *
  * ● on a card pours its three pairs into the field and goes back; ● on the selected one keeps it
  * and goes back. Either says what it did. Style, On tap and Long names of the field stay.
@@ -47,7 +48,7 @@ object HouseTriosScreen : Screen<BuildCtx> {
                 card(this, ctx, slot, trio, k, selected = trio == current)
             }
             start = StopId("t${HouseTrios.all.indexOf(current).coerceAtLeast(0)}")
-        }.copy(onGrey = true)
+        }.copy(onGrey = true, centreStart = true)
     }
 
     /** The card of [trio], the one at [k], and its stop. */

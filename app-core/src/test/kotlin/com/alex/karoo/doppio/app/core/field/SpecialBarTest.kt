@@ -293,6 +293,36 @@ class SpecialBarTest {
         }
     }
 
+    /**
+     * A speed has one size in a high row from 0.0 on, that of two digits and a decimal: it does not
+     * shrink as the rider passes 10. Beside it beats and watts keep theirs.
+     */
+    @Test
+    fun aSpeedKeepsItsSizeInAHighTrio() {
+        for (key in full) for (style in styles) for (bold in listOf(0, 3)) {
+            val drawn = style.copy(mainBold = bold)
+            val sizes = listOf("0.0", "9.9", "10.0", "24.3", "88.8").map { text ->
+                val card = speed.copy(main = number(text), mainRoom = "00.0")
+                val row = trio().let { it.copy(cards = listOf(it.cards[0], card, it.cards[2])) }
+                plan(key, row, drawn).cards.map { it.plan.fit.main }
+            }
+            val high = main(plan(key, trio(), drawn).cards.first().plan).first().baseline <
+                low(key, plan(key, trio(), drawn).cards.first().plan)
+            if (high) assertEquals("$key ${style.secondarySize} $bold", 1, sizes.toSet().size)
+        }
+    }
+
+    /** With no icon of its own the bar of power is as high as that of heart rate, on both lines. */
+    @Test
+    fun theBarsOfARowAreAlikeWithoutTheirIcons() {
+        for (key in full) for (style in styles) {
+            val cards = plan(key, trio(), style.copy(secondIcon = false)).cards
+            val (hr, power) = listOf(0, 2).map { checkNotNull(ZoneBars.box(cards[it].plan)) }
+            val at = "$key ${style.line} ${style.secondarySize}"
+            assertEquals(at, hr[1] to hr[3], power[1] to power[3])
+        }
+    }
+
     /** A number longer than three digits is drawn smaller, so its first digit stays in the card. */
     @Test
     fun aLongNumberOfAHighTrioStaysInItsCard() {

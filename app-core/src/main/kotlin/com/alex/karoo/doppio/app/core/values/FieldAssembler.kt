@@ -537,7 +537,7 @@ private fun values(
         main = probeText(pair.main.sample, ctx),
         second = pair.second?.let { probeText(it.sample, ctx) },
     ),
-    mainRoom = pair.second?.let { WidestText.typical(pair.main, ctx.units) },
+    mainRoom = WidestText.typical(pair.main, ctx.units),
 ).let { if (pair.hasABar(look)) it.besideABar(pair, ctx) else it }
 
 /** These values with the room their main may need, which a zone bar keeps clear of (KE-206). */

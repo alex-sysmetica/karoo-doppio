@@ -302,7 +302,8 @@ internal object HeaderLayout : FieldLayout {
         val value = if (field.bar != null) {
             val line = BarPlace.atEnd(placed, style, nameOver, le)
             val over = mainIcon?.takeIf { field.hidesIcon(style) }
-            val box = over?.let { line.clearOf(it, le) } ?: line
+            // Under the bar the main icons stand by their boxes, over it by their shapes.
+            val box = over?.let { line.clearOf(it, le, byShape = nameOver != null) } ?: line
             BarDrawing.ops(box, field.bar, style, le)
         } else if (zone != null && text != NO_NUMBER) {
             val chip = ChipGeometry.of(zone, placed.size, le)

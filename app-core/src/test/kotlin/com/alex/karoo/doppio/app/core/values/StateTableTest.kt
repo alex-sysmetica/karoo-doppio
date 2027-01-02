@@ -249,9 +249,9 @@ class StateTableTest {
         assertEquals(NameProbe(main = "19:42", second = null), single.nameProbe)
     }
 
-    /** What the second value stands clear of: the main's typical length, in the rider's units. */
+    /** The main's typical length, in the rider's units, with a second value and without. */
     @Test
-    fun aPairHasTheRoomOfItsMainAndASingleHasNone() {
+    fun aFieldHasTheRoomOfItsMainAPairAndASingleAlike() {
         fun room(main: ValueId, second: ValueId?, units: UnitSystem = UnitSystem.METRIC) =
             contentOf(
                 FieldConfig(main, second), Reading.Live(0.0), Reading.Live(1.0),
@@ -265,7 +265,8 @@ class StateTableTest {
         val feet = UnitSystem.IMPERIAL
         assertEquals("0000", room(ValueIds.VERTICAL_SPEED, ValueIds.ELEVATION_GAIN, feet))
         assertEquals(null, room(ValueIds.ELEVATION_GAIN, ValueIds.VERTICAL_SPEED))
-        assertEquals(null, room(ValueIds.POWER, second = null))
+        assertEquals("000", room(ValueIds.POWER, second = null))
+        assertEquals("00.0", room(ValueIds.SPEED, second = null))
     }
 
     @Test

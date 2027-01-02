@@ -68,7 +68,8 @@ sealed interface FieldContent {
      * [bar]: the rider's zones beside a value and its average, the [second]. It goes with a
      * [widest]. [mainRoom]: the text the main typically has, every digit a 0 ("000"), and the
      * least room it has beside its second value: beside 0 watts that stands where it does beside
-     * 245; `null`: the room of the text it has.
+     * 245. In a tall row of cards it is what the number is measured by. `null`: the room of the
+     * text it has.
      */
     data class Values(
         val name: FieldName,

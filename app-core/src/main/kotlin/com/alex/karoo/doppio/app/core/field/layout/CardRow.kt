@@ -172,9 +172,10 @@ internal object CardRow {
 
     /**
      * [plan] of the card of [values] in [cell] as [raise] has the numbers of its row. A number is
-     * measured as one of three digits, so it never changes its size from 0 to 999, and only a
-     * longer text is smaller. Every card with a second value has that size, and a card without one
-     * a larger, where a large second value takes its share of the main. Words keep theirs.
+     * measured as the digits its value usually has ([FieldContent.Values.mainRoom]), three at
+     * least: so beats and watts keep their size from 0 to 999 and a speed from 0.0 to 99.9. Only a
+     * longer text is smaller. A card without a second value has a larger number, where a large
+     * second value takes its share of the main. Words keep theirs.
      */
     fun raised(
         plan: FieldPlan,
@@ -190,9 +191,14 @@ internal object CardRow {
             MainText.Dashes -> DASHES
             is MainText.Words -> return up
         }
-        val wide = if (ValueRun.em(text, le) > ValueRun.em(THREE, le)) text else THREE
-        val size = widest(wide, values.second != null, cell, raise.most, style, le)
-        if (size <= plan.fit.main) return up
+        val usual = listOf(THREE, values.mainRoom ?: THREE).maxBy { ValueRun.em(it, le) }
+        val long = ValueRun.em(text, le) > ValueRun.em(usual, le)
+        val most = widest(
+            if (long) text else usual, values.second != null, cell, raise.most, style, le,
+        )
+        // A longer text that Header fits larger keeps that size; a usual one has one size alone.
+        val size = if (long) max(plan.fit.main, most) else most
+        if (size == plan.fit.main) return up
         // A larger number ends its ink at the same place: its box reaches a little further.
         val end = Cells.of(cell.m.copy(valueSize = size), cell.exact, le).valueRight
         val number = ValueRun.place(

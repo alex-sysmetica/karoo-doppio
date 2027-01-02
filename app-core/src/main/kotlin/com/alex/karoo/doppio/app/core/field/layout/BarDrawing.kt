@@ -38,12 +38,13 @@ internal data class BarBox(
     /**
      * This bar with the clear px of two rows of icons between it and the main icon [icon], which
      * is over it or under it: lower by what is missing. It is as far from the tallest icon, so
-     * that the bars of a row are alike.
+     * that the bars of a row are alike. [byShape]: the icons of a row are level by their shapes,
+     * and not by their boxes: that of a heart stands off the middle of its own.
      */
-    fun clearOf(icon: DrawOp.Icon, le: LayoutEnv): BarBox {
-        // By its shape: that of a heart stands off the middle of its box.
-        val shape = le.iconInk.shapeOf(icon.id)?.let { (it.top + it.bottom) / 2 } ?: ICON_MIDDLE
-        val middle = icon.y + shape * icon.box / ICON_UNITS
+    fun clearOf(icon: DrawOp.Icon, le: LayoutEnv, byShape: Boolean = true): BarBox {
+        val shape = le.iconInk.shapeOf(icon.id)?.takeIf { byShape }
+        val units = shape?.let { (it.top + it.bottom) / 2 } ?: ICON_MIDDLE
+        val middle = icon.y + units * icon.box / ICON_UNITS
         val reach = HeaderLayout.TALLEST_SHAPE / 2 * icon.box / ICON_UNITS + HeaderLayout.ROW_CLEAR
         return if (middle < (t + b) / 2) {
             copy(t = max(t, min(ceil(middle + reach), b - BarPlace.LOW)))

@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.shell.screens
 
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
+import com.alex.karoo.doppio.app.core.field.AverageTitle
 import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.FieldShot
@@ -22,6 +23,7 @@ import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Field
+import com.alex.karoo.doppio.app.shell.FieldCard
 import com.alex.karoo.doppio.app.shell.FieldOptionCard
 import com.alex.karoo.doppio.app.shell.FieldProbe
 import com.alex.karoo.doppio.app.shell.Route
@@ -64,13 +66,18 @@ class OwnTrioStyleTest {
         own: StylePatch? = null,
         shared: StyleSettings = StyleSettings(),
         private val screen: ScreenId = ScreenId.STYLE,
+        private val card: Int? = null,
+        icon: Boolean = true,
+        title: AverageTitle = AverageTitle.OFF,
     ) {
         private val before = RecordPlan.STATES.first { it.id == "trio" }.ui.let { ui ->
-            val mine = SpecialConfig(SpecialIds.TRIO, cards, style = own)
+            val mine = SpecialConfig(
+                SpecialIds.TRIO, cards, style = own, secondIcon = icon, averageTitle = title,
+            )
             ui.copy(specials = listOf(mine) + ui.specials.drop(1), style = shared)
         }
         val editor = FakeEditor(before)
-        val route = Route(screen, special = PLACE)
+        val route = Route(screen, special = PLACE, card = card)
         val config: SpecialConfig get() = editor.ui.specials[0]
         val frame: ScreenFrame<BuildCtx> get() = Screens.screen(route).build(ctx)
         private val ctx: BuildCtx
@@ -127,7 +134,96 @@ class OwnTrioStyleTest {
         }
     }
 
+    /** The house blends of a card look as a pick of them will: in the style of the Trio's cards. */
+    @Test
+    fun theHouseBlendsOfACardAreDrawnAsTheCardsAre() {
+        for (on in listOf(true, false)) for (layout in Layout.entries) {
+            val shared = StyleSettings(layout = layout)
+            val page = Page(shared = shared, screen = ScreenId.BLENDS, card = 1, icon = on)
+            val fields = page.frame.elements.filterIsInstance<FieldCard>().map { it.field.style }
+            assertTrue("${fields.size}", fields.size > 5)
+            val cards = Page(shared = shared, icon = on).onTop().style.copy(inRows = null)
+            assertEquals(setOf(cards), fields.toSet())
+            assertEquals(on, cards.secondIcon)
+        }
+    }
+
+    /** With the average as the title those of heart rate and power have it, and their bar. */
+    @Test
+    fun theHouseBlendsOfACardHaveTheAverageAsTheTitle() {
+        val title = AverageTitle.BAR_ABOVE
+        val page = Page(screen = ScreenId.BLENDS, card = 1, title = title)
+        val shots = page.frame.elements.filterIsInstance<FieldCard>().map { it.field }
+        assertEquals(setOf(title), shots.map { it.style.averageTitle }.toSet())
+        val bars = shots.mapNotNull { (it.content as? FieldContent.Values)?.bar?.kind }
+        assertEquals(setOf(ZoneKind.HR, ZoneKind.POWER), bars.toSet())
+        assertTrue(shots.size > bars.size)
+    }
+
     // The page.
+
+    /**
+     * With the average as the title Zone number and Bar colour are there in every look, and a pick
+     * is kept. Secondary line is there while a card has one, and each option shows such a card.
+     */
+    @Test
+    fun theSettingsOfTheBarsOverAveragesAreKept() {
+        val title = AverageTitle.BAR_BELOW
+        for (look in ZoneLook.entries) {
+            val shared = StyleSettings(zoneLook = look)
+            val alone = Page(listOf(heart, heart, cadence), shared = shared, title = title)
+            val zones = alone.settings().filter { it.startsWith("z") || it == "bc" }
+            assertEquals("$look", listOf("zn", "zm", "zc", "bc", "zt"), zones)
+            assertEquals("$look", false, "sl" in alone.settings())
+            alone.press("zn-1")
+            assertEquals(StylePatch(zoneNumber = false), alone.config.style)
+            alone.press("bc-1")
+            assertEquals(StylePatch(zoneNumber = false, barOneColour = true), alone.config.style)
+            alone.assertOnlyThisTrioChanged()
+            // Beside a zone that is no average the look is there too, and shows on that one.
+            val apart = FieldConfig(ValueIds.SPEED, ValueIds.POWER_ZONE)
+            val mixed = Page(listOf(heart, apart, speed), shared = shared, title = title)
+            val settings = mixed.settings()
+            assertTrue("$look $settings", settings.containsAll(listOf("zl", "zn", "bc", "sl")))
+            fun card(id: String) = mixed[id].shots().filterIsInstance<FieldShot>().single().card
+            assertEquals(listOf(1, 0, 0, 1), listOf("zl-0", "zn-0", "bc-0", "sl-0").map(::card))
+            mixed.press("zn-1")
+            assertEquals(StylePatch(zoneNumber = false), mixed.config.style)
+        }
+    }
+
+    /**
+     * A Secondary line that the page does not show is not saved for all fields: with every average
+     * as the title no card has one. The colour beside it is.
+     */
+    @Test
+    fun aHiddenSecondaryLineIsNotSavedForAllFields() {
+        val own = StylePatch(secondaryLine = Line.ABOVE, colour = ColourIds.CHERRY)
+        for (title in AverageTitle.entries) {
+            val page = Page(listOf(heart, power, cadence), own = own, title = title)
+            val shown = title == AverageTitle.OFF
+            assertEquals("$title", shown, "sl" in page.settings())
+            page.press("save")
+            val all = page.editor.ui.style
+            assertEquals(ColourIds.CHERRY, all.colour)
+            assertEquals("$title", if (shown) Line.ABOVE else Line.BELOW, all.secondaryLine)
+        }
+    }
+
+    /** A Zone look of the Trio's own outlives the time in which its averages hide it. */
+    @Test
+    fun theZoneLookOfATrioIsKeptWhileNothingShowsIt() {
+        val own = StylePatch(zoneLook = ZoneLook.BAR)
+        val shared = StyleSettings(zoneLook = ZoneLook.TEXT)
+        val page = Page(
+            listOf(heart, speed, cadence), own = own, shared = shared,
+            title = AverageTitle.BAR_BELOW,
+        )
+        assertEquals(false, "zl" in page.settings())
+        page.press("hl-1")
+        page.press("hl-0")
+        assertEquals(own, page.config.style)
+    }
 
     /** All that changes one of its cards, and neither a preset, a layout nor an icon order. */
     @Test

@@ -89,7 +89,9 @@ internal data class BaselineFit(
  *
  * The main's right edge and the baseline are the cell's and never move; under Bold main value
  * the main ends half its outline in from that edge ([baselineMainInset]). The second value is
- * placed from the main's advance box, not its ink, so it keeps still while the digits change.
+ * placed from the main's advance box, not its ink, so it keeps still while the digits change. It
+ * also keeps still while there are fewer of them, where the main has a least room of its own
+ * ([FieldContent.Values.mainRoom]): beside 0 watts it stands where it does beside 245.
  */
 internal object BaselineLayout : FieldLayout {
     private const val NO_NUMBER = "--"
@@ -178,7 +180,7 @@ internal object BaselineLayout : FieldLayout {
         val fit = pair.fit
         val dashes = values.second is Second.Missing || values.second is Second.Held
         // As beside the number, and a chip that has no room here with its tenth without it.
-        val fitted = fitted(this, spec, numbers, fitText(numbers), le)
+        val fitted = fitted(this, spec, numbers, roomText(this, spec, numbers, le), le)
         val tries = listOf(fitted.fit.whole, true)
             .mapNotNull { SecondNumber.of(fitSecond(values), spec.style.zoneBar, it) }
             .distinctBy { it.text }.takeIf { fit.second > 0 }.orEmpty()
@@ -231,7 +233,7 @@ internal object BaselineLayout : FieldLayout {
     ): PairRoom {
         val cell = spec.cell
         val style = spec.style
-        val mainText = fitText(values)
+        val mainText = roomText(layout, spec, values, le)
         val fitted = fitted(layout, spec, values, mainText, le)
         val fit = fitted.fit
         val second = SecondNumber.of(fitSecond(values), style.zoneBar, fit.whole)
@@ -474,6 +476,26 @@ internal object BaselineLayout : FieldLayout {
         is MainText.Text -> main.text
         MainText.Dashes -> values.nameProbe?.main ?: NO_NUMBER
         is MainText.Words -> throw IllegalArgumentException("words are EmptyLayout's: $main")
+    }
+
+    /**
+     * The text whose room the main takes: its own ([fitText]), or the least room it has beside a
+     * second value ([FieldContent.Values.mainRoom]) where that is wider. The fit is made with it
+     * too, so neither value changes its size as the digit comes. Where the second value would have
+     * no place beside that room, it gives up a digit at a time: no second value goes for it.
+     */
+    private fun roomText(
+        layout: FieldLayout,
+        spec: FieldSpec,
+        values: FieldContent.Values,
+        le: LayoutEnv,
+    ): String {
+        val text = fitText(values)
+        val room = values.mainRoom?.takeIf { values.second != null } ?: return text
+        val own = ValueRun.em(text, le)
+        return room.indices.map(room::drop)
+            .filter { it.first() != '.' && ValueRun.em(it, le) > own }
+            .firstOrNull { fitted(layout, spec, values, it, le).fit.second > 0 } ?: text
     }
 
     /**

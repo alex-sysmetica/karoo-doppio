@@ -66,7 +66,10 @@ sealed interface FieldContent {
      * can have, every digit a 0 ("0000"): a zone bar keeps clear of it from the start, so it never
      * moves (KE-206), but for the small one of [FieldStyle.over1000]; `null`: of the text it has.
      * [bar]: the rider's zones beside a value and its average, the [second]. It goes with a
-     * [widest].
+     * [widest]. [mainRoom]: the text the main typically has, every digit a 0 ("000"), and the
+     * least room it has beside its second value: beside 0 watts that stands where it does beside
+     * 245. In a tall row of cards it is what the number is measured by. `null`: the room of the
+     * text it has.
      */
     data class Values(
         val name: FieldName,
@@ -76,6 +79,7 @@ sealed interface FieldContent {
         val nameProbe: NameProbe? = null,
         val widest: String? = null,
         val bar: ZoneBar? = null,
+        val mainRoom: String? = null,
     ) : FieldContent
 
     /**
@@ -261,6 +265,14 @@ data class NameProbe(val main: String, val second: String?)
  * over 1000 watts, so the bar of Power keeps the room of a fourth digit in every cell (`BarPlace`).
  * [barOneColour]: every filled zone of a bar has the colour of the rider's, else its own.
  * [zoneMain]: the main value has the colour of the zone its field shows (KE-228).
+ * [secondIcon]: in Header the second value has its icon also where it is a zone bar. Without it the
+ * bar starts where the icon would. Baseline's icons are on no line of a bar, and stay.
+ * [zonesAlike]: the rider's zone is as wide in a bar of power as in one of heart rate, in every
+ * cell. The first is a Trio's, the second of all specialty fields: a Blend has the icon, and a
+ * wider zone only in a small Baseline field.
+ * [averageTitle]: in a card of a row with a bar of its own ([FieldContent.Values.bar]) the average
+ * stands where the name would, in the name's colour with [averageAsName], else in that of any
+ * second value. Anywhere else such a field has its name.
  * [ofAll]: for a field with a style of its own (KE-199) under Main size Same for all, the style of
  * all fields, which gives the one main size; `null`: this style gives it.
  * [inRows]: for a row of cards, whose style this is where they stand side by side, their style
@@ -286,6 +298,10 @@ data class FieldStyle(
     val over1000: Boolean = false,
     val barOneColour: Boolean = true,
     val zoneMain: Boolean = false,
+    val secondIcon: Boolean = true,
+    val zonesAlike: Boolean = false,
+    val averageTitle: AverageTitle = AverageTitle.OFF,
+    val averageAsName: Boolean = false,
     val ofAll: FieldStyle? = null,
     val inRows: FieldStyle? = null,
 ) {
@@ -349,6 +365,22 @@ enum class MainTone { DEFAULT, MUTED }
  * rider's colour.
  */
 enum class TapIconColour { TEXT, GREY, COLOUR }
+
+/**
+ * A card of a Trio whose value has zones, heart rate or power, with its average in the place of its
+ * name: [OFF], the name and the second value as any card has them, or the average with the bar of
+ * the rider's zones on the line under it or over it. A class and constants that are stored: their
+ * names are permanent.
+ */
+enum class AverageTitle { OFF, BAR_BELOW, BAR_ABOVE }
+
+/**
+ * The colour of an average in the place of a name ([AverageTitle]): that of the name or that of any
+ * second value, both as Highlight has them. [AUTO], until the rider picks one: as a second value,
+ * but on the line of the name as the name while Highlight is on the main value. Stored by name: the
+ * names are permanent.
+ */
+enum class AverageColour { AUTO, NAME, SECOND }
 
 /**
  * The icon [id] a field shows for its tap, in [colour] ([TapMark.of]). [sign]: what the icon tells

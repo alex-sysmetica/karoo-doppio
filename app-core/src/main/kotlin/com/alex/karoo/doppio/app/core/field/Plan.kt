@@ -211,6 +211,13 @@ sealed interface ColourRole {
     /** A zone above the rider's in a bar, and every zone while there is no number. */
     data object ZoneOff : ColourRole
 
+    /**
+     * The icon of an average in the place and the colour of the name: in that colour too, but in a
+     * second value's where the main icon beside it has it already. So the two look alike only where
+     * the rider's own colour is the text colour or the grey.
+     */
+    data object NameIcon : ColourRole
+
     /** The line under a zone bar, up to the average: grey under both Highlights. */
     data object ZoneAverage : ColourRole
 

@@ -1,14 +1,18 @@
 package com.alex.karoo.doppio.app.core.values
 
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
+import com.alex.karoo.doppio.app.core.field.AverageColour
+import com.alex.karoo.doppio.app.core.field.AverageTitle
 import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldName
+import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.RowSign
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.SecondarySize
+import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneBar
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.field.ZoneLook
@@ -17,6 +21,7 @@ import com.alex.karoo.doppio.app.core.format.RawUnits
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.CardNames
 import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.SpecialConfig
 import com.alex.karoo.doppio.app.core.model.SpecialId
 import com.alex.karoo.doppio.app.core.model.SpecialIds
@@ -25,6 +30,7 @@ import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.ZoneFields
+import com.alex.karoo.doppio.app.core.model.barOf
 import com.alex.karoo.doppio.app.core.model.firstPoured
 import com.alex.karoo.doppio.app.core.model.isThere
 import com.alex.karoo.doppio.app.core.model.pours
@@ -316,7 +322,7 @@ class SpecialContentTest {
             val all = text.copy(layout = layout)
             val drawn = FieldAssembler.specialStyle(all, AppSettings(), kind = kind)
             val bar = FieldAssembler.style(all.copy(zoneLook = ZoneLook.BAR), AppSettings())
-            assertEquals("$layout", bar, drawn)
+            assertEquals("$layout", bar.copy(zonesAlike = true), drawn)
             assertTrue(drawn.zoneBar)
         }
         val own = text.copy(secondarySize = SecondarySize.PLUS_3)
@@ -332,9 +338,11 @@ class SpecialContentTest {
         val header = baseline.copy(layout = Layout.HEADER)
         val drawn = FieldAssembler.specialStyle(baseline, AppSettings())
         assertEquals(
-            FieldAssembler.style(header, AppSettings()), drawn.copy(inRows = null),
+            FieldAssembler.style(header, AppSettings()).copy(zonesAlike = true),
+            drawn.copy(inRows = null),
         )
-        assertEquals(FieldAssembler.style(baseline, AppSettings()), drawn.inRows)
+        val rows = FieldAssembler.style(baseline, AppSettings()).copy(zonesAlike = true)
+        assertEquals(rows, drawn.inRows)
         assertNull(FieldAssembler.specialStyle(header, AppSettings()).inRows)
     }
 
@@ -344,7 +352,130 @@ class SpecialContentTest {
         val all = StyleSettings(mainSize = MainSize.SAME)
         val own = all.copy(secondarySize = SecondarySize.PLUS_3)
         val rows = checkNotNull(FieldAssembler.specialStyle(own, AppSettings(), all).inRows)
-        assertEquals(FieldAssembler.style(own, AppSettings(), all), rows)
+        val blend = FieldAssembler.style(own, AppSettings(), all)
+        assertEquals(blend.copy(zonesAlike = true), rows)
         assertEquals(FieldAssembler.style(all, AppSettings()), rows.ofAll)
+    }
+
+    /**
+     * With the average as the title a card of heart rate or power reads the average in the place of
+     * its zone, and Doppio works the zone out of the number: so the bar of 3 seconds is that of 3
+     * seconds. Any other card stays as it is.
+     */
+    @Test
+    fun theAverageAsTheTitleTakesThePlaceOfTheZone() {
+        val cards = listOf(
+            FieldConfig(ValueIds.HEART_RATE, ValueIds.HR_ZONE),
+            FieldConfig(ValueIds.SPEED, ValueIds.POWER_ZONE),
+            FieldConfig(ValueIds.SMOOTHED_3S_AVERAGE_POWER, ValueIds.POWER_ZONE),
+        )
+        val off = SpecialConfig(SpecialIds.TRIO, cards)
+        assertEquals(cards, off.shown)
+        assertEquals(listOf(null, null, null), cards.indices.map(off::barOf))
+        for (title in listOf(AverageTitle.BAR_BELOW, AverageTitle.BAR_ABOVE)) {
+            val on = off.copy(averageTitle = title)
+            val seconds = listOf(ValueIds.AVERAGE_HR, ValueIds.POWER_ZONE, ValueIds.AVERAGE_POWER)
+            assertEquals(seconds, on.shown.map { it.second })
+            assertEquals(listOf(ZoneKind.HR, null, ZoneKind.POWER), cards.indices.map(on::barOf))
+            val averages = cards.map { ZoneFields.withAverage(it) }
+            assertEquals(averages, on.copy(cards = averages).shown)
+        }
+        // A field of one value has its own bar, whatever is stored with it.
+        val pair = FieldConfig(ValueIds.POWER, ValueIds.AVERAGE_POWER)
+        val one = SpecialConfig(
+            SpecialIds.POWER, listOf(pair, FieldConfig(), FieldConfig()),
+            averageTitle = AverageTitle.BAR_ABOVE,
+        )
+        assertNull(one.barOf(0))
+    }
+
+    /** The settings of a Trio's cards reach its style, side by side and in rows, and no other's. */
+    @Test
+    fun aTriosOwnSettingsAreInItsStyle() {
+        val all = StyleSettings(layout = Layout.BASELINE)
+        for (kind in SpecialIds.OFFERED) {
+            val config = SpecialConfig(
+                kind, secondIcon = false, averageTitle = AverageTitle.BAR_ABOVE,
+                averageColour = AverageColour.NAME,
+            )
+            val drawn = FieldAssembler.specialStyle(config, all, AppSettings())
+            val plain = FieldAssembler.specialStyle(all, AppSettings(), kind = kind)
+            if (kind != SpecialIds.TRIO) {
+                assertEquals(plain, drawn)
+                continue
+            }
+            for (one in listOfNotNull(drawn, drawn.inRows)) {
+                assertEquals(
+                    listOf(false, AverageTitle.BAR_ABOVE, true),
+                    listOf(one.secondIcon, one.averageTitle, one.averageAsName),
+                )
+            }
+        }
+    }
+
+    /** Bars alone are in the colours of a bar whatever Zone look says: bright without a number. */
+    @Test
+    fun theBarsOverAveragesHaveTheColoursOfABar() {
+        val heart = FieldConfig(ValueIds.HEART_RATE, ValueIds.HR_ZONE)
+        val apart = FieldConfig(ValueIds.SPEED, ValueIds.POWER_ZONE)
+        fun lastZones(cards: List<FieldConfig>, title: AverageTitle, number: Boolean): Boolean {
+            val config = SpecialConfig(SpecialIds.TRIO, cards, averageTitle = title)
+            val style = StyleSettings(zoneLook = ZoneLook.TEXT, zoneNumber = number)
+            return FieldAssembler.specialPalette(config, style, Theme.DARK, shipped).lastZones
+        }
+        val alone = listOf(heart, heart, FieldConfig(ValueIds.CADENCE))
+        val mixed = listOf(heart, apart, heart)
+        assertEquals(false, lastZones(alone, AverageTitle.BAR_BELOW, number = false))
+        assertEquals(true, lastZones(alone, AverageTitle.BAR_BELOW, number = true))
+        assertEquals(true, lastZones(alone, AverageTitle.OFF, number = false))
+        assertEquals(true, lastZones(mixed, AverageTitle.BAR_BELOW, number = false))
+    }
+
+    /** A card's house blend is drawn as the card will be: its average in the name's place. */
+    @Test
+    fun aSampleOfACardHasItsBar() {
+        val zone = FieldConfig(ValueIds.HEART_RATE, ValueIds.HR_ZONE)
+        val average = FieldConfig(ValueIds.HEART_RATE, ValueIds.AVERAGE_HR)
+        val speed = FieldConfig(ValueIds.SPEED, ValueIds.AVERAGE_SPEED)
+        val off = SpecialConfig(SpecialIds.TRIO, listOf(speed, speed, speed))
+        fun sample(config: SpecialConfig, card: FieldConfig) = FieldAssembler
+            .cardSample(config, card, Slot(1), assembleCtx(), ZoneLook.BAR)
+        for (card in listOf(zone, average, speed)) {
+            val plain = FieldAssembler.sample(Slot(1), card, assembleCtx(), ZoneLook.BAR)
+            assertEquals(plain, sample(off, card))
+        }
+        val on = off.copy(averageTitle = AverageTitle.BAR_ABOVE)
+        assertEquals(sample(on, average), sample(on, zone))
+        assertEquals(ZoneKind.HR, (sample(on, zone) as FieldContent.Values).bar?.kind)
+        assertEquals(sample(off, speed), sample(on, speed))
+    }
+
+    /**
+     * Until the rider picks a colour an average as the title is as the name on the name's line, and
+     * as a second value under it or while Highlight is on that: so it gets the theme colour the
+     * way every field does. A pick holds in both places, and without such a title nothing is said.
+     */
+    @Test
+    fun anAverageAsTheTitleFollowsHighlight() {
+        val config = SpecialConfig(SpecialIds.TRIO)
+        fun asName(title: AverageTitle, colour: AverageColour, highlight: Highlight): Boolean {
+            val trio = config.copy(averageTitle = title, averageColour = colour)
+            val style = StyleSettings(highlight = highlight)
+            val drawn = FieldAssembler.specialStyle(trio, style, AppSettings())
+            assertEquals(drawn.averageAsName, drawn.inRows?.averageAsName ?: drawn.averageAsName)
+            return drawn.averageAsName
+        }
+        for (highlight in Highlight.entries) {
+            val main = highlight == Highlight.MAIN
+            assertEquals(main, asName(AverageTitle.BAR_BELOW, AverageColour.AUTO, highlight))
+            assertEquals(false, asName(AverageTitle.BAR_ABOVE, AverageColour.AUTO, highlight))
+            for (title in listOf(AverageTitle.BAR_BELOW, AverageTitle.BAR_ABOVE)) {
+                assertEquals(true, asName(title, AverageColour.NAME, highlight))
+                assertEquals(false, asName(title, AverageColour.SECOND, highlight))
+            }
+            for (colour in AverageColour.entries) {
+                assertEquals(false, asName(AverageTitle.OFF, colour, highlight))
+            }
+        }
     }
 }

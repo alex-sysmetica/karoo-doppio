@@ -13,6 +13,8 @@ import com.alex.karoo.doppio.app.core.catalogue.gen.HouseBlendTableGen
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
 import com.alex.karoo.doppio.app.core.field.Align
+import com.alex.karoo.doppio.app.core.field.AverageColour
+import com.alex.karoo.doppio.app.core.field.AverageTitle
 import com.alex.karoo.doppio.app.core.field.CaptureSigns
 import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.DrawOp
@@ -3042,12 +3044,16 @@ class FieldSessionTest(private val measured: Measured) {
     fun theFirstFrameOfAZoneBarWaitsForTheProfile() = runTest {
         val zone = FieldConfig(ValueIds.HEART_RATE, ValueIds.HR_ZONE)
         val trio = TRIO.withCard(0) { FieldConfig(ValueIds.CADENCE) }.withCard(2) { zone }
+        // Its bar is there in every look.
+        val titled = trio.copy(style = TEXT, averageTitle = AverageTitle.BAR_ABOVE)
         val waits = listOf(
             special(HEART_RATE, policies = RidePolicies()) to true,
             special(POWER, view = VIEW, policies = RidePolicies()) to true,
             special(trio, policies = RidePolicies()) to true,
             special(trio, view = VIEW, policies = RidePolicies()) to false,
             special(trio.copy(style = TEXT), policies = RidePolicies()) to false,
+            special(titled, policies = RidePolicies()) to true,
+            special(titled, view = VIEW, policies = RidePolicies()) to false,
             rig(zone, policies = RidePolicies()) to true,
             rig(zone.copy(style = TEXT), policies = RidePolicies()) to false,
             rig(HR_PAIR, policies = RidePolicies()) to false,
@@ -3107,6 +3113,77 @@ class FieldSessionTest(private val measured: Measured) {
         assertEquals(testScheduler.currentTime, rig.sink.times.last())
         assertEquals("HR, 143, 125", rig.sink.last.description)
         rig.assertHappy()
+    }
+
+    /**
+     * With the average as the title too: an average alone waits for the next number, and never
+     * holds one back. The field still says the name of each card.
+     */
+    @Test
+    fun anAverageAsTheTitleWaitsForTheNextNumber() = runTest {
+        val zone = FieldConfig(ValueIds.HEART_RATE, ValueIds.HR_ZONE)
+        val cards = listOf(zone, FieldConfig(ValueIds.CADENCE), FieldConfig())
+        val rig = special(
+            SpecialConfig(SpecialIds.TRIO, cards, averageTitle = AverageTitle.BAR_BELOW),
+        )
+        rig.start()
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        rig.send(ValueIds.AVERAGE_HR, 136.0)
+        rig.send(ValueIds.CADENCE, 88.0)
+        advance(3_000)
+        assertEquals(listOf("HR, 142, 136", "CAD, 88"), rig.cards())
+        val sent = rig.sink.frames.size
+        rig.send(ValueIds.AVERAGE_HR, 126.0)
+        advance(799)
+        assertEquals("not yet", sent, rig.sink.frames.size)
+        rig.send(ValueIds.HEART_RATE, 143.0)
+        assertEquals(testScheduler.currentTime, rig.sink.times.last())
+        assertEquals(listOf("HR, 143, 126", "CAD, 88"), rig.cards())
+        rig.assertHappy()
+    }
+
+    /** What the page of a Trio sets is on the ride, in the rider's own zones. */
+    @Test
+    fun aTriosAverageAsTheTitleIsDrawnInTheRidersZones() = runTest {
+        val zone = FieldConfig(ValueIds.HEART_RATE, ValueIds.HR_ZONE)
+        val watts = FieldConfig(ValueIds.POWER, ValueIds.POWER_ZONE)
+        val rig = special(
+            SpecialConfig(
+                SpecialIds.TRIO, listOf(zone, FieldConfig(ValueIds.CADENCE), watts),
+                averageTitle = AverageTitle.BAR_BELOW, averageColour = AverageColour.NAME,
+            ),
+        )
+        rig.start()
+        rig.send(ValueIds.HEART_RATE, 122.0)
+        rig.send(ValueIds.AVERAGE_HR, 160.0)
+        rig.send(ValueIds.POWER, 205.0)
+        rig.send(ValueIds.AVERAGE_POWER, 198.0)
+        advance(1_000)
+        val card = rig.sink.last.plan.cards.first().plan
+        val title = card.ops.filterIsInstance<DrawOp.Glyph>()
+            .filter { it.role == ColourRole.Name }
+        assertEquals("160", title.joinToString("") { it.ch.toString() })
+        // 122 is in zone 2 of PROFILE and in zone 1 of a sample.
+        assertEquals("2", ZoneBars.number(card)?.text)
+        // And 205 W in zone 3, which a sample has in zone 2.
+        assertEquals("3", ZoneBars.number(rig.sink.last.plan.cards[2].plan)?.text)
+        rig.assertHappy()
+    }
+
+    /** Secondary icon Off leaves the icon out on the ride too. */
+    @Test
+    fun aTriosBarHasNoIconOnTheRideEither() = runTest {
+        val zone = FieldConfig(ValueIds.HEART_RATE, ValueIds.HR_ZONE)
+        val icons = listOf(true, false).map { on ->
+            val rig = special(
+                SpecialConfig(SpecialIds.TRIO, listOf(zone, zone, zone), secondIcon = on),
+            )
+            rig.start()
+            advance(1_000)
+            rig.assertHappy()
+            rig.sink.last.plan.cards.first().plan.ops.count { it is DrawOp.Icon }
+        }
+        assertEquals(listOf(2, 1), icons)
     }
 
     /** Zones the rider changes on the ride are drawn at once, in the same bar. */

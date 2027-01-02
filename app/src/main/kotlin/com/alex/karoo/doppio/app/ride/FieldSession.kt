@@ -48,6 +48,7 @@ import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.model.barOf
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.core.model.isEmpty
 import com.alex.karoo.doppio.app.core.model.known
@@ -548,11 +549,12 @@ class FieldSession(
         val style = when (record) {
             is Record.OfBlend -> FieldAssembler.style(look, a.app, all = a.style)
             is Record.OfSpecial ->
-                FieldAssembler.specialStyle(look, a.app, all = a.style, record.cfg.kind)
+                FieldAssembler.specialStyle(record.cfg, look, a.app, all = a.style)
         }
         val palette = when (record) {
             is Record.OfBlend -> FieldAssembler.palette(look, theme)
-            is Record.OfSpecial -> FieldAssembler.specialPalette(look, theme, record.cfg.kind)
+            is Record.OfSpecial ->
+                FieldAssembler.specialPalette(record.cfg, look, theme, deps.catalogue)
         }.copy(ground = inputs.spot.ground)
         val facts = Facts(
             record, a.style, a.app, a.profile, theme, a.system, lang, inputs.spot.ground,
@@ -644,8 +646,9 @@ class FieldSession(
     }
 
     /**
-     * Whether the field draws a zone bar (KE-206): one of a field of one value, or a zone beside a
-     * number under the [look] Zone bar. A card that is not drawn has no reading.
+     * Whether the field draws a zone bar (KE-206): one of a field of one value or of a card with
+     * its average as the title, or a zone beside a number under the [look] Zone bar. A card that
+     * is not drawn has no reading.
      *
      * The bar's zones are the profile's, so the first frame waits for that as it waits for a
      * number: a bar never comes later than the numbers, nor does it come empty and go for a rider
@@ -653,8 +656,11 @@ class FieldSession(
      */
     private fun hasZoneBar(inputs: Inputs, look: ZoneLook): Boolean {
         val read = inputs.readings.mapNotNull { it?.id }
-        val ofOneValue = (inputs.record as? Record.OfSpecial)?.cfg?.zoneKind != null
-        if (ofOneValue) return read.isNotEmpty()
+        val cfg = (inputs.record as? Record.OfSpecial)?.cfg
+        if (cfg?.zoneKind != null) return read.isNotEmpty()
+        val onACard = cfg != null && cfg.cards.indices
+            .any { cfg.barOf(it) != null && inputs.readings.getOrNull(2 * it) != null }
+        if (onACard) return true
         return look == ZoneLook.BAR &&
             read.any { deps.catalogue.byId(it)?.source is SourceDef.ZoneStream }
     }
@@ -752,7 +758,7 @@ class FieldSession(
         is FieldContent.Unset -> content
         is FieldContent.Values ->
             content.copy(second = null, bar = content.bar?.copy(average = null))
-        is FieldContent.Cards -> content.cards.map { it?.copy(second = null) }
+        is FieldContent.Cards -> content.cards.map { it?.let(::mainPart) }
     }
 
     /** How a send ended. */
@@ -1017,9 +1023,10 @@ class FieldSession(
 /**
  * The spoken text of a frame. A field of cards says each of them with values, the first one first,
  * and before them the name on its sign where [plan] has one. Of one field it is the name as drawn
- * by [plan], its lines joined by a space, then the shown texts as drawn, joined with ", ". For
- * [content] with values: the main text and the second value as the plan fitted it, none where it
- * was dropped. For the unset tile: its hint lines. Data: no new copy.
+ * by [plan], or its full one where the average is the title, its lines joined by a space, then the
+ * shown texts as drawn, joined with ", ". For [content] with values: the main text and the second
+ * value as the plan fitted it, none where it was dropped. For the unset tile: its hint lines. Data:
+ * no new copy.
  */
 internal fun spoken(plan: FieldPlan, content: FieldContent): String {
     if (content is FieldContent.Cards) {
@@ -1034,7 +1041,10 @@ internal fun spoken(plan: FieldPlan, content: FieldContent): String {
         }
         return (sign + cards).joinToString(". ")
     }
-    val name = plan.fit.name.split('\n').filter { it.isNotBlank() }
+    // An average in the place of the name hides it from the eye alone.
+    val title = content is FieldContent.Values && content.bar != null && plan.fit.name.isEmpty()
+    val drawn = if (title) content.name.full else plan.fit.name
+    val name = drawn.split('\n').filter { it.isNotBlank() }
     val shown = when (content) {
         is FieldContent.Values -> listOfNotNull(mainText(content.main), plan.fit.secondText)
         is FieldContent.Unset -> {

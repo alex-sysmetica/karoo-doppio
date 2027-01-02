@@ -1,5 +1,7 @@
 package com.alex.karoo.doppio.app.core.store
 
+import com.alex.karoo.doppio.app.core.field.AverageColour
+import com.alex.karoo.doppio.app.core.field.AverageTitle
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.IconOrder
 import com.alex.karoo.doppio.app.core.field.Layout
@@ -87,13 +89,17 @@ class SettingsCodecTest {
                 FieldConfig(ValueId("HEART_RATE"), ValueId("HR_ZONE")),
             ),
             names = CardNames.SMALLER,
+            secondIcon = false,
+            averageTitle = AverageTitle.BAR_ABOVE,
+            averageColour = AverageColour.NAME,
         )
         val kv = MapKeyValue()
         assertEquals(setOf("special.2"), edit(kv) { copy(specials = specials.with(2, trio)) })
         assertEquals(
             """{"kind":"trio","main":"SPEED","second":"AVERAGE_SPEED",""" +
                 """"main2":"SMOOTHED_3S_AVERAGE_POWER","main3":"HEART_RATE",""" +
-                """"second3":"HR_ZONE","names":"smaller",""" +
+                """"second3":"HR_ZONE","names":"smaller","secondIcon":false,""" +
+                """"averageTitle":"bar_above","averageColour":"name",""" +
                 """"tap":"ring_bell","bellVolume":3}""",
             kv.map["special.2"],
         )
@@ -401,6 +407,7 @@ class SettingsCodecTest {
     fun everyEnumConstantIsReadAndWrittenAsItsStoredText() {
         val ofOthers = setOf(
             "CardColour", "HomeRider", "TapIconColour", "CardNames", "NightMode", "NightIdle",
+            "AverageTitle", "AverageColour",
         )
         assertEquals(codec.enumTexts.keys, enumKeys.values.toSet() + ofOthers)
         for ((key, name) in enumKeys) {
@@ -1096,6 +1103,8 @@ class SettingsCodecTest {
         mapOf(
             "TapIconColour" to listOf("text", "grey", "colour"),
             "CardNames" to listOf("short", "smaller"),
+            "AverageTitle" to listOf("off", "bar_below", "bar_above"),
+            "AverageColour" to listOf("auto", "name", "second"),
             "Layout" to listOf("baseline", "header"),
             "IconOrder" to listOf("main_first", "secondary_first"),
             "SecondarySize" to
@@ -1146,7 +1155,8 @@ class SettingsCodecTest {
 
     /** The stored keys of a specialty field, in order (KE-201). */
     private val specialKeys = listOf(
-        "kind", "main", "second", "main2", "second2", "main3", "second3", "names", "tap",
+        "kind", "main", "second", "main2", "second2", "main3", "second3", "names",
+        "secondIcon", "averageTitle", "averageColour", "tap",
         "tapIcon", "tapIconColour", "bellVolume", "videoLength", "captureBeep", "style",
     )
 

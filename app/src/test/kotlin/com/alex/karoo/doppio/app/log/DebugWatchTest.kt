@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.log
 
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
+import com.alex.karoo.doppio.app.core.field.AverageTitle
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneLook
@@ -38,6 +39,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -84,6 +86,28 @@ class DebugWatchTest {
         assertEquals("ride RECORDING", log.details[1])
         assertTrue(log.details[2], log.details[2].startsWith("locale tag=en-US zone=Europe/Warsaw"))
         job.cancel()
+    }
+
+    /** A Trio's line names its average title and its second icon once they are changed. */
+    @Test
+    fun aTriosLineSaysWhatItsAveragesShow() = runTest {
+        backgroundScope.launch { watch.run(watch.snapshot()) }
+        runCurrent()
+        val heart = FieldConfig(ValueIds.HEART_RATE, ValueIds.HR_ZONE)
+        val trio = SpecialConfig(SpecialIds.TRIO, listOf(heart, FieldConfig(), FieldConfig()))
+        store.edit { special(SpecialSlot(2)) { trio } }
+        runCurrent()
+        val plain = log.details.last()
+        assertFalse(plain, "title=" in plain || "icon=" in plain)
+        store.edit {
+            special(SpecialSlot(2)) {
+                trio.copy(secondIcon = false, averageTitle = AverageTitle.BAR_ABOVE)
+            }
+        }
+        runCurrent()
+        val line = log.details.last()
+        assertTrue(line, "HEART_RATE+AVERAGE_HR" in line)
+        assertTrue(line, line.contains(" title=BAR_ABOVE colour=AUTO icon=off"))
     }
 
     /** A specialty field is one line, with a pair per card (KE-201). */

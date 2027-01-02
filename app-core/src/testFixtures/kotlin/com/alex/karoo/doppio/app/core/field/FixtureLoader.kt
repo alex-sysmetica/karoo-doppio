@@ -273,6 +273,7 @@ object FixtureLoader {
                 ?.let { NameProbe(it.text("main"), it.textOrNull("second")) },
             widest = if ("widest" in o) o.text("widest") else null,
             bar = o["bar"]?.jsonObject?.let(::bar),
+            mainRoom = if ("mainRoom" in o) o.text("mainRoom") else null,
         )
         "Unset" -> FieldContent.Unset(
             name = name(o),
@@ -349,6 +350,10 @@ object FixtureLoader {
         over1000 = "over1000" in o,
         barOneColour = "barOneColour" !in o,
         zoneMain = "zoneMain" in o,
+        secondIcon = "secondIcon" !in o,
+        zonesAlike = "zonesAlike" in o,
+        averageTitle = if ("averageTitle" in o) o.enum("averageTitle") else AverageTitle.OFF,
+        averageAsName = "averageAsName" in o,
     )
 
     private fun env(o: JsonObject) = FieldEnv(

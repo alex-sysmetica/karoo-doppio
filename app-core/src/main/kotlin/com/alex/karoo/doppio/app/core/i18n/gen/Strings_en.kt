@@ -36,6 +36,14 @@ object StringsEn : Strings {
             "auto_time_to_sun" to "To sunset\u00A0/ sunrise",
             "auto_to_poi_or_dest" to "To POI\u00A0/ destination",
             "average_bar" to "Average bar",
+            "average_bar_above" to "Bar above",
+            "average_bar_below" to "Bar below",
+            "average_colour" to "Average colour",
+            "average_colour_help" to "Which jersey the average wears.",
+            "average_colour_title" to "Title",
+            "average_title" to "Average as title",
+            "average_title_help" to "Heart rate and power trade their name for the average, with " +
+                "a zone bar.",
             "avg_cadence" to "Avg cadence",
             "avg_hr" to "Avg HR",
             "avg_power" to "Avg power",
@@ -529,6 +537,7 @@ object StringsEn : Strings {
             "secondary_font" to "Secondary font",
             "secondary_font_help" to "The second value in the main’s font, or in the name’s " +
                 "narrow one.",
+            "secondary_icon" to "Secondary icon",
             "secondary_line" to "Secondary line",
             "secondary_size" to "Secondary size",
             "select" to "Select",
@@ -649,6 +658,7 @@ object StringsEn : Strings {
             "style_same" to "Default style",
             "style_secondary_example_label" to "Example field: speed 27.8, with average speed " +
                 "21.5. Secondary size {0}, Secondary font {1}",
+            "style_secondary_icon_help" to "Leave it out, and the zone bar stretches its legs.",
             "style_secondary_line_help" to "The second value under the name, or riding up top.",
             "style_secondary_size_help" to "Top up the second value; the main makes room.",
             "style_zone_bar_colour_help" to "One jersey for the whole bar, or each zone in its " +

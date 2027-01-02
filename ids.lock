@@ -31,6 +31,12 @@ colour noir
 colour pumpkin
 colour raspberry
 colour starlight
+enum AverageColour.auto
+enum AverageColour.name
+enum AverageColour.second
+enum AverageTitle.bar_above
+enum AverageTitle.bar_below
+enum AverageTitle.off
 enum Bold.off
 enum Bold.plus_1
 enum Bold.plus_2
@@ -295,6 +301,8 @@ key doppio/field.9.videoLength
 key doppio/field.9.zoneDetail # reserved: retired by KE-206 (a zone's look is a style setting), never reused
 key doppio/schema
 key doppio/special.1
+key doppio/special.1.averageColour
+key doppio/special.1.averageTitle
 key doppio/special.1.bellVolume
 key doppio/special.1.captureBeep
 key doppio/special.1.kind
@@ -305,6 +313,7 @@ key doppio/special.1.names
 key doppio/special.1.second
 key doppio/special.1.second2
 key doppio/special.1.second3
+key doppio/special.1.secondIcon
 key doppio/special.1.style
 key doppio/special.1.tap
 key doppio/special.1.tapIcon
@@ -314,6 +323,8 @@ key doppio/special.1.zoneDetail # reserved: retired by KE-206 (a zone's look is 
 key doppio/special.1.zoneDetail2 # reserved: retired by KE-206 (a zone's look is a style setting), never reused
 key doppio/special.1.zoneDetail3 # reserved: retired by KE-206 (a zone's look is a style setting), never reused
 key doppio/special.2
+key doppio/special.2.averageColour
+key doppio/special.2.averageTitle
 key doppio/special.2.bellVolume
 key doppio/special.2.captureBeep
 key doppio/special.2.kind
@@ -324,6 +335,7 @@ key doppio/special.2.names
 key doppio/special.2.second
 key doppio/special.2.second2
 key doppio/special.2.second3
+key doppio/special.2.secondIcon
 key doppio/special.2.style
 key doppio/special.2.tap
 key doppio/special.2.tapIcon
@@ -333,6 +345,8 @@ key doppio/special.2.zoneDetail # reserved: retired by KE-206 (a zone's look is 
 key doppio/special.2.zoneDetail2 # reserved: retired by KE-206 (a zone's look is a style setting), never reused
 key doppio/special.2.zoneDetail3 # reserved: retired by KE-206 (a zone's look is a style setting), never reused
 key doppio/special.3
+key doppio/special.3.averageColour
+key doppio/special.3.averageTitle
 key doppio/special.3.bellVolume
 key doppio/special.3.captureBeep
 key doppio/special.3.kind
@@ -343,6 +357,7 @@ key doppio/special.3.names
 key doppio/special.3.second
 key doppio/special.3.second2
 key doppio/special.3.second3
+key doppio/special.3.secondIcon
 key doppio/special.3.style
 key doppio/special.3.tap
 key doppio/special.3.tapIcon
@@ -352,6 +367,8 @@ key doppio/special.3.zoneDetail # reserved: retired by KE-206 (a zone's look is 
 key doppio/special.3.zoneDetail2 # reserved: retired by KE-206 (a zone's look is a style setting), never reused
 key doppio/special.3.zoneDetail3 # reserved: retired by KE-206 (a zone's look is a style setting), never reused
 key doppio/special.4
+key doppio/special.4.averageColour
+key doppio/special.4.averageTitle
 key doppio/special.4.bellVolume
 key doppio/special.4.captureBeep
 key doppio/special.4.kind
@@ -362,6 +379,7 @@ key doppio/special.4.names
 key doppio/special.4.second
 key doppio/special.4.second2
 key doppio/special.4.second3
+key doppio/special.4.secondIcon
 key doppio/special.4.style
 key doppio/special.4.tap
 key doppio/special.4.tapIcon
@@ -371,6 +389,8 @@ key doppio/special.4.zoneDetail # reserved: retired by KE-206 (a zone's look is 
 key doppio/special.4.zoneDetail2 # reserved: retired by KE-206 (a zone's look is a style setting), never reused
 key doppio/special.4.zoneDetail3 # reserved: retired by KE-206 (a zone's look is a style setting), never reused
 key doppio/special.5
+key doppio/special.5.averageColour
+key doppio/special.5.averageTitle
 key doppio/special.5.bellVolume
 key doppio/special.5.captureBeep
 key doppio/special.5.kind
@@ -381,6 +401,7 @@ key doppio/special.5.names
 key doppio/special.5.second
 key doppio/special.5.second2
 key doppio/special.5.second3
+key doppio/special.5.secondIcon
 key doppio/special.5.style
 key doppio/special.5.tap
 key doppio/special.5.tapIcon

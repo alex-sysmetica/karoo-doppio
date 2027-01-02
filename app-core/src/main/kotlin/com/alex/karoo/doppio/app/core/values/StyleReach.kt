@@ -9,7 +9,10 @@ import com.alex.karoo.doppio.app.core.field.IconChoices
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.i18n.FieldNames
 import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.SpecialConfig
+import com.alex.karoo.doppio.app.core.model.barOf
 import com.alex.karoo.doppio.app.core.model.known
+import com.alex.karoo.doppio.app.core.model.shown
 
 /**
  * Which settings of a style one field can show (KE-199): the field's own Style page has these and
@@ -29,6 +32,10 @@ import com.alex.karoo.doppio.app.core.model.known
  * - [bar]: it always is a zone bar over its average (KE-206), a specialty field of one value. So it
  *   has no Zone look to pick, and it alone has an Average bar. Its layout and its zone settings
  *   are on the page of the field itself, not on its Style page.
+ * - [bars]: a zone of it is a bar whatever Zone look says: of a Trio with an average as a title. So
+ *   Zone number and Bar colour are always there.
+ * - [barAlone]: all its zones are such bars. So it has no Zone look to pick.
+ * - [line]: a second value of it stands on a line to pick, which an average as a title does not.
  * - [longNames]: its name is too long for a narrow field, so Long names decides how it is drawn.
  * - [lapAvgBar]: it has an icon of a lap average, the only ones with a bar.
  *
@@ -42,6 +49,9 @@ data class StyleReach(
     val bar: Boolean = false,
     val longNames: Boolean = false,
     val lapAvgBar: Boolean = false,
+    val bars: Boolean = false,
+    val barAlone: Boolean = false,
+    val line: Boolean = false,
 ) {
     companion object {
         /**
@@ -50,10 +60,25 @@ data class StyleReach(
          */
         fun ofCards(cards: List<StyleReach>): StyleReach = StyleReach(
             second = cards.any { it.second },
+            line = cards.any { it.line },
             text = cards.any { it.text },
             zones = cards.flatMap { it.zones }.toSet(),
             lapAvgBar = cards.any { it.lapAvgBar },
+            bars = cards.any { it.bars },
+            barAlone = cards.filter { it.zones.isNotEmpty() }
+                .let { zoned -> zoned.isNotEmpty() && zoned.all { it.barAlone } },
         )
+
+        /**
+         * What each card of the Trio [config] can show, [of] its two values. One with its average
+         * as the title has the settings of its zones, which its values do not say.
+         */
+        fun perCard(config: SpecialConfig, of: (FieldConfig) -> StyleReach): List<StyleReach> =
+            config.shown.mapIndexed { i, card ->
+                val reach = of(card)
+                val zones = config.barOf(i) ?: return@mapIndexed reach
+                reach.copy(zones = setOf(zones), bars = true, barAlone = true, line = false)
+            }
 
         /** Of a specialty field of one value, whose pair has this [reach], in the zones [kind]. */
         fun ofZones(reach: StyleReach, kind: ZoneKind): StyleReach =
@@ -82,6 +107,7 @@ data class StyleReach(
             return StyleReach(
                 layout = second != null,
                 second = second != null,
+                line = second != null,
                 text = second != null && zone == null,
                 zones = setOfNotNull(zone),
                 longNames = mains.any {

@@ -186,10 +186,14 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
     private fun content(state: FieldAppState, slot: Slot, pick: SlotPick, ctx: AssembleCtx) =
         StatePlan.content(slot, pick, ctx, state.style.zoneLook, state.view.special)
 
-    /** The state's style; a field with zones of its own has them as a bar under any Zone look. */
+    /**
+     * The state's style; a field with zones of its own has them as a bar under any Zone look, and
+     * what the specialty fields alone have.
+     */
     private fun style(state: FieldAppState, content: FieldContent): FieldStyle {
         val ofOneValue = (content as? FieldContent.Values)?.bar != null
-        return state.fieldStyle().let { if (ofOneValue) it.copy(zoneBar = true) else it }
+        val style = state.fieldStyle()
+        return if (ofOneValue) style.copy(zoneBar = true, zonesAlike = true) else style
     }
 
     /** One field in [key], planned with the state's style; a plan that throws falls back. */

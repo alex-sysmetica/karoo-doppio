@@ -24,6 +24,9 @@ object RowSlots {
     val SECOND_VALUE = IconSlot("row_second_value")
     val ON_TAP = IconSlot("row_on_tap")
 
+    /** Trim the peaks: a peak with its top cut off under a dashed line. */
+    val TRIM = IconSlot("row_trim")
+
     /** The cards of a Trio: a field of three cells with that one filled. */
     val CARD_LEFT = IconSlot("row_card_left")
     val CARD_MIDDLE = IconSlot("row_card_middle")

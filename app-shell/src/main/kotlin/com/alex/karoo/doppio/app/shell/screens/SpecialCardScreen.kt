@@ -51,7 +51,9 @@ object SpecialCardScreen : Screen<BuildCtx> {
                 val clear = clearButton(
                     ctx, ctx.t[StringIds.CLEAR_THIS_CARD],
                     next = Outcome(focus = StopId("rBlend"), scroll = 0),
-                ) { c -> pair.cup.edit(c.editor) { it.copy(main = null, second = null) } }
+                ) { c -> pair.cup.edit(c.editor) {
+                    it.copy(main = null, second = null, trimPeaks = false)
+                } }
                 buttonLinks(this, listOf(clear))
             }
             start = StopId(if (pair.main == null) "rBlend" else "rMain")

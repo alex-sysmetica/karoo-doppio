@@ -54,6 +54,9 @@ data class ValueDef(
 ) {
     /** An auto-switch value: it shows one of two others, and the lists say so with a tag. */
     val auto: Boolean get() = source is SourceDef.Auto
+
+    /** A value nobody could try: the lists say so with a tag (KE-240). */
+    val untested: Boolean get() = trust == Trust.UNTESTED
 }
 
 /**
@@ -69,7 +72,7 @@ enum class Role { BOTH, SECOND_ONLY, MAIN_ONLY }
 enum class FormatId { INT, DEC_1, DEC_2, DURATION, CLOCK, PERCENT, DRAIN, N_OF_TOTAL, ZONE }
 
 /** Picks the unit conversion in `Formatter`. */
-enum class UnitFamily { NONE, SPEED, DISTANCE, ELEVATION }
+enum class UnitFamily { NONE, SPEED, DISTANCE, ELEVATION, TEMPERATURE }
 
 /**
  * What must be true before the value has a number. Two are evaluated in code: [LAP_DONE], and
@@ -77,8 +80,11 @@ enum class UnitFamily { NONE, SPEED, DISTANCE, ELEVATION }
  */
 enum class Gate { NONE, LAP_DONE, ROUTE, CLIMB, WORKOUT, BATTERY_1PCT }
 
-/** How well the raw unit of the value is known. */
-enum class Trust { DEVICE, SDK, IDENTITY, REPORTED }
+/**
+ * How well the raw unit of the value is known. [UNTESTED]: nobody could try the value at all, for
+ * want of its sensor. It ships all the same, and the lists say so with a tag.
+ */
+enum class Trust { DEVICE, SDK, IDENTITY, REPORTED, UNTESTED }
 
 /** The example a preview draws in place of a live value. */
 sealed interface Sample {

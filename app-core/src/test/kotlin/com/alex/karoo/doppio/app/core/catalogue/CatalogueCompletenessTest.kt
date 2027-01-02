@@ -43,10 +43,10 @@ class CatalogueCompletenessTest {
 
     @Test
     fun theCatalogueHoldsTheOfferedSet() {
-        assertEquals("offered values", 89, offered.size)
-        assertEquals("picker groups", 11, groups.size)
-        assertEquals("blend categories", 9, categories.size)
-        assertEquals("house blends", 48, HouseBlendTableGen.rows.size)
+        assertEquals("offered values", 103, offered.size)
+        assertEquals("picker groups", 12, groups.size)
+        assertEquals("blend categories", 10, categories.size)
+        assertEquals("house blends", 57, HouseBlendTableGen.rows.size)
     }
 
     @Test
@@ -139,7 +139,7 @@ class CatalogueCompletenessTest {
     fun noLapValueHasAMarkChoiceAndOnlyLapValuesTakeTheBar() {
         for (row in offered) {
             val choice = IconChoicesGen.of(row.icons.single())
-            val lap = row.group == GroupIds.LAP
+            val lap = row.group == GroupIds.LAP || GroupIds.LAP in row.tags
             val where = row.id.value
             assertFalse("$where: a lap value's mark", lap && choice is IconChoice.Mark)
             assertFalse("$where: the bar off a lap", !lap && choice is IconChoice.Bar)
@@ -148,7 +148,9 @@ class CatalogueCompletenessTest {
         assertEquals(
             listOf(
                 ValueIds.MAX_SPEED, ValueIds.MAX_POWER, ValueIds.DOPPIO_AUTO_TIME_TO_SUN,
-                ValueIds.TIME_TO_SUNRISE, ValueIds.TIME_TO_SUNSET, ValueIds.WORKOUT_POWER_TARGET,
+                ValueIds.TIME_TO_SUNRISE, ValueIds.TIME_TO_SUNSET,
+                ValueIds.AVERAGE_CORE_TEMP_LAP, ValueIds.AVERAGE_SKIN_TEMP_LAP,
+                ValueIds.WORKOUT_POWER_TARGET,
                 ValueIds.AVERAGE_SPEED_LAP, ValueIds.POWER_LAP, ValueIds.AVERAGE_LAP_HR,
                 ValueIds.CADENCE_LAP, ValueIds.AVERAGE_ELEVATION_LAP,
             ),
@@ -211,8 +213,8 @@ class CatalogueCompletenessTest {
         val derived = offered.mapNotNull { row ->
             (row.source as? SourceDef.Derived)?.let { row to it.calc }
         }
-        assertEquals(12, derived.size)
-        assertEquals("a calculation is read twice", 12, derived.map { it.second }.toSet().size)
+        assertEquals(15, derived.size)
+        assertEquals("a calculation is read twice", 15, derived.map { it.second }.toSet().size)
         for ((row, calc) in derived) {
             assertNotNull(row.id.value, DerivedTable.of(calc))
             assertTrue("${row.id.value}: the id", row.id.value.startsWith("doppio:"))
@@ -247,14 +249,15 @@ class CatalogueCompletenessTest {
             listOf(
                 GroupIds.SPEED, GroupIds.POWER, GroupIds.HEART_RATE, GroupIds.CADENCE,
                 GroupIds.CLIMB, GroupIds.DISTANCE, GroupIds.TIME, GroupIds.NAVIGATION,
-                GroupIds.BATTERY, GroupIds.WORKOUT, GroupIds.LAP,
+                GroupIds.TEMPERATURE, GroupIds.BATTERY, GroupIds.WORKOUT, GroupIds.LAP,
             ),
             groups.map { it.id },
         )
         assertEquals(
             listOf(
                 GroupIds.SPEED, GroupIds.POWER, GroupIds.HEART_RATE, GroupIds.CADENCE,
-                GroupIds.CLIMB, GroupIds.TRIP, GroupIds.POI, GroupIds.TIME, GroupIds.BATTERY,
+                GroupIds.CLIMB, GroupIds.TRIP, GroupIds.POI, GroupIds.TIME,
+                GroupIds.TEMPERATURE, GroupIds.BATTERY,
             ),
             categories.map { it.id },
         )

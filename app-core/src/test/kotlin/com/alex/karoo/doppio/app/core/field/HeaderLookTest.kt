@@ -140,28 +140,29 @@ class HeaderLookTest {
          * smaller where it was dropped.
          * Re-pinned by KE-206 on the same engine, with a zone chip as Text draws it: its small bars
          * go, and the chip stays as it is here.
+         * Re-pinned by KE-240: nine more house blends. Without them every hash is as it was.
          */
         val APPROVED: Map<String, String> = mapOf(
-            "478x200" to "c1a95f76c1648f85",
-            "478x190" to "7b0403958c629789",
-            "478x148" to "53a7eb59bd46a3fb",
-            "238x148" to "3743158dbcb1c296",
-            "238x126" to "54eff77906bffbb3",
-            "238x126L" to "e2cb5ba1cf41e1e7",
-            "236x125" to "99fe6556f91fe45d",
-            "474x167" to "16e1da43ca724e9c",
-            "474x125" to "df7b2f689fdc8764",
-            "478x126" to "7a61296762df2858",
-            "478x228" to "9f7efd54eef149bd",
-            "478x216" to "b194694bd1f90ac2",
-            "478x168" to "1c19ae163771923d",
-            "478x142" to "2d62a2f01f5585f8",
-            "238x168" to "903885fb3fde9492",
-            "238x142" to "824b3e2022850624",
-            "238x142L" to "2811cd21c1f66ad5",
-            "236x141" to "e9b936788d2ebd00",
-            "474x188" to "87c85d7219f39db1",
-            "474x141" to "ed6755b43ab9e914",
+            "478x200" to "00ca2e76180c9138",
+            "478x190" to "7fe179592ac72e72",
+            "478x148" to "eaf740ce5c1b9f2e",
+            "238x148" to "92c519317e010948",
+            "238x126" to "1b9fc56ccdca4900",
+            "238x126L" to "757fef0dceba97aa",
+            "236x125" to "877952307c40f2c4",
+            "474x167" to "dd27aa230ac56933",
+            "474x125" to "adac51fa27ed989a",
+            "478x126" to "560f2edcceef6a1c",
+            "478x228" to "e7a73202d72dee55",
+            "478x216" to "4a2f22492d69c09f",
+            "478x168" to "85c4728f24545c60",
+            "478x142" to "73a6634dffbd525c",
+            "238x168" to "267179a29ec006ba",
+            "238x142" to "117213c94e10a49a",
+            "238x142L" to "703e1cdc5108a8df",
+            "236x141" to "4bb03c0c394228dc",
+            "474x188" to "07ab4ce190e897fa",
+            "474x141" to "693189f76440c788",
         )
     }
 }

@@ -43,6 +43,8 @@ import com.alex.karoo.doppio.app.core.model.hasOwnStyle
 import com.alex.karoo.doppio.app.core.model.tapOf
 import com.alex.karoo.doppio.app.core.sun.LastPlace
 import com.alex.karoo.doppio.app.core.sun.Place
+import com.alex.karoo.doppio.app.core.values.derived.AirMemory
+import com.alex.karoo.doppio.app.core.values.derived.AirSpan
 import com.alex.karoo.doppio.app.core.values.derived.ClimbStart
 import com.alex.karoo.doppio.app.core.values.derived.RideMemory
 import org.junit.Assert.assertEquals
@@ -504,6 +506,27 @@ class SettingsCodecTest {
             assertEquals(bad, null, SettingsCodec.readClimb(MapKeyValue("climb" to bad)))
         }
         assertEquals(null, SettingsCodec.readClimb(MapKeyValue()))
+    }
+
+    /** The air temperatures of the ride (KE-240): every number, or nothing at all. */
+    @Test
+    fun theAirOfTheRideIsThereAndBackAndABrokenOneIsNone() {
+        val air = AirMemory(
+            rideTimeMs = 7_203_000, wallMs = 1_798_000_000_000, boot = 41, upMs = 9_000_000,
+            distanceM = 40_008.5, distanceMs = 7_198_000,
+            low = 11.0, high = 12.0, stillMs = 300_000, stoodMs = 45_000, rolledMs = 5_000,
+            all = AirSpan(-3.0, 21.5, 7.75, 7_200_000),
+            trimmed = AirSpan(-3.0, 12.5, 6.25, 5_400_000),
+        )
+        val text = SettingsCodec.airText(air)
+        assertEquals(air, SettingsCodec.readAir(MapKeyValue("air" to text)))
+        for (bad in listOf("", "[]", "{}", text.replace("\"allAverage\"", "\"mean\""))) {
+            assertEquals(bad, null, SettingsCodec.readAir(MapKeyValue("air" to bad)))
+        }
+        assertEquals(null, SettingsCodec.readAir(MapKeyValue()))
+        val less = air.copy(boot = null, upMs = null, distanceM = null, distanceMs = null)
+        val stored = MapKeyValue("air" to SettingsCodec.airText(less))
+        assertEquals("no boot time, no distance", less, SettingsCodec.readAir(stored))
     }
 
     // What this build does not know.
@@ -1047,10 +1070,14 @@ class SettingsCodecTest {
         }
         val ride = listOf("ride") + properties<RideMemory>().map { "ride.$it" }
         val climb = listOf("climb") + properties<ClimbStart>().map { "climb.$it" }
+        val air = listOf("air") + properties<AirMemory>().flatMap { name ->
+            if (name != "all" && name != "trimmed") return@flatMap listOf("air.$name")
+            properties<AirSpan>().map { "air.$name" + it.replaceFirstChar(Char::uppercase) }
+        }
         val place = listOf("place", "place.lat", "place.lng", "place.zone")
         assertEquals(
             (listOf("schema") + fields + specials + rest).map { "doppio/$it" } +
-                (ride + climb + place + "captureDeclined").map { "doppio_runtime/$it" },
+                (ride + climb + air + place + "captureDeclined").map { "doppio_runtime/$it" },
             codec.keys,
         )
     }
@@ -1141,13 +1168,14 @@ class SettingsCodecTest {
     /** The stored keys of a Blend, in order. */
     private val fieldKeys = listOf(
         "main", "second", "tap", "tapIcon", "tapIconColour", "bellVolume", "videoLength",
-        "captureBeep", "style",
+        "captureBeep", "trimPeaks", "style",
     )
 
     /** The stored keys of a specialty field, in order (KE-201). */
     private val specialKeys = listOf(
-        "kind", "main", "second", "main2", "second2", "main3", "second3", "names", "tap",
-        "tapIcon", "tapIconColour", "bellVolume", "videoLength", "captureBeep", "style",
+        "kind", "main", "second", "trimPeaks", "main2", "second2", "trimPeaks2", "main3", "second3",
+        "trimPeaks3", "names", "tap", "tapIcon", "tapIconColour", "bellVolume", "videoLength",
+        "captureBeep", "style",
     )
 
     private val recordProperties: Map<String, List<String>> = mapOf(

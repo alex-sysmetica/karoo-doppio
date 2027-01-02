@@ -1794,6 +1794,68 @@ class ValueHubTest {
         assertTrue(seen.last() is Reading.NoData)
     }
 
+    /**
+     * The lowest, highest and average temperature (KE-240) follow the whole ride while no page
+     * shows them, the three from one memory, and a restart of the app goes on with them.
+     */
+    @Test
+    fun theTemperaturesOfTheRideAreFollowedWithoutTheirFields() = runTest {
+        val ids = listOf(
+            ValueIds.DOPPIO_MIN_TEMPERATURE, ValueIds.DOPPIO_MAX_TEMPERATURE,
+            ValueIds.DOPPIO_AVG_TEMPERATURE,
+        )
+        link.ride.value = RidePhase.RECORDING
+        var metres = 0.0
+        var seconds = 0
+        fun ride(steps: Int, air: Double, step: Double = 70.0) = repeat(steps) {
+            advanceTimeBy(10_000)
+            seconds += 10
+            metres += step
+            send(ValueIds.TEMPERATURE, air)
+            send(ValueIds.RIDE_TIME, seconds * 1_000.0)
+            send(ValueIds.DISTANCE, metres)
+        }
+        val first = hub()
+        first.pin(ids.toSet())
+        runCurrent()
+        ride(30, air = 20.0)
+        assertEquals("it waits", Reading.NoData(Why.NOT_YET), watch(first, ids[1], true).last())
+        assertEquals(Reading.Live(20.0), watch(first, ids[1]).last())
+        ride(10, air = 20.0)
+        ride(10, air = 15.0)
+        first.pin(emptySet())
+
+        val next = ValueHub(
+            link, catalogue, RuntimeStore(kv), { testScheduler.currentTime }, { null },
+            backgroundScope, log,
+        )
+        next.pin(ids.toSet())
+        runCurrent()
+        val watched = listOf(false, true).associateWith { trimmed ->
+            ids.map { watch(next, it, trimmed) to watchShown(next, it, trimmed) }
+        }
+        fun seen(trimmed: Boolean) = watched.getValue(trimmed).map { (readings, shown) ->
+            assertEquals(readings.last(), shown.last().reading)
+            (readings.last() as Reading.Live).value
+        }
+        ride(10, air = 10.0)
+        assertEquals(listOf(10.0, 20.0), seen(trimmed = true).take(2))
+        assertEquals(15.0, seen(trimmed = true)[2], 0.4)
+        assertEquals("the first five minutes count too", 17.5, seen(trimmed = false)[2], 0.2)
+
+        // Half an hour in a warm room that nobody paused: one field counts it, the other does not.
+        ride(1, air = 10.0, step = 0.0)
+        ride(180, air = 24.0, step = 0.0)
+        assertEquals(listOf(10.0, 20.0), seen(trimmed = true).take(2))
+        assertEquals(listOf(10.0, 24.0), seen(trimmed = false).take(2))
+
+        link.ride.value = RidePhase.IDLE
+        runCurrent()
+        for ((readings, _) in watched.values.flatten()) {
+            assertEquals(Reading.NoData(Why.NOT_YET), readings.last())
+        }
+    }
+
     @Test
     fun aPinKeepsTheMemoryInputsOpenWithNoReader() = runTest {
         link.ride.value = RidePhase.RECORDING
@@ -2348,9 +2410,13 @@ class ValueHubTest {
     }
 
     /** What [id] shows, collected from now on. */
-    private fun TestScope.watchShown(hub: ValueHub, id: ValueId): List<ShownReading> {
+    private fun TestScope.watchShown(
+        hub: ValueHub,
+        id: ValueId,
+        trimmed: Boolean = false,
+    ): List<ShownReading> {
         val seen = mutableListOf<ShownReading>()
-        backgroundScope.launch { hub.shown(id).toList(seen) }
+        backgroundScope.launch { hub.shown(id, trimmed).toList(seen) }
         runCurrent()
         return seen
     }
@@ -2369,9 +2435,13 @@ class ValueHubTest {
     )
 
     /** The readings of [id] so far, collected from now on. */
-    private fun TestScope.watch(hub: ValueHub, id: ValueId): List<Reading> {
+    private fun TestScope.watch(
+        hub: ValueHub,
+        id: ValueId,
+        trimmed: Boolean = false,
+    ): List<Reading> {
         val seen = mutableListOf<Reading>()
-        backgroundScope.launch { hub.reading(id).toList(seen) }
+        backgroundScope.launch { hub.reading(id, trimmed).toList(seen) }
         runCurrent()
         return seen
     }

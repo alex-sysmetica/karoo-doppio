@@ -24,10 +24,10 @@ class IconChoicesGenTest {
         ids.mapNotNull { id -> IconChoicesGen.of(id)?.let { id to it } }
 
     @Test
-    fun sixteenChoiceIdsElevenOfThemMarksAndFiveBars() {
-        assertEquals(16, choices.size)
+    fun eighteenChoiceIdsElevenOfThemMarksAndSevenBars() {
+        assertEquals(18, choices.size)
         assertEquals(11, choices.count { it.second is IconChoice.Mark })
-        assertEquals(5, choices.count { it.second is IconChoice.Bar })
+        assertEquals(7, choices.count { it.second is IconChoice.Bar })
     }
 
     @Test

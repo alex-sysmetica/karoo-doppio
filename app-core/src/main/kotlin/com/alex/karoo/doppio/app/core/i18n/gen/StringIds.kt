@@ -20,9 +20,12 @@ object StringIds {
     val AUTO_TO_POI_OR_DEST = StringId("auto_to_poi_or_dest")
     val AVERAGE_BAR = StringId("average_bar")
     val AVG_CADENCE = StringId("avg_cadence")
+    val AVG_CORE_TEMP = StringId("avg_core_temp")
     val AVG_HR = StringId("avg_hr")
     val AVG_POWER = StringId("avg_power")
+    val AVG_SKIN_TEMP = StringId("avg_skin_temp")
     val AVG_SPEED = StringId("avg_speed")
+    val AVG_TEMPERATURE = StringId("avg_temperature")
     val BACK = StringId("back")
     val BADGE_NEW = StringId("badge_new")
     val BAR_ADD_TO_RIDE = StringId("bar_add_to_ride")
@@ -97,6 +100,7 @@ object StringIds {
     val CONTRIB_STEP_1 = StringId("contrib_step_1")
     val CONTRIB_STEP_2 = StringId("contrib_step_2")
     val CONTROL_CENTER = StringId("control_center")
+    val CORE_TEMP = StringId("core_temp")
     val CUSTOM_NEW_BODY = StringId("custom_new_body")
     val CUSTOM_NEW_HEADING = StringId("custom_new_heading")
     val CUSTOM_NEW_NOTE = StringId("custom_new_note")
@@ -109,11 +113,13 @@ object StringIds {
     val DESC_CLIMB_TOP_AND_WHEN = StringId("desc_climb_top_and_when")
     val DESC_CLIMBING_LEFT_AND_TOP = StringId("desc_climbing_left_and_top")
     val DESC_CLIMBING_TO_STOP_AND_FINISH = StringId("desc_climbing_to_stop_and_finish")
+    val DESC_CORE_AND_SKIN = StringId("desc_core_and_skin")
     val DESC_DAYLIGHT_VS_RIDING = StringId("desc_daylight_vs_riding")
     val DESC_DONE_AND_TO_RIDE = StringId("desc_done_and_to_ride")
     val DESC_FULL_AND_DRAIN = StringId("desc_full_and_drain")
     val DESC_FULL_AND_HOURS = StringId("desc_full_and_hours")
     val DESC_HOME_BEFORE_DARK = StringId("desc_home_before_dark")
+    val DESC_HOT_AND_HARD = StringId("desc_hot_and_hard")
     val DESC_HR_WITH_ZONE = StringId("desc_hr_with_zone")
     val DESC_KAROO_LASTS = StringId("desc_karoo_lasts")
     val DESC_LAP_AND_RIDE = StringId("desc_lap_and_ride")
@@ -125,8 +131,10 @@ object StringIds {
     val DESC_NEXT_STOP_AND_FINISH_IN_TIME = StringId("desc_next_stop_and_finish_in_time")
     val DESC_NEXT_STOP_AND_WHEN = StringId("desc_next_stop_and_when")
     val DESC_NEXT_STOP_FAR_AND_LONG = StringId("desc_next_stop_far_and_long")
+    val DESC_NOW_AND_COLDEST = StringId("desc_now_and_coldest")
     val DESC_NOW_AND_PEAK = StringId("desc_now_and_peak")
     val DESC_NOW_AND_TOP_SPEED = StringId("desc_now_and_top_speed")
+    val DESC_NOW_AND_WARMEST = StringId("desc_now_and_warmest")
     val DESC_NOW_VS_CLIMB = StringId("desc_now_vs_climb")
     val DESC_NOW_VS_RIDE = StringId("desc_now_vs_ride")
     val DESC_ON_TARGET = StringId("desc_on_target")
@@ -134,15 +142,18 @@ object StringIds {
     val DESC_OUT_AND_TO_RIDE = StringId("desc_out_and_to_ride")
     val DESC_POWER_TO_WEIGHT = StringId("desc_power_to_weight")
     val DESC_POWER_WITH_ZONE = StringId("desc_power_with_zone")
+    val DESC_SPEED_AND_WARMTH = StringId("desc_speed_and_warmth")
     val DESC_STEADIER_NOW_VS_LAP = StringId("desc_steadier_now_vs_lap")
     val DESC_STEEP_AND_FAR = StringId("desc_steep_and_far")
     val DESC_STEEP_AND_FAST = StringId("desc_steep_and_fast")
     val DESC_STEEP_AND_NUMBER = StringId("desc_steep_and_number")
     val DESC_STEEP_NOW_AND_TO_TOP = StringId("desc_steep_now_and_to_top")
     val DESC_STILL_TO_CLIMB_AND_CLIMBED = StringId("desc_still_to_climb_and_climbed")
+    val DESC_TIME_AND_WARMTH = StringId("desc_time_and_warmth")
     val DESC_TO_CLIMB_AND_CLIMBED = StringId("desc_to_climb_and_climbed")
     val DESC_TO_RIDE_AND_WHEN = StringId("desc_to_ride_and_when")
     val DESC_TO_STOP_OR_FINISH_AND_DONE = StringId("desc_to_stop_or_finish_and_done")
+    val DESC_WARMTH_AND_DAYLIGHT = StringId("desc_warmth_and_daylight")
     val DESC_WORKOUT_REP = StringId("desc_workout_rep")
     val DESCENT_REMAINING = StringId("descent_remaining")
     val DESCENT_TO_POI = StringId("descent_to_poi")
@@ -279,16 +290,20 @@ object StringIds {
     val LAP_AVERAGE_BAR = StringId("lap_average_bar")
     val LAP_AVERAGE_BAR_HELP = StringId("lap_average_bar_help")
     val LAP_AVG_CADENCE = StringId("lap_avg_cadence")
+    val LAP_AVG_CORE_TEMP = StringId("lap_avg_core_temp")
     val LAP_AVG_ELEVATION = StringId("lap_avg_elevation")
     val LAP_AVG_HR = StringId("lap_avg_hr")
     val LAP_AVG_POWER = StringId("lap_avg_power")
+    val LAP_AVG_SKIN_TEMP = StringId("lap_avg_skin_temp")
     val LAP_AVG_SPEED = StringId("lap_avg_speed")
     val LAP_DESCENT = StringId("lap_descent")
     val LAP_DISTANCE = StringId("lap_distance")
     val LAP_MAX_CADENCE = StringId("lap_max_cadence")
+    val LAP_MAX_CORE_TEMP = StringId("lap_max_core_temp")
     val LAP_MAX_ELEVATION = StringId("lap_max_elevation")
     val LAP_MAX_HR = StringId("lap_max_hr")
     val LAP_MAX_POWER = StringId("lap_max_power")
+    val LAP_MAX_SKIN_TEMP = StringId("lap_max_skin_temp")
     val LAP_MAX_SPEED = StringId("lap_max_speed")
     val LAP_MIN_ELEVATION = StringId("lap_min_elevation")
     val LAP_NP = StringId("lap_np")
@@ -316,8 +331,12 @@ object StringIds {
     val MAIN_SIZE = StringId("main_size")
     val MAIN_TONE = StringId("main_tone")
     val MAIN_VALUE = StringId("main_value")
+    val MAX_CORE_TEMP = StringId("max_core_temp")
     val MAX_POWER = StringId("max_power")
+    val MAX_SKIN_TEMP = StringId("max_skin_temp")
     val MAX_SPEED = StringId("max_speed")
+    val MAX_TEMPERATURE = StringId("max_temperature")
+    val MIN_TEMPERATURE = StringId("min_temperature")
     val MORE_ACTIONS = StringId("more_actions")
     val NAVIGATION = StringId("navigation")
     val NEWS_ALL_UPDATES = StringId("news_all_updates")
@@ -532,6 +551,7 @@ object StringIds {
     val SHOW_NOW = StringId("show_now")
     val SINGLE_SHOT = StringId("single_shot")
     val SIZE_DEFAULT = StringId("size_default")
+    val SKIN_TEMP = StringId("skin_temp")
     val SKIP = StringId("skip")
     val SKIP_INTRO_LABEL = StringId("skip_intro_label")
     val SKIP_SETUP = StringId("skip_setup")
@@ -631,6 +651,8 @@ object StringIds {
     val TAP_VIDEO_SECONDS = StringId("tap_video_seconds")
     val TARGET_HR = StringId("target_hr")
     val TARGET_POWER = StringId("target_power")
+    val TEMPERATURE = StringId("temperature")
+    val TEMPERATURES = StringId("temperatures")
     val TEXT_ON_BUTTONS = StringId("text_on_buttons")
     val TILE_HOUSE_BLEND = StringId("tile_house_blend")
     val TILE_YOUR_OWN = StringId("tile_your_own")
@@ -652,6 +674,12 @@ object StringIds {
     val TONE_MUTED = StringId("tone_muted")
     val TOP_BUTTON_ARROWS = StringId("top_button_arrows")
     val TOTAL_TIME = StringId("total_time")
+    val TRIM_GUESS = StringId("trim_guess")
+    val TRIM_OFF_SUB = StringId("trim_off_sub")
+    val TRIM_ON_SUB = StringId("trim_on_sub")
+    val TRIM_PEAKS = StringId("trim_peaks")
+    val TRIM_WHEN = StringId("trim_when")
+    val TRIMMED = StringId("trimmed")
     val TRIO = StringId("trio")
     val TRIO_ALONE_NOTE = StringId("trio_alone_note")
     val TRIO_BEFORE_DARK = StringId("trio_before_dark")
@@ -681,6 +709,8 @@ object StringIds {
     val TURN_OFF = StringId("turn_off")
     val TURN_ON = StringId("turn_on")
     val UKRAINIAN = StringId("ukrainian")
+    val UNTESTED = StringId("untested")
+    val UNTESTED_NOTE = StringId("untested_note")
     val UPDATE_ACTION = StringId("update_action")
     val UPDATE_HEADER = StringId("update_header")
     val UPDATE_HEADING = StringId("update_heading")
@@ -782,9 +812,12 @@ object StringIds {
         AUTO_TO_POI_OR_DEST,
         AVERAGE_BAR,
         AVG_CADENCE,
+        AVG_CORE_TEMP,
         AVG_HR,
         AVG_POWER,
+        AVG_SKIN_TEMP,
         AVG_SPEED,
+        AVG_TEMPERATURE,
         BACK,
         BADGE_NEW,
         BAR_ADD_TO_RIDE,
@@ -856,6 +889,7 @@ object StringIds {
         CONTRIB_STEP_1,
         CONTRIB_STEP_2,
         CONTROL_CENTER,
+        CORE_TEMP,
         CUSTOM_NEW_BODY,
         CUSTOM_NEW_HEADING,
         CUSTOM_NEW_NOTE,
@@ -868,11 +902,13 @@ object StringIds {
         DESC_CLIMB_TOP_AND_WHEN,
         DESC_CLIMBING_LEFT_AND_TOP,
         DESC_CLIMBING_TO_STOP_AND_FINISH,
+        DESC_CORE_AND_SKIN,
         DESC_DAYLIGHT_VS_RIDING,
         DESC_DONE_AND_TO_RIDE,
         DESC_FULL_AND_DRAIN,
         DESC_FULL_AND_HOURS,
         DESC_HOME_BEFORE_DARK,
+        DESC_HOT_AND_HARD,
         DESC_HR_WITH_ZONE,
         DESC_KAROO_LASTS,
         DESC_LAP_AND_RIDE,
@@ -884,8 +920,10 @@ object StringIds {
         DESC_NEXT_STOP_AND_FINISH_IN_TIME,
         DESC_NEXT_STOP_AND_WHEN,
         DESC_NEXT_STOP_FAR_AND_LONG,
+        DESC_NOW_AND_COLDEST,
         DESC_NOW_AND_PEAK,
         DESC_NOW_AND_TOP_SPEED,
+        DESC_NOW_AND_WARMEST,
         DESC_NOW_VS_CLIMB,
         DESC_NOW_VS_RIDE,
         DESC_ON_TARGET,
@@ -893,15 +931,18 @@ object StringIds {
         DESC_OUT_AND_TO_RIDE,
         DESC_POWER_TO_WEIGHT,
         DESC_POWER_WITH_ZONE,
+        DESC_SPEED_AND_WARMTH,
         DESC_STEADIER_NOW_VS_LAP,
         DESC_STEEP_AND_FAR,
         DESC_STEEP_AND_FAST,
         DESC_STEEP_AND_NUMBER,
         DESC_STEEP_NOW_AND_TO_TOP,
         DESC_STILL_TO_CLIMB_AND_CLIMBED,
+        DESC_TIME_AND_WARMTH,
         DESC_TO_CLIMB_AND_CLIMBED,
         DESC_TO_RIDE_AND_WHEN,
         DESC_TO_STOP_OR_FINISH_AND_DONE,
+        DESC_WARMTH_AND_DAYLIGHT,
         DESC_WORKOUT_REP,
         DESCENT_REMAINING,
         DESCENT_TO_POI,
@@ -1013,16 +1054,20 @@ object StringIds {
         LAP_AVERAGE_BAR,
         LAP_AVERAGE_BAR_HELP,
         LAP_AVG_CADENCE,
+        LAP_AVG_CORE_TEMP,
         LAP_AVG_ELEVATION,
         LAP_AVG_HR,
         LAP_AVG_POWER,
+        LAP_AVG_SKIN_TEMP,
         LAP_AVG_SPEED,
         LAP_DESCENT,
         LAP_DISTANCE,
         LAP_MAX_CADENCE,
+        LAP_MAX_CORE_TEMP,
         LAP_MAX_ELEVATION,
         LAP_MAX_HR,
         LAP_MAX_POWER,
+        LAP_MAX_SKIN_TEMP,
         LAP_MAX_SPEED,
         LAP_MIN_ELEVATION,
         LAP_NP,
@@ -1050,8 +1095,12 @@ object StringIds {
         MAIN_SIZE,
         MAIN_TONE,
         MAIN_VALUE,
+        MAX_CORE_TEMP,
         MAX_POWER,
+        MAX_SKIN_TEMP,
         MAX_SPEED,
+        MAX_TEMPERATURE,
+        MIN_TEMPERATURE,
         MORE_ACTIONS,
         NAVIGATION,
         NEWS_ALL_UPDATES,
@@ -1232,6 +1281,7 @@ object StringIds {
         SHOW_NOW,
         SINGLE_SHOT,
         SIZE_DEFAULT,
+        SKIN_TEMP,
         SKIP,
         SKIP_SETUP,
         SPECIALS_NEW_BODY,
@@ -1315,6 +1365,8 @@ object StringIds {
         TAP_VIDEO_SECONDS,
         TARGET_HR,
         TARGET_POWER,
+        TEMPERATURE,
+        TEMPERATURES,
         TEXT_ON_BUTTONS,
         TILE_HOUSE_BLEND,
         TILE_YOUR_OWN,
@@ -1334,6 +1386,12 @@ object StringIds {
         TONE_MUTED,
         TOP_BUTTON_ARROWS,
         TOTAL_TIME,
+        TRIMMED,
+        TRIM_GUESS,
+        TRIM_OFF_SUB,
+        TRIM_ON_SUB,
+        TRIM_PEAKS,
+        TRIM_WHEN,
         TRIO,
         TRIO_ALONE_NOTE,
         TRIO_BEFORE_DARK,
@@ -1363,6 +1421,8 @@ object StringIds {
         TURN_OFF,
         TURN_ON,
         UKRAINIAN,
+        UNTESTED,
+        UNTESTED_NOTE,
         UPDATE_ACTION,
         UPDATE_HEADER,
         UPDATE_HEADING,

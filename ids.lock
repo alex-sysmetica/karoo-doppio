@@ -15,6 +15,7 @@ category heart_rate
 category poi
 category power
 category speed
+category temperature
 category time
 category trip
 colour blueberry
@@ -105,6 +106,7 @@ group lap
 group navigation
 group power
 group speed
+group temperature
 group time
 group workout
 key doppio/*.bad # the copy of a corrupt record, one per key
@@ -137,6 +139,7 @@ key doppio/field.1.style
 key doppio/field.1.tap
 key doppio/field.1.tapIcon
 key doppio/field.1.tapIconColour
+key doppio/field.1.trimPeaks
 key doppio/field.1.videoLength
 key doppio/field.1.zoneDetail # reserved: retired by KE-206 (a zone's look is a style setting), never reused
 key doppio/field.10
@@ -148,6 +151,7 @@ key doppio/field.10.style
 key doppio/field.10.tap
 key doppio/field.10.tapIcon
 key doppio/field.10.tapIconColour
+key doppio/field.10.trimPeaks
 key doppio/field.10.videoLength
 key doppio/field.10.zoneDetail # reserved: retired by KE-206 (a zone's look is a style setting), never reused
 key doppio/field.11
@@ -159,6 +163,7 @@ key doppio/field.11.style
 key doppio/field.11.tap
 key doppio/field.11.tapIcon
 key doppio/field.11.tapIconColour
+key doppio/field.11.trimPeaks
 key doppio/field.11.videoLength
 key doppio/field.11.zoneDetail # reserved: retired by KE-206 (a zone's look is a style setting), never reused
 key doppio/field.12
@@ -170,6 +175,7 @@ key doppio/field.12.style
 key doppio/field.12.tap
 key doppio/field.12.tapIcon
 key doppio/field.12.tapIconColour
+key doppio/field.12.trimPeaks
 key doppio/field.12.videoLength
 key doppio/field.12.zoneDetail # reserved: retired by KE-206 (a zone's look is a style setting), never reused
 key doppio/field.13
@@ -181,6 +187,7 @@ key doppio/field.13.style
 key doppio/field.13.tap
 key doppio/field.13.tapIcon
 key doppio/field.13.tapIconColour
+key doppio/field.13.trimPeaks
 key doppio/field.13.videoLength
 key doppio/field.13.zoneDetail # reserved: retired by KE-206 (a zone's look is a style setting), never reused
 key doppio/field.14
@@ -192,6 +199,7 @@ key doppio/field.14.style
 key doppio/field.14.tap
 key doppio/field.14.tapIcon
 key doppio/field.14.tapIconColour
+key doppio/field.14.trimPeaks
 key doppio/field.14.videoLength
 key doppio/field.14.zoneDetail # reserved: retired by KE-206 (a zone's look is a style setting), never reused
 key doppio/field.15
@@ -203,6 +211,7 @@ key doppio/field.15.style
 key doppio/field.15.tap
 key doppio/field.15.tapIcon
 key doppio/field.15.tapIconColour
+key doppio/field.15.trimPeaks
 key doppio/field.15.videoLength
 key doppio/field.15.zoneDetail # reserved: retired by KE-206 (a zone's look is a style setting), never reused
 key doppio/field.2
@@ -214,6 +223,7 @@ key doppio/field.2.style
 key doppio/field.2.tap
 key doppio/field.2.tapIcon
 key doppio/field.2.tapIconColour
+key doppio/field.2.trimPeaks
 key doppio/field.2.videoLength
 key doppio/field.2.zoneDetail # reserved: retired by KE-206 (a zone's look is a style setting), never reused
 key doppio/field.3
@@ -225,6 +235,7 @@ key doppio/field.3.style
 key doppio/field.3.tap
 key doppio/field.3.tapIcon
 key doppio/field.3.tapIconColour
+key doppio/field.3.trimPeaks
 key doppio/field.3.videoLength
 key doppio/field.3.zoneDetail # reserved: retired by KE-206 (a zone's look is a style setting), never reused
 key doppio/field.4
@@ -236,6 +247,7 @@ key doppio/field.4.style
 key doppio/field.4.tap
 key doppio/field.4.tapIcon
 key doppio/field.4.tapIconColour
+key doppio/field.4.trimPeaks
 key doppio/field.4.videoLength
 key doppio/field.4.zoneDetail # reserved: retired by KE-206 (a zone's look is a style setting), never reused
 key doppio/field.5
@@ -247,6 +259,7 @@ key doppio/field.5.style
 key doppio/field.5.tap
 key doppio/field.5.tapIcon
 key doppio/field.5.tapIconColour
+key doppio/field.5.trimPeaks
 key doppio/field.5.videoLength
 key doppio/field.5.zoneDetail # reserved: retired by KE-206 (a zone's look is a style setting), never reused
 key doppio/field.6
@@ -258,6 +271,7 @@ key doppio/field.6.style
 key doppio/field.6.tap
 key doppio/field.6.tapIcon
 key doppio/field.6.tapIconColour
+key doppio/field.6.trimPeaks
 key doppio/field.6.videoLength
 key doppio/field.6.zoneDetail # reserved: retired by KE-206 (a zone's look is a style setting), never reused
 key doppio/field.7
@@ -269,6 +283,7 @@ key doppio/field.7.style
 key doppio/field.7.tap
 key doppio/field.7.tapIcon
 key doppio/field.7.tapIconColour
+key doppio/field.7.trimPeaks
 key doppio/field.7.videoLength
 key doppio/field.7.zoneDetail # reserved: retired by KE-206 (a zone's look is a style setting), never reused
 key doppio/field.8
@@ -280,6 +295,7 @@ key doppio/field.8.style
 key doppio/field.8.tap
 key doppio/field.8.tapIcon
 key doppio/field.8.tapIconColour
+key doppio/field.8.trimPeaks
 key doppio/field.8.videoLength
 key doppio/field.8.zoneDetail # reserved: retired by KE-206 (a zone's look is a style setting), never reused
 key doppio/field.9
@@ -291,6 +307,7 @@ key doppio/field.9.style
 key doppio/field.9.tap
 key doppio/field.9.tapIcon
 key doppio/field.9.tapIconColour
+key doppio/field.9.trimPeaks
 key doppio/field.9.videoLength
 key doppio/field.9.zoneDetail # reserved: retired by KE-206 (a zone's look is a style setting), never reused
 key doppio/schema
@@ -309,6 +326,9 @@ key doppio/special.1.style
 key doppio/special.1.tap
 key doppio/special.1.tapIcon
 key doppio/special.1.tapIconColour
+key doppio/special.1.trimPeaks
+key doppio/special.1.trimPeaks2
+key doppio/special.1.trimPeaks3
 key doppio/special.1.videoLength
 key doppio/special.1.zoneDetail # reserved: retired by KE-206 (a zone's look is a style setting), never reused
 key doppio/special.1.zoneDetail2 # reserved: retired by KE-206 (a zone's look is a style setting), never reused
@@ -328,6 +348,9 @@ key doppio/special.2.style
 key doppio/special.2.tap
 key doppio/special.2.tapIcon
 key doppio/special.2.tapIconColour
+key doppio/special.2.trimPeaks
+key doppio/special.2.trimPeaks2
+key doppio/special.2.trimPeaks3
 key doppio/special.2.videoLength
 key doppio/special.2.zoneDetail # reserved: retired by KE-206 (a zone's look is a style setting), never reused
 key doppio/special.2.zoneDetail2 # reserved: retired by KE-206 (a zone's look is a style setting), never reused
@@ -347,6 +370,9 @@ key doppio/special.3.style
 key doppio/special.3.tap
 key doppio/special.3.tapIcon
 key doppio/special.3.tapIconColour
+key doppio/special.3.trimPeaks
+key doppio/special.3.trimPeaks2
+key doppio/special.3.trimPeaks3
 key doppio/special.3.videoLength
 key doppio/special.3.zoneDetail # reserved: retired by KE-206 (a zone's look is a style setting), never reused
 key doppio/special.3.zoneDetail2 # reserved: retired by KE-206 (a zone's look is a style setting), never reused
@@ -366,6 +392,9 @@ key doppio/special.4.style
 key doppio/special.4.tap
 key doppio/special.4.tapIcon
 key doppio/special.4.tapIconColour
+key doppio/special.4.trimPeaks
+key doppio/special.4.trimPeaks2
+key doppio/special.4.trimPeaks3
 key doppio/special.4.videoLength
 key doppio/special.4.zoneDetail # reserved: retired by KE-206 (a zone's look is a style setting), never reused
 key doppio/special.4.zoneDetail2 # reserved: retired by KE-206 (a zone's look is a style setting), never reused
@@ -385,6 +414,9 @@ key doppio/special.5.style
 key doppio/special.5.tap
 key doppio/special.5.tapIcon
 key doppio/special.5.tapIconColour
+key doppio/special.5.trimPeaks
+key doppio/special.5.trimPeaks2
+key doppio/special.5.trimPeaks3
 key doppio/special.5.videoLength
 key doppio/special.5.zoneDetail # reserved: retired by KE-206 (a zone's look is a style setting), never reused
 key doppio/special.5.zoneDetail2 # reserved: retired by KE-206 (a zone's look is a style setting), never reused
@@ -433,6 +465,26 @@ key doppio/style.zoneMain
 key doppio/style.zoneMeter # reserved: retired by KE-202 (each Blend has its zone detail), never reused
 key doppio/style.zoneNumber
 key doppio/style.zoneTint
+key doppio_runtime/air
+key doppio_runtime/air.allAverage
+key doppio_runtime/air.allCountedMs
+key doppio_runtime/air.allHighest
+key doppio_runtime/air.allLowest
+key doppio_runtime/air.boot
+key doppio_runtime/air.distanceM
+key doppio_runtime/air.distanceMs
+key doppio_runtime/air.high
+key doppio_runtime/air.low
+key doppio_runtime/air.rideTimeMs
+key doppio_runtime/air.rolledMs
+key doppio_runtime/air.stillMs
+key doppio_runtime/air.stoodMs
+key doppio_runtime/air.trimmedAverage
+key doppio_runtime/air.trimmedCountedMs
+key doppio_runtime/air.trimmedHighest
+key doppio_runtime/air.trimmedLowest
+key doppio_runtime/air.upMs
+key doppio_runtime/air.wallMs
 key doppio_runtime/captureDeclined
 key doppio_runtime/climb
 key doppio_runtime/climb.distanceM
@@ -530,12 +582,16 @@ type doppio-special-4
 type doppio-special-5
 value AVERAGE_CADENCE
 value AVERAGE_CADENCE_LAST_LAP
+value AVERAGE_CORE_TEMP
+value AVERAGE_CORE_TEMP_LAP
 value AVERAGE_ELEVATION_LAP
 value AVERAGE_HR
 value AVERAGE_HR_LAST_LAP
 value AVERAGE_LAP_HR
 value AVERAGE_POWER
 value AVERAGE_POWER_LAST_LAP
+value AVERAGE_SKIN_TEMP
+value AVERAGE_SKIN_TEMP_LAP
 value AVERAGE_SPEED
 value AVERAGE_SPEED_LAP
 value AVERAGE_SPEED_LAST_LAP
@@ -545,6 +601,7 @@ value CADENCE
 value CADENCE_LAP
 value CLIMB_NUMBER
 value CLOCK_TIME
+value CORE_TEMP
 value DESCENT_REMAINING
 value DISTANCE
 value DISTANCE_LAP
@@ -566,10 +623,14 @@ value HEART_RATE
 value HR_ZONE
 value LAP_NUMBER
 value MAX_CADENCE_LAP
+value MAX_CORE_TEMP
+value MAX_CORE_TEMP_LAP
 value MAX_ELEVATION_LAP
 value MAX_HR_LAP
 value MAX_POWER
 value MAX_POWER_LAP
+value MAX_SKIN_TEMP
+value MAX_SKIN_TEMP_LAP
 value MAX_SPEED
 value MAX_SPEED_LAP
 value MIN_ELEVATION_LAP
@@ -585,11 +646,13 @@ value POWER_TO_WEIGHT_LAST_LAP
 value POWER_ZONE
 value PRESSURE_ELEVATION_CORRECTION
 value RIDE_TIME
+value SKIN_TEMP
 value SMOOTHED_10S_AVERAGE_POWER
 value SMOOTHED_3S_AVERAGE_POWER
 value SPEED
 value SUNRISE
 value SUNSET
+value TEMPERATURE
 value TIME_OF_ARRIVAL
 value TIME_TO_DESTINATION
 value TIME_TO_SUNRISE
@@ -606,6 +669,7 @@ value doppio:AUTO_CLIMB_TO_POI_OR_DEST
 value doppio:AUTO_SUN
 value doppio:AUTO_TIME_TO_SUN
 value doppio:AUTO_TO_POI_OR_DEST
+value doppio:AVG_TEMPERATURE
 value doppio:BATTERY_LEFT
 value doppio:CLIMB_AVG_SPEED
 value doppio:CLIMB_HEIGHT
@@ -614,6 +678,8 @@ value doppio:DRAIN
 value doppio:ETA_AT_POI
 value doppio:ETA_AT_TOP
 value doppio:GRADE_TO_TOP
+value doppio:MAX_TEMPERATURE
+value doppio:MIN_TEMPERATURE
 value doppio:TIME_TO_POI
 value doppio:TIME_TO_TOP
 value doppio:TO_POI

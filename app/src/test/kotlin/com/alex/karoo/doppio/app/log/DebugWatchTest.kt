@@ -166,6 +166,23 @@ class DebugWatchTest {
         assertEquals(lines, log.details)
     }
 
+    /** KE-240: said only where there is something to trim. */
+    @Test
+    fun aBlendsLineSaysThatItTrimsItsPeaks() = runTest {
+        backgroundScope.launch { watch.run(watch.snapshot()) }
+        runCurrent()
+        val speed = FieldConfig(main = ValueIds.SPEED, tap = TapIds.NONE, trimPeaks = true)
+        for (field in listOf(speed, speed.copy(second = ValueIds.DOPPIO_AVG_TEMPERATURE))) {
+            store.edit { field(Slot(3)) { field } }
+            runCurrent()
+        }
+        val lines = listOf(
+            "set field=3 main=SPEED second=- tap=off",
+            "set field=3 main=SPEED second=doppio:AVG_TEMPERATURE tap=off trim",
+        )
+        assertEquals(lines, log.details)
+    }
+
     /** KE-216: how a tap captures the screen, and the camera that shows it. */
     @Test
     fun aBlendsLineSaysHowItCapturesTheScreen() = runTest {
@@ -217,7 +234,8 @@ class DebugWatchTest {
         val profile = ProfileSnapshot(metric, ZoneCounts(hr = 3, power = 1), limits)
         link.profile.value = profile
         runCurrent()
-        val line = "profile distance=METRIC elevation=METRIC hrZones=3 powerZones=1"
+        val line = "profile distance=METRIC elevation=METRIC temperature=METRIC " +
+            "hrZones=3 powerZones=1"
         assertEquals(listOf(line), log.details)
         assertTrue(line in watch.lines())
         // Other limits, as many zones: nothing to say.

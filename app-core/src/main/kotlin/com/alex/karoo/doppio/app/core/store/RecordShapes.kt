@@ -38,6 +38,8 @@ import com.alex.karoo.doppio.app.core.model.VideoLength
 import com.alex.karoo.doppio.app.core.model.withCard
 import com.alex.karoo.doppio.app.core.sun.LastPlace
 import com.alex.karoo.doppio.app.core.sun.Place
+import com.alex.karoo.doppio.app.core.values.derived.AirMemory
+import com.alex.karoo.doppio.app.core.values.derived.AirSpan
 import com.alex.karoo.doppio.app.core.values.derived.ClimbStart
 import com.alex.karoo.doppio.app.core.values.derived.RideMemory
 import kotlin.enums.enumEntries
@@ -206,6 +208,7 @@ internal fun fieldShape(colours: ColourTable) = RecordShape(
         JsonKey("bellVolume", bellVolume, FieldConfig::bellVolume) { copy(bellVolume = it) },
         JsonKey("videoLength", videoLength, FieldConfig::videoLength) { copy(videoLength = it) },
         JsonKey("captureBeep", boolean, FieldConfig::captureBeep) { copy(captureBeep = it) },
+        JsonKey("trimPeaks", boolean, FieldConfig::trimPeaks) { copy(trimPeaks = it) },
         ObjectKey("style", ownStyleShape(colours), FieldConfig::style) { copy(style = it) },
     ),
 )
@@ -233,6 +236,11 @@ internal fun specialShape(colours: ColourTable) = RecordShape(
             add(
                 JsonKey("second$n", valueId, { r: SpecialConfig -> r.cards[i].second }) { id ->
                     withCard(i) { it.copy(second = id) }
+                },
+            )
+            add(
+                JsonKey("trimPeaks$n", boolean, { r: SpecialConfig -> r.cards[i].trimPeaks }) {
+                    on -> withCard(i) { it.copy(trimPeaks = on) }
                 },
             )
         }
@@ -503,6 +511,46 @@ internal val climbShape = RecordShape(
         JsonKey("distanceM", double, ClimbStart::distanceM) { copy(distanceM = it) },
         JsonKey("movingMs", long, ClimbStart::movingMs) { copy(movingMs = it) },
     ),
+)
+
+/** As [climbShape]: a record without one of its keys but [airMayLack] is no memory of the air. */
+internal val airShape = RecordShape(
+    AirMemory(0L, 0L, boot = null, upMs = null, null, null, low = 0.0, high = 0.0),
+    listOf(
+        JsonKey("rideTimeMs", long, AirMemory::rideTimeMs) { copy(rideTimeMs = it) },
+        JsonKey("wallMs", long, AirMemory::wallMs) { copy(wallMs = it) },
+        JsonKey("boot", long, AirMemory::boot) { copy(boot = it) },
+        JsonKey("upMs", long, AirMemory::upMs) { copy(upMs = it) },
+        JsonKey("distanceM", double, AirMemory::distanceM) { copy(distanceM = it) },
+        JsonKey("distanceMs", long, AirMemory::distanceMs) { copy(distanceMs = it) },
+        JsonKey("low", double, AirMemory::low) { copy(low = it) },
+        JsonKey("high", double, AirMemory::high) { copy(high = it) },
+        JsonKey("stillMs", long, AirMemory::stillMs) { copy(stillMs = it) },
+        JsonKey("stoodMs", long, AirMemory::stoodMs) { copy(stoodMs = it) },
+        JsonKey("rolledMs", long, AirMemory::rolledMs) { copy(rolledMs = it) },
+    ) + spanKeys("all", AirMemory::all) { copy(all = it) } +
+        spanKeys("trimmed", AirMemory::trimmed) { copy(trimmed = it) },
+)
+
+/** What is not known of every moment: the time since the device started, and the distance. */
+internal val airMayLack: Set<String> = setOf("boot", "upMs", "distanceM", "distanceMs")
+
+/** The four keys of one [AirSpan] of the record, each with [name] in front. */
+private fun spanKeys(
+    name: String,
+    get: (AirMemory) -> AirSpan,
+    set: AirMemory.(AirSpan) -> AirMemory,
+): List<JsonKey<AirMemory, *>> = listOf(
+    JsonKey("${name}Lowest", double, { get(it).lowest }) { v -> set(get(this).copy(lowest = v)) },
+    JsonKey("${name}Highest", double, { get(it).highest }) { v ->
+        set(get(this).copy(highest = v))
+    },
+    JsonKey("${name}Average", double, { get(it).average }) { v ->
+        set(get(this).copy(average = v))
+    },
+    JsonKey("${name}CountedMs", long, { get(it).countedMs }) { v ->
+        set(get(this).copy(countedMs = v))
+    },
 )
 
 /** As [climbShape]: a record without one of its keys is no place. */

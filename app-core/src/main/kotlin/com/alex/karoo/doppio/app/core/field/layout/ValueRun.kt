@@ -41,6 +41,14 @@ import kotlin.math.sqrt
  * A size is a whole number of px.
  */
 internal object ValueRun {
+    private const val DEGREE = '°'
+
+    /**
+     * How large the degree sign is drawn: this share of the value's size, its top where the font
+     * has it. At the value's own size it is as wide as a digit, and reads as one (KE-240).
+     */
+    private const val DEGREE_SHARE = 0.65
+
     /** The size the own advance and the depth of a glyph are measured at. */
     private const val PROBE = 100
 
@@ -88,7 +96,7 @@ internal object ValueRun {
             Anchor.INK_RIGHT -> x - glyphs.inkRight
             Anchor.RIGHT -> x - glyphs.advance
         }
-        return PlacedRun(glyphs, dx, size, baseline, le, font)
+        return PlacedRun(glyphs, dx, baseline, le, font)
     }
 
     /** The width of [text] in em of its size: the sum of its advances. The fit rules use it. */
@@ -100,8 +108,8 @@ internal object ValueRun {
     ): Double = text.fold(0.0) { sum, ch -> sum + advance(ch, le, compact, font) }
 
     /**
-     * The advance of [ch] in em. A letter, '/' and '%' take the font's own; every glyph of the
-     * narrow face does.
+     * The advance of [ch] in em. A letter, '/' and '%' take the font's own, '°' its share of it
+     * ([DEGREE_SHARE]); every glyph of the narrow face does.
      */
     fun advance(
         ch: Char,
@@ -109,6 +117,7 @@ internal object ValueRun {
         compact: Boolean = false,
         font: SecondaryFont = SecondaryFont.VALUE,
     ): Double {
+        if (ch == DEGREE) return ownAdvance(ch, face(font), le) * DEGREE_SHARE
         if (font == SecondaryFont.NARROW) return ownAdvance(ch, Face.LABEL, le)
         val number = le.tokens.type.number
         return when {
@@ -150,9 +159,19 @@ internal object ValueRun {
         return (advance(last, le) * size + box.advance) / 2 - box.inkRight
     }
 
-    /** [text] without its decimals, rounded. Only a plain decimal number has any. */
+    /**
+     * [text] without its decimals, rounded. Only a plain decimal number has any: a temperature of
+     * the body says little without its tenth, and gives it up last ([least]).
+     */
     fun shorten(text: String): String =
         if (DECIMAL.matches(text)) JsMath.roundText(text) else text
+
+    /**
+     * The least [text] can be drawn as, before it is not drawn at all: [shorten]'s, and a
+     * temperature in whole degrees (KE-240).
+     */
+    fun least(text: String): String =
+        if (text.endsWith(DEGREE)) shorten(text.dropLast(1)) + DEGREE else shorten(text)
 
     /**
      * The largest whole size at which [text] alone fits the cell, at most the native size: its
@@ -294,6 +313,15 @@ internal object ValueRun {
                         Part.Slash(ch, th, s.slope * h, left, left + th + s.slope * h, h)
                     }
                 }
+                ch == DEGREE -> {
+                    val own = degreePx(size)
+                    val box = le.metrics.text(face, own, ch.toString())
+                    val up = le.metrics.text(face, px, ch.toString()).ascent
+                    Part.Letter(
+                        ch, box, x + (a - box.advance) / 2, k = 1.0, lift = up - box.ascent, up,
+                        grow, own,
+                    )
+                }
                 else -> {
                     val box = le.metrics.text(face, px, ch.toString())
                     val own = if (karoo) number.rightBearing[ch.toString()] else null
@@ -302,12 +330,12 @@ internal object ValueRun {
                         val tall = box.ascent + box.descent
                         val k = min(1.0, (squeezeTo(font, le) * size) / tall)
                         Part.Letter(
-                            ch, box, centred, k, lift = k * box.descent, up = k * tall, grow,
+                            ch, box, centred, k, lift = k * box.descent, up = k * tall, grow, px,
                         )
                     } else {
                         val at = if (own == null) centred
                         else x + a - zeroGap - own * size - box.inkRight
-                        Part.Letter(ch, box, at, k = 1.0, lift = 0.0, up = box.ascent, grow)
+                        Part.Letter(ch, box, at, k = 1.0, lift = 0.0, up = box.ascent, grow, px)
                     }
                 }
             }
@@ -316,6 +344,10 @@ internal object ValueRun {
         }
         return Glyphs(parts, x, bold.stroke)
     }
+
+    /** The size in whole px the degree sign of a value of [size] px is drawn at. */
+    private fun degreePx(size: Int): Double =
+        JsMath.round(size * DEGREE_SHARE).coerceAtLeast(1).toDouble()
 
     private data class AdvanceKey(override val metricsId: String, val ch: Char, val face: Face) :
         CacheKey<Double>
@@ -356,10 +388,10 @@ internal object ValueRun {
         val up: Double
 
         /**
-         * A glyph of the font at [x], squeezed to [k] of its height and lifted by [lift]. The
-         * `up` it is made with is its ink's without the outline. `grow` is half the outline: the
-         * ink grows by it left and right, and by [k] times it up. With no outline every edge
-         * stays as it is, to the bit.
+         * A glyph of the font at [x], [size] px, squeezed to [k] of its height and lifted by
+         * [lift]. The `up` it is made with is its ink's without the outline. `grow` is half the
+         * outline: the ink grows by it left and right, and by [k] times it up. With no outline
+         * every edge stays as it is, to the bit.
          */
         class Letter(
             override val ch: Char,
@@ -369,6 +401,7 @@ internal object ValueRun {
             val lift: Double,
             up: Double,
             grow: Double,
+            val size: Double,
         ) : Part {
             override val l: Double = out(x - box.inkLeft, -grow)
             override val r: Double = out(x + box.inkRight, grow)
@@ -411,7 +444,6 @@ internal object ValueRun {
 internal class PlacedRun(
     private val glyphs: ValueRun.Glyphs,
     private val dx: Double,
-    private val size: Int,
     private val baseline: Double,
     private val le: LayoutEnv,
     private val font: SecondaryFont,
@@ -434,7 +466,7 @@ internal class PlacedRun(
                             ch = part.ch,
                             x = part.x + dx,
                             baseline = baseline - part.lift,
-                            size = size.toDouble(),
+                            size = part.size,
                             role = role,
                             scaleY = part.k,
                             face = ValueRun.face(font),

@@ -46,7 +46,7 @@ internal data class FitKey<V : Any>(
         companion object {
             fun of(text: String, icon: IconId?, zone: Second.Zone? = null) = SecondShape(
                 text = shapeOf(text),
-                short = shapeOf(ValueRun.shorten(text)),
+                short = shapeOf(ValueRun.least(text)),
                 icon = icon,
                 chip = zone?.let { ChipShape(it.word, it.of, it.kind, it.tenth != null) },
             )

@@ -49,7 +49,7 @@ internal class PairRoom(
  * What the Baseline fit decided: the sizes of the two values in px and the [step] that gave them.
  * [second] is 0 where no second value is drawn. [same] is the one main size of the cell that
  * capped the fit, `null` where each field has its own. [whole]: a zone chip is drawn without its
- * tenth, as it had no room with it (KE-223).
+ * tenth, as it had no room with it (KE-223), and so is a temperature (KE-240).
  */
 internal data class BaselineFit(
     val main: Int,
@@ -177,7 +177,7 @@ internal object BaselineLayout : FieldLayout {
         ).plan
         val fit = pair.fit
         val dashes = values.second is Second.Missing || values.second is Second.Held
-        // As beside the number, and a chip that has no room here with its tenth without it.
+        // As beside the number, and what has no room here with its tenth without it.
         val fitted = fitted(this, spec, numbers, fitText(numbers), le)
         val tries = listOf(fitted.fit.whole, true)
             .mapNotNull { SecondNumber.of(fitSecond(values), spec.style.zoneBar, it) }
@@ -196,7 +196,7 @@ internal object BaselineLayout : FieldLayout {
             number == null -> null
             dashes -> NO_NUMBER
             number.zone != null -> number.text
-            else -> fit.secondText
+            else -> at.shown(number.text)
         }
         return pair.copy(
             ops = EmptyLayout.headerOps(pair.ops) + words + placed?.ops.orEmpty() +
@@ -489,14 +489,18 @@ internal object BaselineLayout : FieldLayout {
         companion object {
             /**
              * `null` without a number: [fitSecond] gives a missing or held one its stand-in.
-             * [whole]: a chip without its tenth ([BaselineFit.whole]).
+             * [whole]: a chip or a temperature without its tenth ([BaselineFit.whole]).
              */
             fun of(
                 second: Second?,
                 bar: Boolean = false,
                 whole: Boolean = false,
             ): SecondNumber? = when (second) {
-                is Second.Text -> SecondNumber(second.text, second.live, second.icon, zone = null)
+                is Second.Text -> {
+                    val degrees = whole && second.text.endsWith('°')
+                    val text = if (degrees) ValueRun.least(second.text) else second.text
+                    SecondNumber(text, second.live, second.icon, zone = null)
+                }
                 is Second.Zone -> {
                     val zone = if (bar || whole) second.copy(tenth = null) else second
                     SecondNumber(ChipGeometry.text(zone), zone.live, zone.icon, zone)
@@ -631,9 +635,9 @@ internal object BaselineLayout : FieldLayout {
     }
 
     /**
-     * The fit at most at [same]; without it, at most at the cell's native size. A zone chip that
-     * has no room with its tenth is tried without it before it is dropped, as a number gives up
-     * its decimals (KE-223).
+     * The fit at most at [same]; without it, at most at the cell's native size. A zone chip or a
+     * temperature that has no room with its tenth is tried without it before it is dropped, as a
+     * number gives up its decimals (KE-223, KE-240).
      */
     private fun fitUnder(
         same: Int?,

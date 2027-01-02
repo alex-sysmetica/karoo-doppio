@@ -804,6 +804,41 @@ class FieldSessionTest(private val measured: Measured) {
         rig.assertHappy()
     }
 
+    /**
+     * Trim the peaks (KE-240), switched during a ride: the field shows the other number of the same
+     * ride, with nothing to wait for.
+     */
+    @Test
+    fun aFieldThatTrimsItsPeaksShowsTheTrimmedNumber() = runTest {
+        val rig = rig(FieldConfig(ValueIds.DOPPIO_MAX_TEMPERATURE))
+        rig.link.ride.value = RidePhase.RECORDING
+        rig.start()
+        var metres = 0.0
+        var steps = 0
+        fun step(air: Double, riddenM: Int) {
+            steps += 1
+            advance(10_000)
+            metres += riddenM
+            rig.send(ValueIds.TEMPERATURE, air)
+            rig.send(ValueIds.DISTANCE, metres)
+            rig.send(ValueIds.RIDE_TIME, steps * 10_000.0)
+        }
+        fun shown(trims: Boolean): String {
+            rig.store.edit { field(Slot(1)) { it.copy(trimPeaks = trims) } }
+            advance(2_000)
+            // The Karoo's streams repeat their last sample for a new reader, this link's do not.
+            step(21.0, riddenM = 0)
+            advance(2_000)
+            return rig.sink.last.description
+        }
+        repeat(60) { step(5.0, riddenM = 70) }
+        repeat(60) { step(21.0, riddenM = 0) }
+        assertEquals("MAX TEMP, 21°", shown(trims = false))
+        assertEquals("MAX TEMP, 5°", shown(trims = true))
+        assertEquals("MAX TEMP, 21°", shown(trims = false))
+        rig.assertHappy()
+    }
+
     /** The tap for all fields, changed during a ride, reaches a field that follows it (KE-238). */
     @Test
     fun theTapForAllFieldsReachesARunningField() = runTest {

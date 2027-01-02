@@ -7,6 +7,7 @@ import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.shown
+import com.alex.karoo.doppio.app.core.model.trims
 import com.alex.karoo.doppio.app.core.values.NavSnapshot
 import com.alex.karoo.doppio.app.core.values.PageSnapshot
 import com.alex.karoo.doppio.app.core.values.ProfileSnapshot
@@ -56,6 +57,7 @@ class DebugWatch(
                 config.fields.value.mapIndexed { i, field ->
                     "set field=${i + 1} main=${field.main?.value ?: "-"} " +
                         "second=${field.second?.value ?: "-"} tap=${field.tap.value}" +
+                        " trim".takeIf { field.trims }.orEmpty() +
                         volume(field).orEmpty() +
                         capture(field).orEmpty() +
                         TapMark.of(field)?.let { " ${it.word}=${it.colour}" }.orEmpty() +
@@ -164,6 +166,7 @@ class DebugWatch(
             "profile none"
         } else {
             "profile distance=${profile.units.distance} elevation=${profile.units.elevation} " +
+                "temperature=${profile.units.temperature} " +
                 "hrZones=${profile.zones.hr} powerZones=${profile.zones.power}"
         }
 

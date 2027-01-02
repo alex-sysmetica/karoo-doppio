@@ -14,6 +14,7 @@ import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.blocks.FieldTag
 import com.alex.karoo.doppio.app.shell.blocks.categoryPicker
+import com.alex.karoo.doppio.app.shell.blocks.withUntestedNote
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.PillWord
@@ -36,8 +37,8 @@ import com.alex.karoo.doppio.ui.kit.Speak
  *
  * Each blend is a card `b<k>`, `k` its place in the whole blend list, also while a filter shows
  * one category. The card shows the blend as a field, in the style of the Blend being filled, with
- * its two value names and its line, and the tag [FieldTag.AUTO_SWITCH] when a value of it switches
- * by itself. The filter Auto-switch shows those blends, each category under its band, and Workout
+ * its two value names and its line, and the tags of its values: [FieldTag.AUTO_SWITCH] when one
+ * switches by itself, [FieldTag.UNTESTED] when nobody could try one. The filter Auto-switch shows those blends, each category under its band, and Workout
  * and Lap, the last two chips, show the blends with a value of that group. The card of
  * the Blend's current pair is selected, and the page opens on it, else on its section header, else
  * on `b0`.
@@ -58,8 +59,15 @@ object BlendsScreen : Screen<BuildCtx> {
         val byCategory = all.groupBy { it.value.category }
 
         fun cards(category: GroupDef, list: List<IndexedValue<HouseBlend>>) =
-            list.mapIndexed { j, (k, blend) ->
-                card(ctx, cup, blend, k, k == cur, category, j, list.size)
+            withUntestedNote(
+                ctx,
+                category.id.value,
+                list,
+                list.mapIndexed { j, (k, blend) ->
+                    card(ctx, cup, blend, k, k == cur, category, j, list.size)
+                },
+            ) { (_, blend) ->
+                listOf(blend.main, blend.second).any { catalogue.byId(it)?.untested == true }
             }
         return categoryPicker(
             ctx = ctx,
@@ -126,8 +134,7 @@ object BlendsScreen : Screen<BuildCtx> {
             ctx.measure,
         )
         val sub = Lines.split(line, TextStyle.SUB, FieldCard.LIST_TEXT_W, ctx.measure)
-        val auto = FieldTag.AUTO_SWITCH.takeIf { ctx.catalogue.isAuto(blend) }
-        val tags = listOfNotNull(auto?.below(ctx))
+        val tags = FieldTag.ofPair(ctx, blend.main, blend.second).map { it.below(ctx) }
         val label = ctx.t.format(
             StringIds.BLENDS_CARD_LABEL,
             FieldTag.spoken(ctx, valueOf(ctx, blend.main), main),

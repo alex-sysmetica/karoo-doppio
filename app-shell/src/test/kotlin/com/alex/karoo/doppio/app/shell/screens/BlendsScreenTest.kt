@@ -37,6 +37,7 @@ import com.alex.karoo.doppio.ui.Row
 import com.alex.karoo.doppio.ui.RowKind
 import com.alex.karoo.doppio.ui.Screen
 import com.alex.karoo.doppio.ui.ScreenRegistry
+import com.alex.karoo.doppio.ui.Text
 import com.alex.karoo.doppio.ui.ViewState
 import com.alex.karoo.doppio.ui.engine.ShellEngine
 import org.junit.Assert.assertEquals
@@ -120,9 +121,9 @@ class BlendsScreenTest {
     fun everyCardShowsItsBlendInAPreviewOf174WithAChevron() {
         val line = ScreenFixtures.line(en, "blends-1__fresh")
         val cards = BlendsScreen.build(line.ctx()).elements.filterIsInstance<FieldCard>()
-        assertEquals(48, cards.size)
+        assertEquals(57, cards.size)
         assertTrue(cards.all { it.previewW == 174 && it.chevron })
-        assertEquals((0..47).map { "b$it" }, cards.map { it.id.id })
+        assertEquals((0..56).map { "b$it" }, cards.map { it.id.id })
     }
 
     /** A card keeps its place in the whole list while a filter shows one category. */
@@ -134,6 +135,30 @@ class BlendsScreenTest {
         val cards = frame.elements.filterIsInstance<FieldCard>().map { it.id.id }
         assertEquals(listOf("b29", "b30"), cards)
         assertEquals("cx", frame.start?.id)
+    }
+
+    /**
+     * The blends with a value nobody could try have its tag (KE-240), and the sentence that says
+     * why stands in front of the first of them. It is no stop, and the header does not count it.
+     */
+    @Test
+    fun aBlendWithAnUntestedValueSaysSo() {
+        val line = ScreenFixtures.line(en, "blends-1__fresh")
+        val ctx = line.ctx()
+        val frame = BlendsScreen.build(ctx)
+        val tagged = frame.elements.filterIsInstance<FieldCard>()
+            .filter { FieldTag.UNTESTED.below(ctx) in it.tags }
+        assertEquals(listOf("b51", "b52", "b53"), tagged.map { it.id.id })
+        val note = frame.elements.filterIsInstance<Text>().single { "untested" in it.id.id }
+        assertEquals(ctx.t[StringIds.UNTESTED_NOTE], note.lines.joinToString(" "))
+        val b51 = frame.elements.indexOfFirst { it.id.id == "b51" }
+        assertEquals(b51 - 1, frame.elements.indexOf(note))
+        assertTrue(frame.stops.none { it.element == note.id })
+        val header = frame.elements.filterIsInstance<Row>()
+            .single { it.icon == IconRef("cat_temperature") }
+        assertEquals("9 blends", header.count)
+        val spoken = frame.stops.single { it.id.id == "b51" }.spoken.label
+        assertTrue(spoken, "Core temperature, Untested" in spoken)
     }
 
     /** The first chip shows the blends that switch by themselves, each category under its band. */
@@ -158,7 +183,8 @@ class BlendsScreenTest {
         val spoken = frame.stops.single { it.id.id == "b42" }.spoken.label
         assertTrue(spoken, "Sunset\u00A0/ sunrise, Auto-switch" in spoken)
         val all = BlendsScreen.build(ScreenFixtures.line(en, "blends-1__auto").ctx())
-        assertEquals(7, all.elements.filterIsInstance<FieldCard>().count { it.tags.isNotEmpty() })
+        val auto = FieldTag.AUTO_SWITCH.below(ctx)
+        assertEquals(7, all.elements.filterIsInstance<FieldCard>().count { auto in it.tags })
     }
 
     /**
@@ -170,9 +196,9 @@ class BlendsScreenTest {
         val line = ScreenFixtures.line(en, "blends-1__fresh")
         val plain = BlendsScreen.build(line.ctx())
         val expected = listOf(
-            Triple("c9", GroupIds.WORKOUT, listOf("h1", "b10", "h2", "b14", "h7", "b44")),
+            Triple("c10", GroupIds.WORKOUT, listOf("h1", "b10", "h2", "b14", "h7", "b44")),
             Triple(
-                "c10",
+                "c11",
                 GroupIds.LAP,
                 listOf(
                     "h0", "b1", "b2", "h1", "b7", "b8", "h2", "b13", "h3", "b16",
@@ -191,7 +217,7 @@ class BlendsScreenTest {
             val picked = frame.elements.filterIsInstance<Chip>().filter { it.picked }
             assertEquals(listOf(chip), picked.map { it.id.id })
         }
-        assertEquals("no section of their own", 9, plain.elements.count { it is Row })
+        assertEquals("no section of their own", 10, plain.elements.count { it is Row })
     }
 
     private fun auto(blend: HouseBlend) =

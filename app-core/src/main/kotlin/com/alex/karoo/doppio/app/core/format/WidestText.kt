@@ -35,6 +35,9 @@ object WidestText {
 
     private fun whole(def: ValueDef, units: UnitPrefs): String = when {
         def.id in UNDER_1000 -> "000"
+        // A hard frost in °C, a hot day in °F.
+        def.unit == UnitFamily.TEMPERATURE ->
+            if (units.temperature == UnitSystem.METRIC) "-00°" else "000°"
         // Watts: a sprint has four digits.
         def.unit != UnitFamily.ELEVATION -> "0000"
         else -> {
@@ -46,6 +49,9 @@ object WidestText {
     }
 
     private fun tenths(def: ValueDef, units: UnitPrefs): String = when {
+        // A body is never at 100 °C, and always near 100 °F.
+        def.unit == UnitFamily.TEMPERATURE ->
+            if (units.temperature == UnitSystem.METRIC) "00.0°" else "000.0°"
         // A ride of 100 km or miles is a usual one.
         def.unit == UnitFamily.DISTANCE -> "000.0"
         // A fast descent goes over 100 km/h, and the bar must not move there. No ride's does 100

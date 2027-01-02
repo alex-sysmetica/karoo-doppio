@@ -24,10 +24,16 @@ class ScreenCaptureTest {
     /** Takes [TAKES_MS] for a picture, and for a video as long as it is asked to. */
     private class FakeGrabber(private val scope: TestScope) : ScreenGrabber {
         override val direct = MutableStateFlow(true)
+        override var asksEachTime = false
         var result = Grab.SAVED
+        var prepared = 0
         var pictures = 0
         val videos = mutableListOf<Long>()
         val settled = mutableListOf<Long>()
+
+        override suspend fun prepare() {
+            prepared++
+        }
 
         override suspend fun picture(settleMs: Long): Grab {
             pictures++
@@ -70,6 +76,43 @@ class ScreenCaptureTest {
     private fun TestScope.advance(ms: Long) {
         testScheduler.advanceTimeBy(ms)
         testScheduler.runCurrent()
+    }
+
+    /** The tap that opened Android's question captures nothing: the next one does (KE-232). */
+    @Test
+    fun theTapThatAskedTheRiderCapturesNothing() = runTest {
+        for (request in listOf(SHOT, CaptureRequest.video(5, beep = true))) {
+            val rig = Rig(this)
+            rig.capture.allowed(request, settleMs = 700)
+            advance(60_000)
+            assertEquals(1, rig.grabber.prepared)
+            assertEquals(0, rig.grabber.pictures + rig.grabber.videos.size)
+            assertEquals(emptyList<CaptureSound>(), rig.sounds)
+            assertEquals(TapSign.NONE to TapSign.NONE, rig.camera to rig.video)
+            rig.capture.tap(request)
+            advance(60_000)
+            assertEquals(1, rig.grabber.pictures + rig.grabber.videos.size)
+        }
+    }
+
+    /** Else each capture would take two taps. */
+    @Test
+    fun aYesForOneCaptureIsUsedAtOnce() = runTest {
+        val rig = Rig(this)
+        rig.grabber.asksEachTime = true
+        rig.capture.allowed(SHOT, settleMs = 700)
+        advance(60_000)
+        assertEquals(listOf(700L), rig.grabber.settled)
+        assertEquals(0, rig.grabber.prepared)
+    }
+
+    /** The app's own way to the question, from its warning. */
+    @Test
+    fun aYesInTheAppStartsNothing() = runTest {
+        val rig = Rig(this)
+        rig.capture.allowed(request = null, settleMs = 700)
+        advance(60_000)
+        assertEquals(0, rig.grabber.prepared + rig.grabber.pictures)
     }
 
     @Test

@@ -702,10 +702,14 @@ object StringsDe : Strings {
             "tap_camera_colour" to "Kamerafarbe",
             "tap_camera_icon" to "Kamera anzeigen",
             "tap_camera_icon_help" to "Eine kleine Kamera im Feld zeigt, wo du tippst.",
-            "tap_capture_consent" to "Beim ersten Tippen einer Fahrt fragt dich der Karoo, ob " +
-                "der Bildschirm aufgenommen werden darf.",
             "tap_default" to "Standardaktion",
             "tap_default_is" to "Standard: {0}",
+            "tap_first" to "Das erste Tippen einer Fahrt",
+            "tap_first_asks" to "Android fragt, ob Doppio den Bildschirm aufnehmen oder " +
+                "streamen darf, auch bei Screenshots. Tipp auf „Jetzt starten“.",
+            "tap_first_before" to "Tipp einmal vor dem Losfahren, dann ist die Frage erledigt.",
+            "tap_first_then" to "Das erste Tippen fragt nur. Danach macht jedes Tippen sofort " +
+                "eine Aufnahme. Doppio nimmt nur auf, wenn du tippst, und das ohne Ton.",
             "tap_needs_ok" to "Braucht dein OK",
             "tap_needs_ok_help" to "Android hat gefragt, die Antwort war Abbrechen. Tippe hier, " +
                 "um es zu erlauben.",

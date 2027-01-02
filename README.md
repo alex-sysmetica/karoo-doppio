@@ -312,6 +312,21 @@ With pictures, and an example for a long day: [Set up your first data field, ste
 
 In a hurry? Tap the empty field on your ride page. It opens its own page in Doppio.
 
+### Take a screenshot or a video
+
+1. In Doppio, open a field, then **On tap**. Choose Take a screenshot or Record a video.
+2. On the ride page, tap that field. A little camera marks where.
+3. This first tap of a ride only asks. Android wants to know: *Start recording or casting with Doppio?* It uses the same words for a single picture. Press **Start now**.
+4. From the next tap on, every tap captures at once. A tick on the field and a short beep tell you it is saved. A second tap stops a video sooner.
+
+Tap once before you set off, and the question is behind you.
+
+Android's text mentions passwords and payment details, as it does for every app that can record a screen. Doppio captures only when you tap, and it records no sound.
+
+Pressed **Cancel**? The field shows a yellow triangle. Tap it, and Android asks again.
+
+All your captures are on Doppio's Home page, under **Screenshots**. A QR code there takes them to your phone.
+
 ### Update or remove
 
 The Karoo shows one card for each new release. It leads to Doppio's page on the Karoo, where **UPDATE** installs it. Do that after the ride, not during it. Rather not see the cards? Switch off Update notices in Doppio's Settings.

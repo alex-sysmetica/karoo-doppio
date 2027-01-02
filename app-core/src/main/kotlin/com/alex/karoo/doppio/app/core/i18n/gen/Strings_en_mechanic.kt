@@ -708,10 +708,14 @@ object StringsEnMechanic : Strings {
             "tap_camera_colour" to "Camera colour",
             "tap_camera_icon" to "Show the camera",
             "tap_camera_icon_help" to "A little camera on the field marks where to tap.",
-            "tap_capture_consent" to "The first tap of a ride asks for your OK to capture the " +
-                "screen.",
             "tap_default" to "Default action",
             "tap_default_is" to "Default: {0}",
+            "tap_first" to "The first tap of a ride",
+            "tap_first_asks" to "Android asks if Doppio may record or cast your screen. It asks " +
+                "the same for a single picture. Press “Start now”.",
+            "tap_first_before" to "Tap once before you set off, and the question is behind you.",
+            "tap_first_then" to "This first tap only asks. From the next one on, every tap " +
+                "captures at once. Doppio captures only when you tap, and it records no sound.",
             "tap_needs_ok" to "Needs your OK",
             "tap_needs_ok_help" to "Android asked, the answer was Cancel. Tap to allow it.",
             "tap_new_body" to "A tap on a field can now take a screenshot of your ride page, or " +

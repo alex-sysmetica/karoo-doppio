@@ -718,10 +718,15 @@ object StringsFrMechanic : Strings {
             "tap_camera_colour" to "Couleur de l’icône",
             "tap_camera_icon" to "Afficher l’icône",
             "tap_camera_icon_help" to "Une icône dans le champ montre où toucher.",
-            "tap_capture_consent" to "Au premier toucher de chaque sortie, le Karoo demande ton " +
-                "OK pour capturer l’écran.",
             "tap_default" to "Action par défaut",
             "tap_default_is" to "Par défaut\u00A0: {0}",
+            "tap_first" to "Premier toucher de la sortie",
+            "tap_first_asks" to "Android demande si Doppio peut enregistrer ou diffuser ton " +
+                "écran, même pour une simple capture. Touche «\u00A0Commencer\u00A0».",
+            "tap_first_before" to "Touche une fois avant de partir, et la question est réglée.",
+            "tap_first_then" to "Ce toucher sert juste à demander ton OK. Les suivants " +
+                "capturent ou filment aussitôt. Doppio ne capture l’écran qu’au toucher, sans " +
+                "le son.",
             "tap_needs_ok" to "Il faut ton OK",
             "tap_needs_ok_help" to "Android a demandé ton OK, la réponse était " +
                 "«\u00A0Annuler\u00A0». Touche pour autoriser.",
